@@ -9,7 +9,6 @@ import { members, plans as allPlans, PlanTileT } from '@/mock/data';
 import { useStore } from '@/state/store';
 import { Avatar, Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
-import { NewPlanSheet } from '@/components/NewPlanSheet';
 import { Segmented } from '@/ui/Segmented';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
@@ -214,7 +213,6 @@ export default function Plans() {
   const [list, setList] = useState<PlanTileT[]>(allPlans);
   const [menuFor, setMenuFor] = useState<PlanTileT | null>(null); // whose menu is open under the three dots
   const [deleteFor, setDeleteFor] = useState<PlanTileT | null>(null); // whose delete is being confirmed
-  const [newOpen, setNewOpen] = useState(false); // the Plan details sheet for a plan made by hand
   const duplicate = (p: PlanTileT) => {
     const id = p.id + '-copy-' + Date.now();
     const copy: PlanTileT = { ...p, id, name: p.name + ' (copy)', status: 'Not given yet', pinned: false, ai: false, updated: new Date().toISOString() };
@@ -297,7 +295,7 @@ export default function Plans() {
             <CardEdge radius={24} />
           </Pressable>
           <Pressable
-            onPress={() => setNewOpen(true)}
+            onPress={() => router.push(('/new-plan?kind=' + (diet ? 'diet' : 'workout')) as never)}
             accessibilityRole="button"
             accessibilityLabel={diet ? 'Create a diet plan by hand' : 'Create a workout plan by hand'}
             style={{ flex: 1, height: 136, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, justifyContent: 'space-between' }}
@@ -332,16 +330,6 @@ export default function Plans() {
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
       </View>
     </ScreenShell>
-    {newOpen ? (
-      <NewPlanSheet
-        kind={diet ? 'diet' : 'workout'}
-        onClose={() => setNewOpen(false)}
-        onStart={(d) => {
-          setNewOpen(false);
-          router.push(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(d.name) + '&goal=' + encodeURIComponent(d.goal) + '&level=' + encodeURIComponent(d.level) + '&weeks=' + encodeURIComponent(d.weeks)) as never);
-        }}
-      />
-    ) : null}
     {deleteFor ? <ConfirmDelete p={deleteFor} onClose={() => setDeleteFor(null)} onDelete={() => remove(deleteFor)} /> : null}
     {attachFor ? <AttachPlanSheet plan={attachFor} visible onClose={() => setAttachFor(null)} onAttached={(ids) => setAttached((x) => ({ ...x, [attachFor.id]: [...(x[attachFor.id] ?? []), ...ids] }))} /> : null}
     </>
