@@ -185,7 +185,7 @@ export default function PlanEditor() {
       pickerCb.current = null;
       showToast('Added to ' + dn(day));
     };
-    openSheet('picker');
+    router.push('/library' as never);
   };
   const copyFrom = () => {
     if (locked) return lockedMsg();
@@ -236,7 +236,7 @@ export default function PlanEditor() {
       (kind === 'warm' ? setWarmDays : setCoolDays)((d) => d.map((arr, i) => (i === slot ? [...arr, ...ids.map((x) => mk(fromLib(x)))] : arr)));
       pickerCb.current = null;
     };
-    openSheet('picker');
+    router.push('/library' as never);
   };
   const removeLight = (kind: 'warm' | 'cool', id: string) => {
     onSaving();
@@ -295,7 +295,7 @@ export default function PlanEditor() {
       apply(ids);
       pickerCb.current = null;
     };
-    openSheet('picker');
+    router.push('/library' as never);
   };
   const replaceEx = (id: string) => pickFor((ids) => setExs((arr) => arr.map((e) => (e.id === id ? toExercise(ids[0]) : e)).concat(ids.slice(1).map(toExercise))));
   const insertEx = (id: string, where: 'above' | 'below') => pickFor((ids) => setExs((arr) => {
