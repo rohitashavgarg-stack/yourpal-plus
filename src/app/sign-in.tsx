@@ -10,29 +10,13 @@ import { COUNTRIES, Country, INDIA, flagUri, isValidNumber } from '@/mock/countr
 import { useStore } from '@/state/store';
 import { Button, Txt } from '@/ui/primitives';
 import { SoftGlow } from '@/ui/Glass';
+import { Logo } from '@/ui/Logo';
 import { Field, FieldBox } from '@/ui/Field';
 import { OtpInput } from '@/ui/OtpInput';
 import { Sheet, SheetScroll, SheetTitle } from '@/ui/Overlays';
 
 function Flag({ iso, size = 24 }: { iso: string; size?: number }) {
   return <Image accessibilityIgnoresInvertColors source={{ uri: flagUri(iso) }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.surface2 }} />;
-}
-
-// The YourPal+ mark: a blue rounded square with a dumbbell, the same object the member app uses for training.
-function Mark({ size = 44 }: { size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 48 48">
-      <Defs>
-        <SvgGrad id="lm" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#7FA6FF" />
-          <Stop offset="1" stopColor="#3A6FEA" />
-        </SvgGrad>
-      </Defs>
-      <Rect x="0" y="0" width="48" height="48" rx="14" fill="url(#lm)" />
-      <Rect x="0.5" y="0.5" width="47" height="47" rx="13.5" fill="none" stroke="#FFFFFF" strokeOpacity={0.35} />
-      <Path d="M10 20 H13 V28 H10 Z M13 16 H17 V32 H13 Z M31 16 H35 V32 H31 Z M35 20 H38 V28 H35 Z M17 22.5 H31 V25.5 H17 Z" fill="#FFFFFF" />
-    </Svg>
-  );
 }
 
 const mmss = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -78,11 +62,8 @@ export default function SignIn() {
         <Breathe><SoftGlow color={c.btn} size={560} opacity={0.34} /></Breathe>
       </Animated.View>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: Math.max(ins.top, 0) + 56, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 16) + 16, justifyContent: 'space-between' }}>
-        <Animated.View entering={FadeInDown.duration(450)} style={{ paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Mark />
-          <Text style={{ fontFamily: font.geist600, fontSize: 30, lineHeight: 38, letterSpacing: -1, color: c.ink }}>
-            YourPal<Text style={{ color: c.accent }}>+</Text>
-          </Text>
+        <Animated.View entering={FadeInDown.duration(450)} style={{ paddingHorizontal: 4, alignItems: 'flex-start' }}>
+          <Logo size={64} />
         </Animated.View>
 
         <Animated.View entering={FadeIn.duration(800).delay(200)} style={{ flex: 1, minHeight: 280, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' }}>
