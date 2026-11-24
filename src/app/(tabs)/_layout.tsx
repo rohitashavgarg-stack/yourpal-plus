@@ -1,0 +1,202 @@
+/* eslint-disable react-hooks/immutability -- reanimated shared values are written from animation callbacks */
+import React, { useEffect } from 'react';
+import { Dimensions, LayoutChangeEvent, Platform, Pressable, Text, View } from 'react-native';
+import { Tabs, router } from 'expo-router';
+import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Layers, LayoutGrid, MessageSquare, Pencil, Plus, Sparkles, Users, X, Dumbbell, Utensils } from 'lucide-react-native';
+import * as Haptics from 'expo-haptics';
+import { c, font, fontSizes } from '@/theme/tokens';
+import { GlassBackdrop, hasLiquidGlass } from '@/ui/Glass';
+import { NavHideProvider, useNavHidden } from '@/ui/navHide';
+import { useStore } from '@/state/store';
+import { Sparkle3D } from '@/ui/Sparkle3D';
+
+const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
+  dashboard: LayoutGrid,
+  members: Users,
+  chat: MessageSquare,
+  plans: Layers,
+};
+const LABELS: Record<string, string> = { dashboard: 'Dashboard', members: 'Members', chat: 'Chat', plans: 'Plans' };
+const ORDER = ['dashboard', 'members', 'chat', 'plans'];
+
+const PAD = 6; // padding round the tabs at rest
+const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
+
+// One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
+function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void }) {
+  const Icon = ICONS[name];
+  const col = on ? c.white : 'rgba(243,244,246,0.95)';
+  const box = useAnimatedStyle(() => {
+    const t = hidden?.value ?? 0;
+    const w = on ? seg.value + t * (ACTIVE_W - seg.value) : seg.value * (1 - t);
+    return { width: Math.max(0, w), opacity: on ? 1 : 1 - t };
+  });
+  const lab = useAnimatedStyle(() => {
+    const t = hidden?.value ?? 0;
+    return { opacity: 1 - t, height: 14 * (1 - t), marginTop: -3 * t };
+  });
+  // the icon pops when its tab becomes the selected one
+  const pop = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    pop.value = withSpring(on ? 1 : 0, { damping: 9, stiffness: 220, mass: 0.7 });
+  }, [on, pop]);
+  const iconAnim = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.16 * pop.value }, { translateY: -1.5 * pop.value }] }));
+  return (
+    <Animated.View style={[{ overflow: 'hidden' }, box]}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={LABELS[name]}
+        onPress={onPress}
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}
+      >
+        <Animated.View style={iconAnim}><Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={col} /></Animated.View>
+        <Animated.Text numberOfLines={1} style={[{ fontFamily: font.geist600, fontSize: fontSizes.xs2, lineHeight: 14, color: col, overflow: 'hidden' }, lab]}>
+          {LABELS[name]}
+        </Animated.Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+// The floating pill tab bar, ported from the member app (FloatingTabBar, PillBar): glass pill, blue selected pill that slides,
+// label under the icon. Scrolling down shrinks it to just the selected tab.
+function PillBar({ state }: { state: { index: number; routes: { key: string; name: string }[] } }) {
+  const insets = useSafeAreaInsets();
+  const hidden = useNavHidden();
+  const routes = ORDER.map((n) => state.routes.find((r) => r.name === n)!).filter(Boolean);
+  const activeName = state.routes[state.index].name;
+  const index = Math.max(0, routes.findIndex((r) => r.name === activeName));
+  const count = routes.length;
+  const startW = Math.min(Dimensions.get('window').width, 430) - 32 - (activeName === 'plans' ? 80 : 0);
+  const fullW = useSharedValue(startW);
+  const idx = useSharedValue(index);
+  const tgt = useSharedValue(index);
+  useEffect(() => {
+    tgt.value = index;
+    idx.value = withSpring(index, { damping: 15, stiffness: 150, mass: 0.9 });
+  }, [index, idx, tgt]);
+  const onPlans = activeName === 'plans';
+  const { openSheet, planKind } = useStore();
+  const [menu, setMenu] = React.useState(false);
+  const compactW = ACTIVE_W + 2 * 4 + 2; // one tab, 4 px round it, and the 1 px border
+  const baseBottom = Math.max(insets.bottom - 6, 14);
+  const seg = useSharedValue((startW - 2 * PAD - 2) / count); // width of one tab at rest
+  const wrap = useAnimatedStyle(() => ({ bottom: baseBottom - 4 * (hidden?.value ?? 0) }));
+  const bar = useAnimatedStyle(() => {
+    const t = hidden?.value ?? 0;
+    const h = 64 - 16 * t;
+    return { width: fullW.value > 0 ? fullW.value - t * (fullW.value - compactW) : undefined, height: h, borderRadius: h / 2 };
+  });
+  const hl = useAnimatedStyle(() => {
+    const t = hidden?.value ?? 0;
+    const pad = PAD - 2 * t;
+    const hh = 64 - 16 * t - 2 * pad;
+    const stretch = 1 + 0.22 * Math.min(Math.abs(tgt.value - idx.value), 1);
+    return { left: pad, width: seg.value + t * (ACTIVE_W - seg.value), transform: [{ translateX: idx.value * seg.value * (1 - t) }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
+  });
+  const pad = useAnimatedStyle(() => ({ padding: PAD - 2 * (hidden?.value ?? 0) }));
+  // Same height and the same bottom edge as the bar, also while the bar shrinks.
+  const plus = useAnimatedStyle(() => {
+    const t = hidden?.value ?? 0;
+    const h = 64 - 16 * t;
+    return { bottom: baseBottom - 4 * t, width: h, height: h, borderRadius: h / 2 };
+  });
+  return (
+    <>
+      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom, 0) + 120 }} />
+      <Animated.View
+        pointerEvents="box-none"
+        onLayout={(e: LayoutChangeEvent) => {
+          fullW.value = e.nativeEvent.layout.width;
+          seg.value = (e.nativeEvent.layout.width - 2 * PAD - 2) / count;
+        }}
+        style={[{ position: 'absolute', left: 16, right: onPlans ? 96 : 16, alignItems: onPlans ? 'flex-end' : 'center' }, wrap]}
+      >
+        <Animated.View
+          accessibilityRole="tablist"
+          style={[
+            { overflow: 'hidden', borderWidth: hasLiquidGlass ? 0 : 1, borderColor: c.navLine, shadowColor: c.shadow, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
+            bar,
+          ]}
+        >
+          <GlassBackdrop radius={32} frost={70} />
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,31,0.72)' }} />
+          <Animated.View style={[{ position: 'absolute', backgroundColor: `${c.btn}D6`, shadowColor: c.btn, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }, hl]} />
+          <Animated.View style={[{ flex: 1, flexDirection: 'row' }, pad]}>
+            {routes.map((r, i) => (
+              <TabItem
+                key={r.key}
+                on={index === i}
+                name={r.name}
+                seg={seg}
+                hidden={hidden}
+                onPress={() => {
+                  if (Platform.OS !== 'web') Haptics.selectionAsync();
+                  router.navigate(`/${r.name}` as never);
+                  if (hidden) hidden.value = withTiming(0);
+                }}
+              />
+            ))}
+          </Animated.View>
+        </Animated.View>
+      </Animated.View>
+      {onPlans ? (
+        <>
+          {menu ? <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }} /> : null}
+          {menu ? (
+            <View style={{ position: 'absolute', right: 16, bottom: baseBottom + 64 + 10, zIndex: 41, width: 264, borderRadius: 20, backgroundColor: '#242A34', padding: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+              {[
+                { k: 'workout', title: 'Workout plan', Icon: Dumbbell },
+                { k: 'diet', title: 'Diet plan', Icon: Utensils },
+              ].map((g, gi) => (
+                <View key={g.k}>
+                  {gi ? <View style={{ height: 1, backgroundColor: c.line, marginHorizontal: 12, marginVertical: 4 }} /> : null}
+                  <View style={{ height: 32, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <g.Icon size={15} color={c.muted} />
+                    <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{g.title}</Text>
+                  </View>
+                  <Pressable onPress={() => { setMenu(false); router.push(('/draft?kind=' + g.k) as never); }} accessibilityRole="button" accessibilityLabel={g.title + ', draft with AI'} style={{ height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 }}>
+                    <Sparkle3D size={26} />
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Draft with AI</Text>
+                  </Pressable>
+                  <Pressable onPress={() => { setMenu(false); router.push(('/plan/new?kind=' + g.k) as never); }} accessibilityRole="button" accessibilityLabel={g.title + ', create by hand'} style={{ height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 }}>
+                    <Pencil size={20} color={c.ink} />
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Create by hand</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <Animated.View style={[{ position: 'absolute', right: 16, zIndex: 42 }, plus]}>
+            <Pressable
+              onPress={() => setMenu((m) => !m)}
+              accessibilityRole="button"
+              accessibilityLabel="New plan"
+              accessibilityState={{ expanded: menu }}
+              style={{ width: '100%', height: '100%', borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', shadowColor: '#FFFFFF', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}
+            >
+              <LinearGradient pointerEvents="none" colors={['#FFFFFF', '#E3E6EC', '#AEB4C0']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ zIndex: 2 }}>{menu ? <X size={26} color={c.dark} strokeWidth={2.4} /> : <Plus size={26} color={c.dark} strokeWidth={2.4} />}</View>
+            </Pressable>
+          </Animated.View>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export default function TabsLayout() {
+  return (
+    <NavHideProvider>
+      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, animation: 'fade' }} tabBar={(p) => <PillBar state={p.state as never} />}>
+        {ORDER.map((n) => (
+          <Tabs.Screen key={n} name={n} options={{ title: LABELS[n] }} />
+        ))}
+      </Tabs>
+    </NavHideProvider>
+  );
+}

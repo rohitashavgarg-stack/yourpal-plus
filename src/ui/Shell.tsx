@@ -1,0 +1,258 @@
+/* eslint-disable react-hooks/immutability -- reanimated shared values are written from scroll callbacks */
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft, Bell, ChevronDown, MoreHorizontal, X } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { c, font, fontSizes, glow, GlowKey } from '@/theme/tokens';
+import { programs } from '@/mock/data';
+import { useStore } from '@/state/store';
+import { CardEdge, GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from './Glass';
+import { useShrinkOnScroll } from './navHide';
+import { Avatar, Txt } from './primitives';
+
+export function Glow({ k }: { k: GlowKey }) {
+  const rgb = glow[k];
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 380 }}>
+      <Svg width="100%" height="380">
+        <Defs>
+          <RadialGradient id="g1" cx="10%" cy="0%" rx="80%" ry="70%" fx="10%" fy="0%">
+            <Stop offset="0" stopColor={`rgb(${rgb})`} stopOpacity="0.5" />
+            <Stop offset="1" stopColor={`rgb(${rgb})`} stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id="g2" cx="96%" cy="2%" rx="45%" ry="40%" fx="96%" fy="2%">
+            <Stop offset="0" stopColor={`rgb(${rgb})`} stopOpacity="0.35" />
+            <Stop offset="1" stopColor={`rgb(${rgb})`} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="380" fill="url(#g1)" />
+        <Rect x="0" y="0" width="100%" height="380" fill="url(#g2)" />
+      </Svg>
+      <LinearGradient colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 180 }} />
+    </View>
+  );
+}
+
+// The member app's glass icon button: 44 px round, frosted, thin border and a soft grey gradient on web and Android.
+export function GlassBtn({ children, onPress, label, size = 44 }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number }) {
+  const r = size / 2;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: size,
+        height: size,
+        borderRadius: r,
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: c.shadow,
+        shadowOpacity: 0.35,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: 3,
+        transform: [{ scale: pressed ? 0.94 : 1 }],
+      })}
+    >
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r, overflow: 'hidden' }}>
+        <GlassBackdrop radius={r} tint="rgba(255,255,255,0.1)" />
+      </View>
+      {hasLiquidGlass ? null : (
+        <>
+          <LinearGradient pointerEvents="none" colors={[c.glassFrom, c.glassTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r }} />
+          <CardEdge radius={r} />
+        </>
+      )}
+      <View style={{ zIndex: 2 }}>{children}</View>
+    </Pressable>
+  );
+}
+
+// Programme logo mark: round, accent, initials (the member app's ProgLogo).
+function ProgLogo({ badge, size = 40 }: { badge: string; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: font.geist600, fontSize: size * 0.36, lineHeight: size * 0.46, color: c.white }}>{badge}</Text>
+    </View>
+  );
+}
+
+// Same header as the member app (GymHeader): programme logo and name with a glass chevron on the left, a glass bell and the profile photo on the right.
+export function AppHeader() {
+  const { programId, openSheet } = useStore();
+  const p = programs.find((x) => x.id === programId);
+  const many = programs.length > 1;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable
+        disabled={!many}
+        onPress={() => openSheet('program')}
+        accessibilityRole="button"
+        accessibilityLabel={`Switch program, current: ${p ? p.gym : 'All programs'}`}
+        style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, height: 52 }}
+      >
+        <ProgLogo badge={p?.badge ?? 'All'} />
+        <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist600, fontSize: fontSizes.xl, lineHeight: 26, letterSpacing: -0.4, color: c.ink }}>
+          {p ? p.gym : 'All programs'}
+        </Text>
+        {many ? (
+          <View style={{ width: 26, height: 26, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            <GlassBackdrop radius={13} />
+            <View style={{ zIndex: 2 }}>
+              <ChevronDown size={16} color={c.ink} strokeWidth={2.4} />
+            </View>
+          </View>
+        ) : null}
+      </Pressable>
+      <View style={{ flex: 1 }} />
+      <View style={{ width: 44, height: 44 }}>
+        <GlassBtn label="Notifications, 1 unread" size={44}>
+          <Bell size={19} color={c.ink} />
+        </GlassBtn>
+        <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" />
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.avatar, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.line }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 20, color: c.ink }}>RG</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// A tab page: large title (Geist regular 28, collapses into a centered compact title), the header, progressive blur under it,
+// and a scroll that shrinks the floating nav. Same structure as the member app's TabScreen.
+export function ScreenShell({
+  glowKey,
+  title,
+  sub,
+  sticky,
+  children,
+  scrollRef,
+  pinAfter = 150,
+  hero,
+}: {
+  glowKey?: GlowKey;
+  title: string;
+  sub?: string;
+  sticky?: React.ReactNode;
+  children: React.ReactNode;
+  scrollRef?: React.RefObject<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** Scroll distance at which the in-page bar reaches the header and the sticky copy takes over. */
+  pinAfter?: number;
+  /** A header for the tab: the title big on the left, an illustration on the right. It eases away as the page scrolls. */
+  hero?: { art: React.ReactNode; sub?: string };
+}) {
+  const ins = useSafeAreaInsets();
+  const y = useSharedValue(0);
+  const onScroll = useShrinkOnScroll(y);
+  const [scrolled, setScrolled] = useState(false);
+  const [pinOn, setPinOn] = useState(false);
+  useAnimatedReaction(() => y.value > 6, (v, p) => { if (v !== p) scheduleOnRN(setScrolled, v); });
+  const pa = useSharedValue(pinAfter);
+  useEffect(() => {
+    pa.value = pinAfter;
+  }, [pinAfter, pa]);
+  // the sticky bar appears exactly when the in-page bar has scrolled under the header, so only one of them is ever visible
+  useAnimatedReaction(() => y.value > pa.value, (v, p) => { if (v !== p) scheduleOnRN(setPinOn, v); });
+  const top = ins.top + 8;
+  const compact = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [40, 70], [0, 1], Extrapolation.CLAMP) }));
+  const large = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 50], [1, 0], Extrapolation.CLAMP) }));
+  const pinned = !!sticky && pinOn;
+  const blurIn = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 36], [0, 1], Extrapolation.CLAMP) }));
+  // the hero: the title slides up and fades, the picture shrinks and fades a little faster, so the page settles under the header
+  const heroTitle = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 90], [1, 0], Extrapolation.CLAMP), transform: [{ translateY: interpolate(y.value, [0, 90], [0, -14], Extrapolation.CLAMP) }] }));
+  const heroArt = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 80], [1, 0], Extrapolation.CLAMP), transform: [{ scale: interpolate(y.value, [0, 90], [1, 0.78], Extrapolation.CLAMP) }, { translateY: interpolate(y.value, [0, 90], [0, 10], Extrapolation.CLAMP) }] }));
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {glowKey ? <Glow k={glowKey} /> : null}
+      {/* The blur sits behind the header (and the sticky bar when it is pinned) and fades out at the bottom: no hard edge, no solid bar. */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + 56 + (pinned ? 60 : 0) + 28, zIndex: 2 }, blurIn]}>
+        <ProgressiveBlur height={top + 56 + (pinned ? 60 : 0) + 28} solid={top + 56 + (pinned ? 60 : 0)} />
+      </Animated.View>
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top, paddingHorizontal: 16, height: top + 56, justifyContent: 'center', zIndex: 3 }}>
+        <AppHeader />
+      </View>
+      {pinned ? (
+        <View style={{ position: 'absolute', top: top + 56, left: 0, right: 0, zIndex: 3, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}>
+          {sticky}
+        </View>
+      ) : null}
+      <Animated.ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: top + 56, paddingBottom: 160 }}
+      >
+        {hero ? (
+          <View style={{ height: 128, marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Animated.View style={[{ flex: 1, paddingRight: 8, paddingTop: 16 }, heroTitle]}>
+              <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 34, lineHeight: 42, letterSpacing: -1.2, color: c.ink }}>{title}</Text>
+              {hero.sub ? <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{hero.sub}</Text> : null}
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[{ width: 116, height: 116, marginRight: -4, alignItems: 'center', justifyContent: 'center' }, heroArt]}>{hero.art}</Animated.View>
+          </View>
+        ) : (
+          <View style={{ height: 12 }} />
+        )}
+        {children}
+      </Animated.ScrollView>
+    </View>
+  );
+}
+
+// Pushed pages (no nav): glass back button, centered compact title, more button (as the member app's SubPage).
+export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBack, close }: { title?: string; sub?: string; onMore?: () => void; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20, paddingTop: ins.top + 8, height: ins.top + 8 + 56, paddingHorizontal: 16, justifyContent: 'center' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top + 8 + 56 + extra + 28 }}>
+        <ProgressiveBlur height={ins.top + 8 + 56 + extra + 28} solid={ins.top + 8 + 56 + extra} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <GlassBtn label={close ? 'Close' : 'Back'} onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/dashboard'))}>
+          {close ? <X size={20} color={c.ink} /> : <ArrowLeft size={20} color={c.ink} />}
+        </GlassBtn>
+        {person ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + person.name} disabled={!person.onPress} onPress={person.onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 44 }}>
+            <Avatar name={person.name} size={40} />
+            <View style={{ flexShrink: 1 }}>
+              {title ? <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: fontSizes.lg, lineHeight: 24, color: c.ink }}>{title}</Text> : null}
+              {sub ? <Txt variant="sub" style={{ fontSize: 12.5, lineHeight: 18 }}>{sub}</Txt> : null}
+            </View>
+          </Pressable>
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            {title ? <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: fontSizes.lg, lineHeight: 24, color: c.ink }}>{title}</Text> : null}
+            {sub ? <Txt variant="sub" style={{ fontSize: 12.5, lineHeight: 18 }}>{sub}</Txt> : null}
+          </View>
+        )}
+        {right}
+        {onMore ? (
+          <GlassBtn label="More" onPress={onMore}>
+            <MoreHorizontal size={20} color={c.ink} />
+          </GlassBtn>
+        ) : !right ? (
+          <View style={{ width: 44 }} />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+export function BottomAction({ children }: { children: React.ReactNode }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 30 }}>
+      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 190 }} />
+      <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 16, paddingTop: 60 }}>{children}</View>
+    </View>
+  );
+}

@@ -1,0 +1,6 @@
+*.tsbuildinfo
+.env*
+.expo/
+.vercel/
+dist/
+node_modules/

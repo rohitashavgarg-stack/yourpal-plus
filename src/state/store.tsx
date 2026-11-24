@@ -1,0 +1,138 @@
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { members, programs, ptCards, requests, threads, reassessments, atRisk, behind, pending, milestones, floorGroups } from '@/mock/data';
+
+export type SetVariant = 'table' | 'stepper' | 'keypad' | 'quick';
+
+type Ctx = {
+  programId: string; // program id or 'all'
+  setProgram: (id: string) => void;
+  variant: SetVariant;
+  setVariant: (v: SetVariant) => void;
+  toast: string | null;
+  showToast: (m: string) => void;
+  sheet: null | 'program' | 'draft' | 'picker';
+  openSheet: (s: 'program' | 'draft' | 'picker') => void;
+  pickerCb: React.MutableRefObject<((ids: string[]) => void) | null>;
+  planKind: string;
+  setPlanKind: (k: string) => void;
+  pickerKind: 'main' | 'warm' | 'cool';
+  setPickerKind: (k: 'main' | 'warm' | 'cool') => void;
+  closeSheet: () => void;
+  done: Record<string, boolean>;
+  markDone: (memberId: string, v: boolean) => void;
+  outcome: Record<string, Outcome>;
+  setOutcome: (memberId: string, o: Outcome | null) => void;
+  signedIn: boolean;
+  signIn: () => void;
+  empty: boolean;
+  setEmpty: (v: boolean) => void;
+};
+
+// A session is marked done or skipped, with an optional reason (skipped) and feedback for the member.
+export type Outcome = { kind: 'done' | 'skipped'; reason?: string; feedback?: string };
+
+const S = createContext<Ctx | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [programId, setProgramId] = useState('sf');
+  const [variant, setVariant] = useState<SetVariant>('keypad');
+  const [toast, setToast] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Ctx['sheet']>(null);
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  const [outcome, setOutcomeState] = useState<Record<string, Outcome>>({});
+  const [signedIn, setSignedIn] = useState(false);
+  const [empty, setEmpty] = useState(false);
+  const pickerCb = React.useRef<((ids: string[]) => void) | null>(null);
+  const [planKind, setPlanKind] = useState('Workout plans');
+  const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
+
+  const showToast = useCallback((m: string) => {
+    setToast(m);
+    setTimeout(() => setToast((t) => (t === m ? null : t)), 3000);
+  }, []);
+
+  const setProgram = useCallback(
+    (id: string) => {
+      setProgramId(id);
+      const p = programs.find((x) => x.id === id);
+      showToast(id === 'all' ? 'Showing all programs' : `Switched to ${p?.gym}`);
+    },
+    [showToast],
+  );
+
+  const value = useMemo<Ctx>(
+    () => ({
+      programId,
+      setProgram,
+      variant,
+      setVariant,
+      toast,
+      showToast,
+      sheet,
+      openSheet: setSheet,
+      pickerCb,
+      planKind,
+      setPlanKind,
+      pickerKind,
+      setPickerKind,
+      closeSheet: () => setSheet(null),
+      done,
+      markDone: (id, v) => setDone((d) => ({ ...d, [id]: v })),
+      outcome,
+      setOutcome: (id, o) => {
+        setOutcomeState((x) => {
+          const n = { ...x };
+          if (o) n[id] = o;
+          else delete n[id];
+          return n;
+        });
+        setDone((d) => ({ ...d, [id]: !!o }));
+      },
+      signedIn,
+      signIn: () => setSignedIn(true),
+      empty,
+      setEmpty,
+    }),
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, pickerKind],
+  );
+  return <S.Provider value={value}>{children}</S.Provider>;
+}
+
+export const useStore = () => {
+  const v = useContext(S);
+  if (!v) throw new Error('StoreProvider missing');
+  return v;
+};
+
+// Repository layer: everything reads through here, filtered by program.
+export function useRepo() {
+  const { programId, empty } = useStore();
+  return useMemo(() => {
+    const inProg = (memberId: string) =>
+      programId === 'all' || members.find((m) => m.id === memberId)?.program === programId;
+    const mine = members.filter((m) => programId === 'all' || m.program === programId);
+    const dash = {
+      carried: ptCards.filter((p) => p.carried && inProg(p.memberId)),
+      today: ptCards.filter((p) => !p.carried && inProg(p.memberId)),
+      replies: threads.filter((t) => t.unread > 0 && inProg(t.memberId)),
+      requests: requests.filter((r) => inProg(r.memberId)),
+      reassessments: reassessments.filter((r) => inProg(r.memberId)),
+      atRisk: atRisk.filter((r) => inProg(r.memberId)),
+      goalsBehind: behind.filter((r) => inProg(r.memberId)),
+      pending,
+      milestones: milestones.filter((r) => inProg(r.memberId)),
+      watch: ['aarav', 'diya', 'kabir'].filter(inProg),
+      floor: floorGroups
+        .map((g) => ({ ...g, rows: g.rows.filter((r) => inProg(r.memberId)) }))
+        .filter((g) => g.rows.length > 0),
+    };
+    const isEmpty =
+      empty ||
+      (dash.carried.length + dash.today.length + dash.replies.length + dash.requests.length +
+        dash.reassessments.length + dash.goalsBehind.length + dash.milestones.length +
+        dash.floor.length === 0);
+    return { members: mine, dash, isEmpty, inProg, threads: threads.filter((t) => inProg(t.memberId)) };
+  }, [programId, empty]);
+}
+
+export const memberById = (id: string) => members.find((m) => m.id === id)!;

@@ -1,0 +1,772 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Apple, ArrowDown, ArrowUp, Flame, Wind, Check, ChevronLeft, ChevronRight, Coffee, Copy, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { c, font } from '@/theme/tokens';
+import { dayExercises, library, plans, Exercise } from '@/mock/data';
+import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
+import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
+import { SetVariant, memberById, useStore } from '@/state/store';
+import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
+import { Field } from '@/ui/Field';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { AttachPlanSheet } from '@/components/AttachPlanSheet';
+import { Segmented } from '@/ui/Segmented';
+import { Glow, PageHeader } from '@/ui/Shell';
+import { ProgressiveBlur } from '@/ui/Glass';
+import { SetEntry } from '@/components/SetEntry';
+
+const variants: { k: SetVariant; label: string }[] = [
+  { k: 'table', label: 'Table' },
+  { k: 'stepper', label: 'Steppers' },
+  { k: 'keypad', label: 'Keypad' },
+  { k: 'quick', label: 'Quick fill' },
+];
+const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MEAL_NAMES = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
+const WEEK_START = 16; // Monday 16 Nov 2026, used only for a member's own plan
+
+function Round({ label, Icon, big, onPress }: { label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; big?: boolean; onPress: () => void }) {
+  const s = big ? 64 : 56;
+  return (
+    <View style={{ alignItems: 'center', gap: 4 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: s, height: s, borderRadius: s / 2, backgroundColor: big ? c.white : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon size={24} color={big ? c.dark : c.ink} />
+      </Pressable>
+      <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 16, color: c.ink }}>{label}</Text>
+    </View>
+  );
+}
+
+function StepRow({ label, value, onMinus, onPlus, minusOff, plusOff }: { label: string; value: string; onMinus: () => void; onPlus: () => void; minusOff?: boolean; plusOff?: boolean }) {
+  const btn = (Icon: typeof Plus, press: () => void, off: boolean | undefined, name: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={name + ' ' + label} disabled={off} onPress={press} hitSlop={6} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.4 : 1 }}>
+      <Icon size={16} color={c.ink} />
+    </Pressable>
+  );
+  return (
+    <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{label}</Text>
+      {btn(Minus, onMinus, minusOff, 'Less')}
+      <Text style={{ minWidth: 72, textAlign: 'center', fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{value}</Text>
+      {btn(Plus, onPlus, plusOff, 'More')}
+    </View>
+  );
+}
+
+// Warm-up and cool-down are light work: a name and how long, no set tables. They sit quietly above and below the main exercises.
+type Light = { id: string; name: string; detail: string };
+const mk = (x: Omit<Light, 'id'>): Light => ({ ...x, id: 'l' + Math.random().toString(36).slice(2, 7) });
+const fromLib = (id: string): Omit<Light, 'id'> => {
+  const l = library.find((x) => x.id === id)!;
+  return { name: l.name, detail: l.detail ?? '' };
+};
+
+const toExercise = (libId: string): Exercise => {
+  const l = library.find((x) => x.id === libId)!;
+  const bw = l.equipment === 'Bodyweight';
+  return { id: l.id + '-' + Math.random().toString(36).slice(2, 6), name: l.name, muscles: l.muscles, type: bw ? 'Bodyweight' : 'Weighted', sets: [1, 2, 3].map(() => (bw ? { w: 0, r: 12, rest: 60 } : { w: 20, r: 10, rest: 90 })) };
+};
+
+export default function PlanEditor() {
+  const { id, kind, m: memberParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string }>();
+  const memberMode = !!memberParam;
+  const { variant, setVariant, openSheet, pickerCb, showToast, setPickerKind } = useStore();
+  const ins = useSafeAreaInsets();
+  const plan = plans.find((p) => p.id === id);
+  const diet = plan ? plan.kind === 'diet' : kind === 'diet';
+  const struct = plan ? STRUCTURE[plan.id] : undefined;
+  const baseWeeks = struct ? struct.phases.reduce((a, x) => a + x.weeks, 0) : 8;
+  // The trainer builds week 1. The other weeks repeat it, and a workout can add weight and reps as the weeks go by.
+  const [rp, setRp] = useState({ weeks: baseWeeks, every: 1, kg: 2.5, reps: 1 });
+  const [rpOpen, setRpOpen] = useState(false);
+  const weeks = rp.weeks;
+
+  // One entry per weekday: exercises for a workout plan, meals for a diet plan. A new plan starts empty and is built by hand.
+  // A workout plan has two slots for every day (a day can hold two workouts, as in the member app): slot = day * 2 + which workout.
+  const [exDays, setExDays] = useState<Exercise[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] ? dayExercises.map((e) => ({ ...e })) : [])));
+  const [mealDays, setMealDays] = useState<Meal[][]>(() => DAY.map((_, i) => (struct?.days[i] ? defaultMeals() : [])));
+  const [day, setDay] = useState(0);
+  const [sess, setSess] = useState(0); // which workout of the day (0 or 1)
+  const [week, setWeek] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [foodFor, setFoodFor] = useState<null | { meal: string | 'new' }>(null);
+  const [foodName, setFoodName] = useState('');
+  const [foodKcal, setFoodKcal] = useState('');
+  const [mealName, setMealName] = useState('Breakfast');
+  const [foodTab, setFoodTab] = useState<'library' | 'custom'>('library');
+  const [foodQuery, setFoodQuery] = useState('');
+  const [foodCat, setFoodCat] = useState<FoodCat | 'All'>('All');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [menuFor, setMenuFor] = useState<null | string>(null); // an exercise's menu
+  const [warmDays, setWarmDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
+  const [coolDays, setCoolDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('c1')), mk(fromLib('c2'))] : [])));
+  const [pageMenu, setPageMenu] = useState(false);
+  // A new plan is named once, when it is saved, with a name suggested from the goal and length.
+  const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness'];
+  const GOALS_DIET = ['Weight loss', 'Muscle gain', 'Weight gain', 'Disease management', 'General fitness'];
+  const GOALS = diet ? GOALS_DIET : GOALS_WORKOUT;
+  const [nameOpen, setNameOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [planGoal, setPlanGoal] = useState('Weight loss');
+  const [planWeeks, setPlanWeeks] = useState('8 weeks');
+  const [planLevel, setPlanLevel] = useState('Intermediate');
+  const [planName, setPlanName] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [nameMode, setNameMode] = useState<'start' | 'details' | 'save'>('details');
+  const suggested = planGoal + ', ' + planWeeks;
+  // a plan made by hand starts by asking for its name, goal and level (it can be closed and filled in later)
+  useEffect(() => {
+    if (!plan && !memberMode) {
+      setPlanName(planGoal + ', ' + planWeeks);
+      setNameMode('start');
+      setNameOpen(true);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = () => {
+    if (!plan && !memberMode) {
+      if (!planName.trim()) setPlanName(suggested);
+      setNameMode('save');
+      setNameOpen(true);
+      return;
+    }
+    showToast(memberMode ? 'Plan saved for ' + memberById(memberParam as string).name.split(' ')[0] : 'Plan saved. Plans already given to members stay as they are');
+    router.back();
+  };
+  const [compact, setCompact] = useState(false); // the week row folds away once the page is scrolled
+  const [linked, setLinked] = useState<string[]>([]); // exercises joined to the one above as a superset
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stripRef = useRef<any>(null); // eslint-disable-line
+  const onSaving = () => {
+    setSaving(true);
+    if (t.current) clearTimeout(t.current);
+    t.current = setTimeout(() => setSaving(false), 600);
+  };
+  useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
+  useEffect(() => {
+    stripRef.current?.scrollTo({ x: Math.max(0, ((week - 1) * 7 + day) * 58 - 16), animated: true });
+  }, [week, day]);
+
+  const slot = diet ? day : day * 2 + sess;
+  const hasSecond = !diet && exDays[day * 2 + 1].length > 0;
+  const exs = exDays[slot];
+  const target = plan && plan.id.endsWith('18') ? 1800 : 1800;
+  const dayKcal = mealDays[day].reduce((a, m) => a + m.items.reduce((b, f) => b + f.kcal, 0), 0);
+  const meals = mealDays[day];
+  const setExs = (fn: (s: Exercise[]) => Exercise[]) => { onSaving(); setExDays((d) => d.map((x, i) => (i === slot ? fn(x) : x))); };
+  const setMeals = (fn: (s: Meal[]) => Meal[]) => { onSaving(); setMealDays((d) => d.map((x, i) => (i === day ? fn(x) : x))); };
+  const has = (i: number) => (diet ? mealDays[i].length > 0 : exDays[i * 2].length > 0 || exDays[i * 2 + 1].length > 0);
+  const label = struct?.days[day];
+  const locked = week > 1;
+  const dn = (i: number) => (memberMode ? DAY[i] : 'Day ' + ((week - 1) * 7 + i + 1));
+  const stepN = Math.floor((week - 1) / rp.every);
+  const addKg = stepN * rp.kg;
+  const addReps = stepN * rp.reps;
+  const showEx = exs.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, w: e.type === 'Weighted' ? x.w + addKg : x.w, r: e.type === 'Timed' ? x.r : x.r + addReps })) }));
+  const lockedMsg = () => showToast('Week 1 sets the plan. Open week 1 to change it.');
+  const dayTitle = diet ? (meals.length ? dn(day) + ', ' + meals.reduce((a, m) => a + m.items.reduce((b, f) => b + f.kcal, 0), 0).toLocaleString() + ' kcal' : dn(day) + ', nothing planned') : hasSecond ? dn(day) + ', 2 workouts' : exs.length ? dn(day) + (label ? ', ' + label + ' day' : '') : dn(day) + ', rest day';
+
+  const addExercises = () => {
+    if (locked) return lockedMsg();
+    setPickerKind('main');
+    pickerCb.current = (ids) => {
+      setExs((s) => [...s, ...ids.map(toExercise)]);
+      pickerCb.current = null;
+      showToast('Added to ' + dn(day));
+    };
+    openSheet('picker');
+  };
+  const copyFrom = () => {
+    if (locked) return lockedMsg();
+    const src = (diet ? mealDays : exDays).findIndex((x, i) => i !== (diet ? day : slot) && x.length > 0);
+    if (src < 0) return showToast('No other day to copy from');
+    if (diet) setMeals(() => mealDays[src].map((m) => ({ ...m, items: m.items.map((f) => ({ ...f })) })));
+    else setExs(() => exDays[src].map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s })) })));
+    showToast('Copied from ' + dn(diet ? src : Math.floor(src / 2)));
+  };
+  const removeSecond = () => {
+    onSaving();
+    setExDays((d) => d.map((x, i) => (i === day * 2 + 1 ? [] : x)));
+    setWarmDays((d) => d.map((x, i) => (i === day * 2 + 1 ? [] : x)));
+    setCoolDays((d) => d.map((x, i) => (i === day * 2 + 1 ? [] : x)));
+    setSess(0);
+    showToast('Second workout removed from ' + dn(day));
+  };
+  const closeFood = () => { setFoodFor(null); setPicked([]); setFoodQuery(''); setFoodCat('All'); setFoodTab('library'); };
+  const saveLibrary = () => {
+    if (!foodFor || !picked.length) return;
+    const items: FoodItem[] = picked.map((id) => {
+      const x = foodLibrary.find((y) => y.id === id)!;
+      return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: x.kcal };
+    });
+    if (foodFor.meal === 'new') setMeals((m) => [...m, { id: 'm' + Math.random().toString(36).slice(2, 6), name: mealName, time: '', items }]);
+    else setMeals((m) => m.map((x) => (x.id === foodFor.meal ? { ...x, items: [...x.items, ...items] } : x)));
+    showToast(items.length === 1 ? 'Food added' : items.length + ' foods added');
+    closeFood();
+  };
+  const saveFood = () => {
+    const kcal = parseInt(foodKcal, 10);
+    if (!foodName.trim() || isNaN(kcal) || !foodFor) return;
+    const f: FoodItem = { id: 'f' + Math.random().toString(36).slice(2, 6), name: foodName.trim(), kcal: Math.min(kcal, 3000) };
+    if (foodFor.meal === 'new') setMeals((s) => [...s, { id: 'm' + Math.random().toString(36).slice(2, 6), name: mealName, time: '', items: [f] }]);
+    else setMeals((s) => s.map((m) => (m.id === foodFor.meal ? { ...m, items: [...m.items, f] } : m)));
+    setFoodFor(null);
+    setFoodName('');
+    setFoodKcal('');
+  };
+
+  const warm = warmDays[slot];
+  const cool = coolDays[slot];
+  const addLight = (kind: 'warm' | 'cool') => {
+    if (locked) return lockedMsg();
+    setPickerKind(kind);
+    pickerCb.current = (ids) => {
+      onSaving();
+      (kind === 'warm' ? setWarmDays : setCoolDays)((d) => d.map((arr, i) => (i === slot ? [...arr, ...ids.map((x) => mk(fromLib(x)))] : arr)));
+      pickerCb.current = null;
+    };
+    openSheet('picker');
+  };
+  const removeLight = (kind: 'warm' | 'cool', id: string) => {
+    onSaving();
+    (kind === 'warm' ? setWarmDays : setCoolDays)((d) => d.map((arr, i) => (i === slot ? arr.filter((x) => x.id !== id) : arr)));
+  };
+  const renderLight = (kind: 'warm' | 'cool') => {
+    const list = kind === 'warm' ? warm : cool;
+    if (locked && !list.length) return null;
+    const Ic = kind === 'warm' ? Flame : Wind;
+    const tone = kind === 'warm' ? '#F2B35B' : '#5AA8F5';
+    return (
+      <View key={kind} style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
+          <Ic size={15} color={tone} />
+          <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, color: c.muted }}>{kind === 'warm' ? 'WARM-UP' : 'COOL-DOWN'}</Text>
+        </View>
+        <View style={{ borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 14, paddingVertical: 4 }}>
+          {list.map((x, i) => (
+            <View key={x.id} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tone }} />
+              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{x.name}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}>{x.detail}</Text>
+              {!locked ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + x.name} onPress={() => removeLight(kind, x.id)} hitSlop={6} style={{ width: 32, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Trash2 size={15} color={c.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+          {!locked ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={kind === 'warm' ? 'Add warm-up' : 'Add cool-down'} onPress={() => addLight(kind)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: list.length ? 1 : 0, borderTopColor: c.line }}>
+              <Plus size={15} color={c.accent} />
+              <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>{kind === 'warm' ? 'Add warm-up' : 'Add cool-down'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+
+  const exIndex = (id: string) => exs.findIndex((e) => e.id === id);
+  const moveEx = (id: string, dir: -1 | 1) => {
+    const i = exIndex(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= exs.length) return;
+    setExs((arr) => {
+      const next = [...arr];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  };
+  const pickFor = (apply: (ids: string[]) => void) => {
+    setMenuFor(null);
+    setPickerKind('main');
+    pickerCb.current = (ids) => {
+      apply(ids);
+      pickerCb.current = null;
+    };
+    openSheet('picker');
+  };
+  const replaceEx = (id: string) => pickFor((ids) => setExs((arr) => arr.map((e) => (e.id === id ? toExercise(ids[0]) : e)).concat(ids.slice(1).map(toExercise))));
+  const insertEx = (id: string, where: 'above' | 'below') => pickFor((ids) => setExs((arr) => {
+    const i = arr.findIndex((e) => e.id === id);
+    const at = where === 'above' ? i : i + 1;
+    return [...arr.slice(0, at), ...ids.map(toExercise), ...arr.slice(at)];
+  }));
+  const duplicateEx = (id: string) => {
+    setMenuFor(null);
+    setExs((arr) => {
+      const i = arr.findIndex((e) => e.id === id);
+      const src = arr[i];
+      const copy = { ...src, id: src.id + '-c' + Math.random().toString(36).slice(2, 5), sets: src.sets.map((x) => ({ ...x })) };
+      return [...arr.slice(0, i + 1), copy, ...arr.slice(i + 1)];
+    });
+  };
+  const removeEx = (id: string) => {
+    setMenuFor(null);
+    setExs((arr) => arr.filter((e) => e.id !== id));
+  };
+  const totalSets = exs.reduce((a, e) => a + e.sets.length, 0);
+
+  const MEAL_ICON: Record<string, React.ComponentType<{ size?: number; color?: string }>> = { Breakfast: Coffee, Lunch: Sun, Snack: Apple, Dinner: Moon };
+
+  // One exercise as a card, in the style of a workout builder: a picture tile, the name, a menu, the set table, then Stats and Add set.
+  const renderEx = (ex: Exercise, ei: number) => {
+    const closed = collapsed.includes(ex.id);
+    const Ic = ex.type === 'Bodyweight' ? PersonStanding : ex.type === 'Timed' ? Timer : Dumbbell;
+    const joined = linked.includes(ex.id);
+    return (
+      <View key={ex.id}>
+        {ei > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={joined ? 'Remove superset with the exercise above' : 'Join as a superset with the exercise above'}
+            onPress={() => setLinked((l) => (l.includes(ex.id) ? l.filter((x) => x !== ex.id) : [...l, ex.id]))}
+            hitSlop={6}
+            style={{ position: 'absolute', top: -22, alignSelf: 'center', width: 32, height: 32, borderRadius: 16, backgroundColor: joined ? c.btn : c.surface2, borderWidth: 3, borderColor: c.bg, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
+          >
+            <Link2 size={14} color={joined ? c.white : c.muted} />
+          </Pressable>
+        ) : null}
+        <Card pad={0}>
+          <View style={{ padding: 16, gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
+                <Ic size={24} color={c.accent} />
+              </View>
+              <Pressable style={{ flex: 1 }} onPress={() => setCollapsed((x) => (x.includes(ex.id) ? x.filter((y) => y !== ex.id) : [...x, ex.id]))} accessibilityRole="button" accessibilityLabel={ex.name + ', ' + (closed ? 'expand' : 'collapse')}>
+                <Text numberOfLines={2} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{ex.name}</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{ex.muscles + ', ' + ex.type.toLowerCase()}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Options for ' + ex.name} onPress={() => setMenuFor(ex.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <MoreHorizontal size={20} color={c.muted} />
+              </Pressable>
+            </View>
+            {closed ? (
+              <Txt variant="sub">{ex.sets.length} sets, {ex.type === 'Bodyweight' ? ex.sets[0]?.r + 'x, bodyweight' : ex.type === 'Timed' ? ex.sets[0]?.r + 's' : ex.sets[0]?.r + 'x, ' + ex.sets[0]?.w + ' kg'}</Txt>
+            ) : (
+              <SetEntry ex={ex} variant={variant} onSaving={onSaving} onChange={(sets) => setExs((arr) => arr.map((x) => (x.id === ex.id ? { ...x, sets } : x)))} />
+            )}
+          </View>
+        </Card>
+      </View>
+    );
+  };
+
+  const renderMeal = (m: Meal) => {
+    const kcal = m.items.reduce((a, f2) => a + f2.kcal, 0);
+    const Ic = MEAL_ICON[m.name] ?? Apple;
+    return (
+      <Card key={m.id} pad={0}>
+        <View style={{ padding: 16, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ic size={24} color={c.good} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{m.name}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{m.time ? m.time : 'No time set'}</Text>
+            </View>
+            <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{kcal}<Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}> kcal</Text></Text>
+          </View>
+          <View style={{ gap: 8 }}>
+            {m.items.map((f2) => (
+              <View key={f2.id} style={{ minHeight: 48, borderRadius: 14, backgroundColor: c.surface2, paddingLeft: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
+                <Text style={{ width: 40, textAlign: 'right', fontFamily: font.geist500, fontSize: 14, color: c.muted }}>{f2.kcal}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f2.name} onPress={() => setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== f2.id) } : x)).filter((x) => x.items.length > 0))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Trash2 size={16} color={c.muted} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Add food to ' + m.name} onPress={() => setFoodFor({ meal: m.id })} style={{ height: 44, borderRadius: 22, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Plus size={16} color={c.ink} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>Add food</Text>
+          </Pressable>
+        </View>
+      </Card>
+    );
+  };
+
+  const addBar = (label: string, onPress: () => void) => (
+    <Pressable key="add" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ height: 52, borderRadius: 26, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Plus size={18} color={c.ink} />
+      <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{label}</Text>
+    </Pressable>
+  );
+
+  const lockedView = diet ? (
+    meals.length ? (
+      meals.map((m) => (
+        <Card key={m.id} pad={16}>
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{m.name}</Text>
+              <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.accent }}>{m.items.reduce((a, f2) => a + f2.kcal, 0)} kcal</Text>
+            </View>
+            {m.items.map((f2) => (
+              <View key={f2.id} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
+                <Text style={{ width: 44, textAlign: 'right', fontFamily: font.geist500, fontSize: 14, color: c.muted }}>{f2.kcal}</Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ))
+    ) : (
+      <Card pad={20}><Text style={{ textAlign: 'center', fontFamily: font.geist500, fontSize: 15, color: c.muted }}>Nothing planned on {dn(day)}</Text></Card>
+    )
+  ) : showEx.length ? (
+    showEx.map((ex, ei) => (
+      <Card key={ex.id} pad={16}>
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.accent }}>{ei + 1}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{ex.name}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{ex.muscles}</Text>
+            </View>
+          </View>
+          {ex.sets.map((x, si) => (
+            <View key={si} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>
+              <Text style={{ width: 52, fontFamily: font.geist500, fontSize: 14, color: c.muted }}>Set {si + 1}</Text>
+              <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, color: c.ink }}>
+                {ex.type === 'Weighted' ? x.w + ' kg, ' + x.r + ' reps' : ex.type === 'Timed' ? x.r + ' s' : x.r + ' reps'}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+    ))
+  ) : (
+    <Card pad={20}><Text style={{ textAlign: 'center', fontFamily: font.geist500, fontSize: 15, color: c.muted }}>{dn(day)} is a rest day</Text></Card>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Glow k="editor" />
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112, paddingHorizontal: 16, paddingBottom: 150, gap: 12 }}>
+        {locked ? (
+          <Card pad={16}>
+            <View style={{ gap: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Repeat size={18} color={c.accent} />
+                <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Week {week} repeats week 1</Text>
+              </View>
+              {!diet ? (
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <View style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, backgroundColor: c.goodFill, justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 12.5, color: c.good }}>+{addKg} kg</Text></View>
+                  <View style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, backgroundColor: c.goodFill, justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 12.5, color: c.good }}>+{addReps} reps</Text></View>
+                </View>
+              ) : (
+                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>The same meals as week 1.</Text>
+              )}
+              <Button label="Edit week 1" kind="dark" height={44} onPress={() => setWeek(1)} />
+            </View>
+          </Card>
+        ) : null}
+
+
+        {diet ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, color: c.muted }}>CALORIES</Text>
+              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: dayKcal > target + 100 ? c.amber : c.muted }}>{dayKcal.toLocaleString()} of {target.toLocaleString()} kcal</Text>
+            </View>
+            <ProgressBar value={target ? dayKcal / target : 0} height={6} color={dayKcal > target + 100 ? c.amber : c.good} />
+          </View>
+        ) : (
+          null
+        )}
+
+
+        {!diet ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {[0, 1].filter((k) => k === 0 || hasSecond || sess === 1).map((k) => {
+              const on = sess === k;
+              return (
+                <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={'Workout ' + (k + 1) + ' of ' + dn(day)} onPress={() => setSess(k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: on ? c.dark : c.ink }}>{'Workout ' + (k + 1)}</Text>
+                </Pressable>
+              );
+            })}
+            {!hasSecond && sess === 0 && !locked ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Add a second workout to this day" onPress={() => setSess(1)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine }}>
+                <Plus size={15} color={c.accent} />
+                <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>Second workout</Text>
+              </Pressable>
+            ) : null}
+            {sess === 1 && !locked ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Remove the second workout" onPress={removeSecond} hitSlop={8} style={{ marginLeft: 'auto', height: 40, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.red }}>Remove</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {!locked && (diet ? meals.length === 0 : exs.length === 0) ? (
+          <Card pad={20}>
+            <View style={{ gap: 12, alignItems: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{diet ? 'No meals on ' + dn(day) : sess === 1 ? 'No second workout yet on ' + dn(day) : dn(day) + ' is a rest day'}</Text>
+              <Txt variant="sub" style={{ textAlign: 'center' }}>{diet ? 'Add the meals for this day by hand, or copy another day.' : sess === 1 ? 'Add the exercises for the second workout of the day.' : 'Add exercises by hand to make it a training day, or copy another day.'}</Txt>
+              <View style={{ alignSelf: 'stretch', gap: 8 }}>
+                <Button label={diet ? 'Add a meal' : 'Add exercises'} height={52} icon={<Plus size={18} color="#fff" />} onPress={diet ? () => setFoodFor({ meal: 'new' }) : addExercises} />
+                {!memberMode && plan ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>This is a library plan. Changing it does not change the plans already given to members.</Text> : null}
+          <Button label="Copy from another day" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={copyFrom} />
+              </View>
+            </View>
+          </Card>
+        ) : null}
+
+        {!diet && exs.length ? renderLight('warm') : null}
+
+        {!diet && exs.length ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, marginTop: 6 }}>
+            <Dumbbell size={15} color={c.accent} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, color: c.muted }}>MAIN WORKOUT</Text>
+          </View>
+        ) : null}
+
+        {locked
+          ? lockedView
+          : !diet
+          ? [...exs.map(renderEx), exs.length ? addBar('Add exercise', addExercises) : null]
+          : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => setFoodFor({ meal: 'new' })) : null]}
+
+        {!diet && exs.length ? renderLight('cool') : null}
+
+        <Card pad={16}>
+          <Pressable onPress={() => setRpOpen((o) => !o)} accessibilityRole="button" accessibilityLabel="Repeat and progression" accessibilityState={{ expanded: rpOpen }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+              <Repeat size={18} color={c.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Repeat and progression</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>
+                {diet ? 'Repeats for ' + rp.weeks + ' weeks. Same meals every week.' : 'Repeats for ' + rp.weeks + ' weeks. Adds ' + rp.kg + ' kg and ' + rp.reps + (rp.reps === 1 ? ' rep' : ' reps') + (rp.every === 1 ? ' each week.' : ' every ' + rp.every + ' weeks.')}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={c.muted} style={{ transform: [{ rotate: rpOpen ? '90deg' : '0deg' }] }} />
+          </Pressable>
+          {rpOpen ? (
+            <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 4 }}>
+              <StepRow label="Repeat week 1 for" value={rp.weeks + (rp.weeks === 1 ? ' week' : ' weeks')} minusOff={rp.weeks <= 1} plusOff={rp.weeks >= 12} onMinus={() => setRp((r) => ({ ...r, weeks: r.weeks - 1 }))} onPlus={() => setRp((r) => ({ ...r, weeks: r.weeks + 1 }))} />
+              {!diet ? (
+                <>
+                  <StepRow label="Add weight" value={rp.kg + ' kg'} minusOff={rp.kg <= 0} plusOff={rp.kg >= 10} onMinus={() => setRp((r) => ({ ...r, kg: Math.max(0, r.kg - 2.5) }))} onPlus={() => setRp((r) => ({ ...r, kg: Math.min(10, r.kg + 2.5) }))} />
+                  <StepRow label="Add reps" value={String(rp.reps)} minusOff={rp.reps <= 0} plusOff={rp.reps >= 5} onMinus={() => setRp((r) => ({ ...r, reps: r.reps - 1 }))} onPlus={() => setRp((r) => ({ ...r, reps: r.reps + 1 }))} />
+                  <StepRow label="Every" value={rp.every + (rp.every === 1 ? ' week' : ' weeks')} minusOff={rp.every <= 1} plusOff={rp.every >= 4} onMinus={() => setRp((r) => ({ ...r, every: r.every - 1 }))} onPlus={() => setRp((r) => ({ ...r, every: r.every + 1 }))} />
+                </>
+              ) : null}
+            </View>
+          ) : null}
+        </Card>
+      </ScrollView>
+
+      {/* The day strip stays under the header and scrolls sideways through every day of the plan. It sits above the header blur. */}
+      <View style={{ position: 'absolute', top: Math.max(ins.top, 0) + 8 + 56, left: 0, right: 0, zIndex: 25, paddingBottom: 8 }}>
+        {compact ? null : (
+        <View style={{ paddingHorizontal: 16, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Week {week} of {weeks}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous week" disabled={week <= 1} onPress={() => setWeek((w) => w - 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week <= 1 ? 0.4 : 1 }}>
+              <ChevronLeft size={20} color={c.ink} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next week" disabled={week >= weeks} onPress={() => setWeek((w) => w + 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week >= weeks ? 0.4 : 1 }}>
+              <ChevronRight size={20} color={c.ink} />
+            </Pressable>
+          </View>
+        </View>
+        )}
+        <ScrollView ref={stripRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
+          {Array.from({ length: weeks * 7 }, (_, n) => {
+            const d = n % 7;
+            const w = Math.floor(n / 7) + 1;
+            const on = w === week && d === day;
+            const date = WEEK_START + n;
+            const shown = date > 30 ? ((date - 31) % 31) + 1 : date;
+            const planned = diet ? mealDays[d].length > 0 : exDays[d * 2].length + exDays[d * 2 + 1].length > 0;
+            return (
+              <Pressable
+                key={n}
+                onPress={() => { setDay(d); setSess(0); setWeek(w); }}
+                accessibilityRole="button"
+                accessibilityLabel={(memberMode ? DAY[d] + ' ' + shown : 'Day ' + (n + 1)) + ', week ' + w + (planned ? ', planned' : ', rest')}
+                accessibilityState={{ selected: on }}
+                style={{ width: 52, height: compact ? 52 : 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: compact ? 0 : 2, backgroundColor: on ? c.ink : c.card, borderWidth: on ? 0 : 1, borderColor: c.line }}
+              >
+                <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 15, color: on ? c.dark : c.muted }}>{memberMode ? DAY[d] : 'Day'}</Text>
+                <Text style={{ fontFamily: font.geist600, fontSize: compact ? 18 : 19, lineHeight: compact ? 22 : 24, color: on ? c.dark : c.ink }}>{memberMode ? shown : n + 1}</Text>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: planned ? (on ? c.btn : c.good) : 'transparent' }} />
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+      <PageHeader title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? 'Week ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={compact ? 52 + 8 : 40 + 60 + 8} onMore={() => setPageMenu(true)} />
+      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />
+      {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={diet ? 'Add a meal' : 'Add an exercise'}
+          accessibilityState={{ disabled: locked }}
+          onPress={diet ? () => (locked ? lockedMsg() : setFoodFor({ meal: 'new' })) : addExercises}
+          style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', opacity: locked ? 0.4 : 1 }}
+        >
+          <Plus size={24} color={c.ink} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Done, save the plan"
+          onPress={save}
+          style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: c.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+        >
+          <Check size={20} color={c.dark} />
+          <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.dark }}>Done</Text>
+        </Pressable>
+      </View>
+
+      <Sheet visible={menuFor !== null} onClose={() => setMenuFor(null)}>
+        <SheetTitle title={exs.find((e) => e.id === menuFor)?.name ?? 'Exercise'} onClose={() => setMenuFor(null)} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          {menuFor ? (
+            [
+              ...(exIndex(menuFor) > 0 ? [{ l: linked.includes(menuFor) ? 'Split from the exercise above' : 'Make a superset with the one above', I: Link2, run: () => { setLinked((x) => (x.includes(menuFor) ? x.filter((y) => y !== menuFor) : [...x, menuFor])); setMenuFor(null); }, off: false }] : []),
+              { l: 'Move up', I: ArrowUp, run: () => { moveEx(menuFor, -1); setMenuFor(null); }, off: exIndex(menuFor) <= 0 },
+              { l: 'Move down', I: ArrowDown, run: () => { moveEx(menuFor, 1); setMenuFor(null); }, off: exIndex(menuFor) >= exs.length - 1 },
+              { l: 'Replace exercise', I: Repeat, run: () => replaceEx(menuFor) },
+              { l: 'Insert above', I: Plus, run: () => insertEx(menuFor, 'above') },
+              { l: 'Insert below', I: Plus, run: () => insertEx(menuFor, 'below') },
+              { l: 'Duplicate', I: Copy, run: () => duplicateEx(menuFor) },
+            ].map((o) => (
+              <Pressable key={o.l} disabled={o.off} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: o.off ? 0.35 : 1, borderBottomWidth: 1, borderBottomColor: c.line }}>
+                <o.I size={20} color={c.ink} />
+                <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.ink }}>{o.l}</Text>
+              </Pressable>
+            ))
+          ) : null}
+          {menuFor ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Remove exercise" onPress={() => removeEx(menuFor)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Trash2 size={20} color={c.red} />
+              <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.red }}>Remove exercise</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </Sheet>
+
+      <Sheet visible={nameOpen} onClose={() => setNameOpen(false)}>
+        <SheetTitle title={nameMode === 'save' ? 'Name your plan' : 'Plan details'} sub={nameMode === 'start' ? 'Name it, set the goal and level. You can change these any time.' : 'You can change these any time.'} onClose={() => setNameOpen(false)} />
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
+          <Field solid value={planName} onChangeText={(v) => { setNameTouched(true); setPlanName(v); }} placeholder={suggested} accessibilityLabel="Plan name" />
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Goal</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {GOALS.map((g) => {
+                const on = planGoal === g;
+                return (
+                  <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPlanGoal(g); if (!nameTouched) setPlanName(g + ', ' + planWeeks); }} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                    <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          {!diet ? (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Level</Text>
+              <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={planLevel} onChange={setPlanLevel} />
+            </View>
+          ) : null}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Plan length</Text>
+            <Segmented items={['4 weeks', '8 weeks', '12 weeks']} value={planWeeks} onChange={(w) => { setPlanWeeks(w); setRp((r) => ({ ...r, weeks: parseInt(w, 10) })); if (!nameTouched) setPlanName(planGoal + ', ' + w); }} />
+          </View>
+          {nameMode === 'save' ? (
+            <>
+              <Button label="Save and attach to members" height={56} disabled={!planName.trim()} onPress={() => { setNameOpen(false); setAttachOpen(true); }} />
+              <Button label="Save without attaching" kind="dark" height={52} disabled={!planName.trim()} onPress={() => { setNameOpen(false); showToast('“' + planName.trim() + '” saved'); router.back(); }} />
+            </>
+          ) : (
+            <Button label={nameMode === 'start' ? 'Start building' : 'Done'} height={56} onPress={() => setNameOpen(false)} />
+          )}
+        </ScrollView>
+      </Sheet>
+
+      {attachOpen ? <AttachPlanSheet plan={{ id: 'new-plan', type: 'WORKOUT', kind: diet ? 'diet' : 'workout', days: 4, dots: [], name: planName.trim() || suggested, meta: '', status: 'Not given yet', pinned: false }} visible onClose={() => { setAttachOpen(false); router.back(); }} onAttached={() => {}} /> : null}
+
+      <Sheet visible={pageMenu} onClose={() => setPageMenu(false)}>
+        <SheetTitle title="Plan options" onClose={() => setPageMenu(false)} />
+        <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
+          {!memberMode ? <Button label="Plan details" kind="dark" height={52} icon={<Pencil size={18} color={c.ink} />} onPress={() => { setPageMenu(false); setNameMode('details'); setNameOpen(true); }} /> : null}
+          {!diet ? (
+            <View style={{ gap: 6 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>How you enter sets</Text>
+              <Segmented items={variants.map((v) => v.label)} value={variants.find((v) => v.k === variant)!.label} onChange={(l) => setVariant(variants.find((v) => v.label === l)!.k)} />
+            </View>
+          ) : null}
+          <Button label="Copy from another day" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={() => { setPageMenu(false); copyFrom(); }} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={!!foodFor} onClose={closeFood} full>
+        <SheetTitle title={foodFor?.meal === 'new' ? 'Add a meal' : 'Add food'} onClose={closeFood} />
+        <View style={{ paddingHorizontal: 16, gap: 12, flex: 1 }}>
+          {foodFor?.meal === 'new' ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+              {MEAL_NAMES.map((n) => <Chip key={n} label={n} active={mealName === n} onPress={() => setMealName(n)} />)}
+            </ScrollView>
+          ) : null}
+          <Segmented items={['Food library', 'Add your own']} value={foodTab === 'library' ? 'Food library' : 'Add your own'} onChange={(k) => setFoodTab(k === 'Food library' ? 'library' : 'custom')} />
+          {foodTab === 'library' ? (
+            <View style={{ flex: 1, gap: 12 }}>
+              <Field value={foodQuery} onChangeText={setFoodQuery} placeholder="Search foods" accessibilityLabel="Search foods" />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+                {(['All', ...FOOD_CATS] as const).map((k) => <Chip key={k} label={k} active={foodCat === k} onPress={() => setFoodCat(k)} />)}
+              </ScrollView>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+                {foodLibrary
+                  .filter((x) => (foodCat === 'All' || x.cat === foodCat) && x.name.toLowerCase().includes(foodQuery.trim().toLowerCase()))
+                  .map((x) => {
+                    const on = picked.includes(x.id);
+                    return (
+                      <Pressable
+                        key={x.id}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: on }}
+                        accessibilityLabel={x.name + ', ' + x.kcal + ' kcal'}
+                        onPress={() => setPicked((p) => (on ? p.filter((y) => y !== x.id) : [...p, x.id]))}
+                        style={{ minHeight: 64, borderRadius: 18, backgroundColor: on ? c.accentFill : c.surface2, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                      >
+                        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.mark === 'veg' ? c.good : x.mark === 'egg' ? c.amber : '#E5646B' }} />
+                        <View style={{ flex: 1 }}>
+                          <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{x.name}</Text>
+                          <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{x.serving}, {x.protein} g protein</Text>
+                        </View>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>{x.kcal} kcal</Text>
+                        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: c.chipLine, backgroundColor: on ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                          {on ? <Check size={14} color={c.dark} strokeWidth={3} /> : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+              </ScrollView>
+              <Button label={picked.length ? 'Add ' + picked.length + (picked.length === 1 ? ' food' : ' foods') : 'Pick foods to add'} height={56} disabled={!picked.length} onPress={saveLibrary} />
+            </View>
+          ) : (
+            <View style={{ gap: 12 }}>
+              <Field value={foodName} onChangeText={setFoodName} placeholder="Food, for example Paneer bhurji" accessibilityLabel="Food name" />
+              <Field value={foodKcal} onChangeText={(v) => setFoodKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="Calories" accessibilityLabel="Calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kcal</Text>} />
+              <Button label="Save" height={56} disabled={!foodName.trim() || !foodKcal} onPress={() => { saveFood(); closeFood(); }} />
+            </View>
+          )}
+        </View>
+      </Sheet>
+    </View>
+  );
+}

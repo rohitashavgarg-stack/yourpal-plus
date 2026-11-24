@@ -1,0 +1,157 @@
+import React, { useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowUp, ChevronLeft, ChevronRight, Ellipsis, Plus } from 'lucide-react-native';
+import { c, font, fontSizes, radii } from '@/theme/tokens';
+import { memberById, useStore } from '@/state/store';
+import { thread as seed, Msg } from '@/mock/data';
+import { Avatar, Txt } from '@/ui/primitives';
+import { GlassBtn } from '@/ui/Shell';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { GlassBackdrop } from '@/ui/Glass';
+
+const lift = { shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 } as const;
+
+// The message bar of the member app's chat (ChatBar): a glass round button, a glass pill with the field, and a glass send button inside it.
+function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset }: { value: string; onChangeText: (t: string) => void; placeholder: string; onSend: () => void; onLeft: () => void; bottomInset: number }) {
+  const canSend = !!value.trim();
+  return (
+    <View style={{ paddingTop: 10, paddingHorizontal: 12, paddingBottom: bottomInset + 10, backgroundColor: c.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Attach"
+          onPress={onLeft}
+          style={[{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, lift]}
+        >
+          <GlassBackdrop radius={23} />
+          <View style={{ zIndex: 2 }}>
+            <Plus size={22} color={c.ink} />
+          </View>
+        </Pressable>
+        <View style={[{ flex: 1, minWidth: 0, borderRadius: radii.card, overflow: 'hidden' }, lift]}>
+          <GlassBackdrop radius={24} />
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingLeft: 16, paddingRight: 4, zIndex: 2 }}>
+            <TextInput
+              value={value}
+              onChangeText={onChangeText}
+              placeholder={placeholder}
+              placeholderTextColor="#B4BBC8"
+              accessibilityLabel={placeholder}
+              returnKeyType="send"
+              onSubmitEditing={onSend}
+              style={{ flex: 1, minWidth: 0, minHeight: 46, paddingTop: Platform.OS === 'ios' ? 12 : 11, paddingBottom: 11, paddingHorizontal: 4, fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink, outlineStyle: 'none' } as never}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send"
+              disabled={!canSend}
+              onPress={onSend}
+              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden', opacity: canSend ? 1 : 0.5 }}
+            >
+              <GlassBackdrop radius={19} tint={canSend ? `${c.btn}CC` : `${c.btn}26`} />
+              <View style={{ zIndex: 2 }}>
+                <ArrowUp size={20} strokeWidth={2.4} color={canSend ? c.white : c.accent} />
+              </View>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export default function Thread() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const m = memberById(id as string);
+  const { showToast } = useStore();
+  const ins = useSafeAreaInsets();
+  const first = m.name.split(' ')[0];
+  const [msgs, setMsgs] = useState<Msg[]>(seed);
+  const [text, setText] = useState('');
+  const [options, setOptions] = useState(false);
+  const send = () => {
+    if (!text.trim()) return;
+    setMsgs((s) => [...s, { id: `n${s.length}`, from: 'trainer', text: text.trim() }]);
+    setText('');
+  };
+  const data = [...msgs].reverse();
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ paddingTop: ins.top + 8, paddingBottom: 10, alignItems: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={m.name + ', view profile'} onPress={() => router.push('/member/' + m.id)} style={{ alignItems: 'center' }}>
+          <View style={{ borderRadius: 32, borderWidth: 2, borderColor: c.card }}>
+            <Avatar name={m.name} size={58} />
+          </View>
+          <View style={{ marginTop: -12, height: 30, paddingLeft: 12, paddingRight: 8, borderRadius: 15, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <GlassBackdrop radius={15} tint="rgba(26,31,40,0.7)" />
+            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: fontSizes.md, lineHeight: 20, color: c.ink, zIndex: 2 }}>{m.name}</Text>
+            <View style={{ zIndex: 2 }}><ChevronRight size={14} color={c.muted} /></View>
+          </View>
+        </Pressable>
+        <Text style={{ marginTop: 4, fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{m.pt ? 'PT member' : 'Floor member'}</Text>
+        <View style={{ position: 'absolute', left: 16, top: ins.top + 8 }}>
+          <GlassBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}>
+            <ChevronLeft size={20} color={c.ink} />
+          </GlassBtn>
+        </View>
+        <View style={{ position: 'absolute', right: 16, top: ins.top + 8 }}>
+          <GlassBtn label="Chat options" onPress={() => setOptions(true)}>
+            <Ellipsis size={20} color={c.ink} />
+          </GlassBtn>
+        </View>
+      </View>
+      <FlatList
+        inverted
+        data={data}
+        keyExtractor={(i) => i.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, gap: 12 }}
+        ListFooterComponent={<View style={{ height: 8 }} />}
+        renderItem={({ item, index }) =>
+          item.from === 'system' ? (
+            <Txt variant="sub" style={{ textAlign: 'center', fontSize: fontSizes.sm, lineHeight: 19, paddingVertical: 6 }}>{item.text}</Txt>
+          ) : (
+            <View style={{ alignSelf: item.from === 'trainer' ? 'flex-end' : 'flex-start', maxWidth: '86%', flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+              {item.from === 'member' ? (
+                <View style={{ width: 32 }}>
+                  {/* the photo sits beside the last message of a run of the member's messages */}
+                  {!(data[index - 1] && data[index - 1].from === 'member') ? <Avatar name={m.name} size={32} /> : null}
+                </View>
+              ) : null}
+              <View
+                style={{
+                  flexShrink: 1,
+                  backgroundColor: item.from === 'trainer' ? c.btn : c.card,
+                  borderRadius: radii.lg,
+                  borderBottomRightRadius: item.from === 'trainer' ? 4 : radii.lg,
+                  borderBottomLeftRadius: item.from === 'member' ? 4 : radii.lg,
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                }}
+              >
+                <Text style={{ fontFamily: font.geist400, fontSize: fontSizes.base, lineHeight: 23, color: item.from === 'trainer' ? c.white : c.ink }}>{item.text}</Text>
+              </View>
+            </View>
+          )
+        }
+      />
+      <Sheet visible={options} onClose={() => setOptions(false)}>
+        <SheetTitle title="Chat options" sub={m.name} onClose={() => setOptions(false)} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          {[
+            { l: 'View ' + first + '’s profile', run: () => { setOptions(false); router.push('/member/' + m.id); } },
+            { l: 'Mute this chat', run: () => { setOptions(false); showToast('Chat muted'); } },
+            { l: 'Mark as unread', run: () => { setOptions(false); showToast('Marked as unread'); } },
+          ].map((o) => (
+            <Pressable key={o.l} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={{ minHeight: 52, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: c.line }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.ink }}>{o.l}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+      <ChatBar value={text} onChangeText={setText} placeholder={`Message ${first}`} onSend={send} onLeft={() => showToast('Attachments are next')} bottomInset={Math.max(ins.bottom, 0)} />
+    </KeyboardAvoidingView>
+  );
+}

@@ -1,0 +1,41 @@
+import React from 'react';
+import { View } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useFonts } from 'expo-font';
+import { Outfit_500Medium, Outfit_600SemiBold } from '@expo-google-fonts/outfit';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
+import { c } from '@/theme/tokens';
+import { StoreProvider } from '@/state/store';
+import { Toast } from '@/ui/Overlays';
+import { Sheets } from '@/components/Sheets';
+
+export default function RootLayout() {
+  const [loaded] = useFonts({
+    Outfit_500Medium,
+    Outfit_600SemiBold,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+  });
+  if (!loaded) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#050506', alignItems: 'center' }}>
+      <SafeAreaProvider style={{ flex: 1, width: '100%', maxWidth: 430, backgroundColor: c.bg }}>
+        <StoreProvider>
+          <StatusBar style="light" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade_from_bottom' }}>
+            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+            <Stack.Screen name="member/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="thread/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="plan/[id]" options={{ animation: 'slide_from_right' }} />
+          </Stack>
+          <Sheets />
+          <Toast />
+        </StoreProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
