@@ -11,6 +11,7 @@ import { c } from '@/theme/tokens';
 import { StoreProvider } from '@/state/store';
 import { Toast } from '@/ui/Overlays';
 import { Sheets } from '@/components/Sheets';
+import { WebFrame } from '@/web/WebFrame';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -22,9 +23,11 @@ export default function RootLayout() {
   });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#050506', alignItems: 'center' }}>
-      <SafeAreaProvider style={{ flex: 1, width: '100%', maxWidth: 430, backgroundColor: c.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#050506' }}>
+      <SafeAreaProvider style={{ flex: 1, width: '100%' }}>
         <StoreProvider>
+          <WebFrame>
+          <View style={{ flex: 1, width: '100%', maxWidth: 430, alignSelf: 'center', backgroundColor: c.bg }}>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg }, animation: 'fade_from_bottom' }}>
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
@@ -34,6 +37,8 @@ export default function RootLayout() {
           </Stack>
           <Sheets />
           <Toast />
+          </View>
+          </WebFrame>
         </StoreProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -11,7 +11,7 @@ import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
 import { packSessions } from '@/mock/packSessions';
 import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from '@/ui/primitives';
-import { BottomAction, PageHeader } from '@/ui/Shell';
+import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { BmiBar } from '@/ui/BmiBar';
@@ -688,7 +688,18 @@ export default function MemberPage() {
         </ScrollView>
       </Sheet>
 
-      <PageHeader title={scrolled ? m.name : undefined} extra={scrolled ? 52 : 0} onMore={() => showToast('More options are next')} />
+      <PageHeader
+        title={scrolled ? m.name : undefined}
+        person={scrolled ? { name: m.name } : undefined}
+        extra={scrolled ? 52 : 0}
+        onMore={scrolled ? undefined : () => showToast('More options are next')}
+        right={scrolled ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <GlassBtn label={'Message ' + first} onPress={() => router.push('/thread/' + m.id)}><MessageSquare size={20} color={c.ink} /></GlassBtn>
+            <GlassBtn label={'Call ' + first} onPress={() => showToast('Calling ' + m.name)}><Phone size={20} color={c.ink} /></GlassBtn>
+          </View>
+        ) : undefined}
+      />
       {scrolled ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>

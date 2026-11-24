@@ -1,10 +1,19 @@
 import React from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { PhoneFrameContext } from '@/web/frameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { useStore } from '@/state/store';
 import { Txt } from './primitives';
+
+// On the web a sheet is laid over its own screen (so inside the phone frame); on a phone it is a Modal.
+function Wrap({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  const inFrame = React.useContext(PhoneFrameContext);
+  // fixed, so it is not trapped inside a scrolling page; in the phone frame (which is scaled) it fills the phone screen
+  if (Platform.OS === 'web') return visible ? <View style={{ position: 'fixed', top: inFrame ? 12 : 0, left: inFrame ? 12 : 0, right: inFrame ? 12 : 0, bottom: inFrame ? 12 : 0, borderRadius: inFrame ? 44 : 0, overflow: 'hidden', zIndex: 400 } as never}>{children}</View> : null;
+  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>{children}</Modal>;
+}
 
 export function Sheet({
   visible,
@@ -19,7 +28,7 @@ export function Sheet({
 }) {
   const ins = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Wrap visible={visible} onClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable
           accessibilityLabel="Close"
@@ -46,7 +55,7 @@ export function Sheet({
           {children}
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </Wrap>
   );
 }
 
