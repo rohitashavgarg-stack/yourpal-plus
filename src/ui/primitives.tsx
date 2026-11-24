@@ -89,9 +89,12 @@ export function Button({
   flex?: boolean;
   disabled?: boolean;
 }) {
-  const bg =
-    kind === 'accent' ? c.btn : kind === 'white' ? c.white : kind === 'dark' ? c.surface2 : kind === 'grey' ? c.greyFill : 'transparent';
-  const color = kind === 'white' ? c.dark : kind === 'ghost' ? c.accent : c.white;
+  // a disabled button is a solid, dimmer colour (not see-through), so nothing scrolling behind it shows through
+  const solidOff = !!disabled && kind !== 'ghost';
+  const bg = solidOff
+    ? '#2A2F3A'
+    : kind === 'accent' ? c.btn : kind === 'white' ? c.white : kind === 'dark' ? c.surface2 : kind === 'grey' ? c.greyFill : 'transparent';
+  const color = solidOff ? '#7C8493' : kind === 'white' ? c.dark : kind === 'ghost' ? c.accent : c.white;
   const border = kind === 'ghost' ? c.accent : 'transparent';
   return (
     <Pressable
@@ -112,7 +115,7 @@ export function Button({
           flexDirection: 'row',
           gap: 8,
           paddingHorizontal: 16,
-          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+          opacity: disabled ? (solidOff ? 1 : 0.4) : pressed ? 0.85 : 1,
           transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         flex ? { flex: 1 } : null,

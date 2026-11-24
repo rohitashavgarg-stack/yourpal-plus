@@ -10,12 +10,13 @@ import { ExerciseForm } from '@/components/ExerciseForm';
 import { useStore } from '@/state/store';
 import { Button, Chip, Txt } from '@/ui/primitives';
 import { SheetTitle } from '@/ui/Overlays';
+import { goBack } from '@/ui/nav';
 
 // The exercise library as a full page (a cross page: it comes up from the bottom and the cross closes it).
 export default function Library() {
   const ins = useSafeAreaInsets();
   const { showToast, pickerCb, pickerKind } = useStore();
-  const closeSheet = () => router.back();
+  const closeSheet = () => goBack('/plans');
   const [q, setQ] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
   const toggle = (id: string) => setChosen((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));

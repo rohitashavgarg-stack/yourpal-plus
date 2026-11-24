@@ -10,8 +10,18 @@ import { Txt } from './primitives';
 // On the web a sheet is laid over its own screen (so inside the phone frame); on a phone it is a Modal.
 function Wrap({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
   const inFrame = React.useContext(PhoneFrameContext);
-  // fixed, so it is not trapped inside a scrolling page; in the phone frame (which is scaled) it fills the phone screen
-  if (Platform.OS === 'web') return visible ? <View style={{ position: 'fixed', top: inFrame ? 12 : 0, left: inFrame ? 12 : 0, right: inFrame ? 12 : 0, bottom: inFrame ? 12 : 0, borderRadius: inFrame ? 44 : 0, overflow: 'hidden', zIndex: 400 } as never}>{children}</View> : null;
+  if (Platform.OS === 'web') {
+    if (!visible) return null;
+    // In the phone frame the sheet is drawn into the frame's own top layer, so it sits above the whole app, tab bar included
+    // (a sheet drawn inside its screen would stay under the tab bar). Without the frame it is fixed over the browser window.
+    const host = inFrame && typeof document !== 'undefined' ? document.getElementById('phone-overlay-root') : null;
+    if (host) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { createPortal } = require('react-dom') as { createPortal: (node: React.ReactNode, el: Element) => React.ReactElement };
+      return createPortal(<View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>{children}</View>, host);
+    }
+    return <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 400 } as never}>{children}</View>;
+  }
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>{children}</Modal>;
 }
 

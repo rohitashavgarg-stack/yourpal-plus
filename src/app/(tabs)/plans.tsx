@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ChevronRight, Dumbbell, Pencil, Plus, Sparkles, Utensils, X } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Sparkles, Target, Trash2, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
 import { members, plans as allPlans, PlanTileT } from '@/mock/data';
 import { useStore } from '@/state/store';
-import { Avatar, Button, CapDivider, Pill, PinButton, Txt } from '@/ui/primitives';
+import { Avatar, Button, CapDivider, Pill, Txt } from '@/ui/primitives';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { NewPlanSheet } from '@/components/NewPlanSheet';
 import { Segmented } from '@/ui/Segmented';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
@@ -18,43 +20,106 @@ import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
 
-// A plan in the list: one slim card. The name, one line about it, and where it stands: given to members, or an Attach button.
-// A plan drafted with AI wears a small tag. The week by week detail is on the plan's own page.
-function PlanCard({ p, pinned, onPin, attachedTo, onAttach }: { p: PlanTileT; pinned: boolean; onPin: () => void; attachedTo: string[]; onAttach: () => void }) {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// "4 Nov 2026, 4:34 PM"
+function stamp(iso?: string) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const h = d.getHours();
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+
+// three small bars that fill up with the level
+function LevelBars({ level, color }: { level?: string; color: string }) {
+  const n = level === 'Advanced' ? 3 : level === 'Intermediate' ? 2 : 1;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12 }}>
+      {[5, 8, 12].map((h, i) => (
+        <View key={i} style={{ width: 3, height: h, borderRadius: 1.5, backgroundColor: color, opacity: i < n ? 1 : 0.3 }} />
+      ))}
+    </View>
+  );
+}
+
+// One fact about a plan in the info strip: a tiny label with an icon, and the value under it.
+function Fact({ icon, label, value, color = c.ink, flex = 1 }: { icon: React.ReactNode; label: string; value: string; color?: string; flex?: number }) {
+  return (
+    <View style={{ flex, minWidth: 0, gap: 5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        {icon}
+        <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.6, color: c.muted }}>{label}</Text>
+      </View>
+      <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 19, color }}>{value}</Text>
+    </View>
+  );
+}
+
+// A plan in the list. The name with a small icon (blue for a workout, green for a diet, so the two tabs look different)
+// and when it was last updated, an info strip with the goal, the length and the level (a diet has no level),
+// and where the plan stands: who has it, or an Attach button. A plan drafted with AI wears a small AI tag by its name.
+function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTileT; pinned: boolean; onMore: () => void; menu?: React.ReactNode; attachedTo: string[]; onAttach: () => void }) {
   const s = STRUCTURE[p.id];
   const diet = p.kind === 'diet';
   const Icon = diet ? Utensils : Dumbbell;
+  const tint = diet ? c.good : c.accent;
   const total = s.phases.reduce((a, x) => a + x.weeks, 0);
   const base = p.status.startsWith('Given') ? parseInt(p.status.replace(/\D/g, ''), 10) || 0 : 0;
   const count = base + attachedTo.length;
   const given = count > 0;
-  const line = diet ? total + ' weeks, 4 meals a day' : total + ' weeks, ' + p.days + ' days a week';
-  const faces = given ? [...attachedTo.map((id) => members.find((mm) => mm.id === id)!).filter(Boolean), ...members.filter((mm) => mm.plan && p.name.toLowerCase().includes(mm.plan.split(',')[0].toLowerCase()))].slice(0, 3) : [];
+  const line = total + (total === 1 ? ' week' : ' weeks');
+  const updated = stamp(p.updated);
+  const matched = [...attachedTo.map((id) => members.find((mm) => mm.id === id)!).filter(Boolean), ...members.filter((mm) => mm.plan && p.name.toLowerCase().includes(mm.plan.split(',')[0].toLowerCase()))];
+  // a plan no member's name matches (the diet plans) still shows who has it: some of the members, the same ones every time
+  const start = p.id.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) % Math.max(members.length, 1);
+  const spread = [...members.slice(start), ...members.slice(0, start)].slice(0, Math.min(count, 3));
+  const faces = given ? (matched.length ? matched : spread).slice(0, 3) : [];
+  const divider = <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />;
   return (
-    <View style={{ marginBottom: 12 }}>
+    <View style={{ marginBottom: 12, zIndex: menu ? 20 : 0 }}>
       <View style={{ borderRadius: 24, backgroundColor: c.card, overflow: 'hidden' }}>
         <Pressable
           onPress={() => router.push('/plan-view/' + p.id)}
           accessibilityRole="button"
-          accessibilityLabel={p.name + ', ' + line + (p.ai ? ', drafted with AI' : '')}
-          style={{ paddingTop: 14, paddingLeft: 14, paddingRight: 56, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          accessibilityLabel={p.name + (p.goal ? ', goal ' + p.goal : '') + (p.level && !diet ? ', ' + p.level : '') + ', ' + line + (updated ? ', last updated ' + updated : '') + (p.ai ? ', drafted with AI' : '')}
+          style={{ paddingTop: 16, paddingLeft: 16, paddingRight: 16, paddingBottom: 14, gap: 14 }}
         >
-          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon size={24} color={diet ? c.good : c.accent} />
+          {/* the name, with a small icon for the kind of plan, and when it was last changed under it */}
+          <View style={{ gap: 4, paddingRight: 44 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon size={18} color={tint} />
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist600, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{p.name}</Text>
+              {pinned ? <Pin size={13} color={c.accent} fill={c.accent} /> : null}
+              {p.ai ? (
+                <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,115,185,0.16)' }}>
+                  <Sparkles size={10} color="#FF8CC8" />
+                  <Text style={{ fontFamily: font.geist600, fontSize: 10.5, lineHeight: 14, color: '#FF8CC8' }}>AI</Text>
+                </View>
+              ) : null}
+            </View>
+            {updated ? <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 17, color: c.muted }}>{'Last updated: ' + updated}</Text> : null}
           </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            {p.ai ? (
-              <View style={{ alignSelf: 'flex-start', height: 20, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,115,185,0.16)' }}>
-                <Sparkles size={11} color="#FF8CC8" />
-                <Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: '#FF8CC8' }}>Drafted with AI</Text>
+          {/* the info strip: goal, length and level side by side */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: 'rgba(255,255,255,0.03)' }}>
+            {p.goal ? (
+              <View style={{ flex: 1.15, minWidth: 0, padding: 12 }}>
+                <Fact icon={<Target size={12} color={tint} />} label="GOAL" value={p.goal} color={tint} />
               </View>
             ) : null}
-            <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{p.name}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{line}</Text>
+            {p.goal ? divider : null}
+            <View style={{ flex: 0.95, minWidth: 0, padding: 12 }}>
+              <Fact icon={<CalendarDays size={12} color={c.muted} />} label="LENGTH" value={line} />
+            </View>
+            {!diet && p.level ? divider : null}
+            {!diet && p.level ? (
+              <View style={{ flex: 1.15, minWidth: 0, padding: 12 }}>
+                <Fact icon={<LevelBars level={p.level} color={c.muted} />} label="LEVEL" value={p.level} />
+              </View>
+            ) : null}
           </View>
         </Pressable>
         {/* where the plan stands, on its own line under the plan: who has it, or one clear Attach button */}
-        <View style={{ marginHorizontal: 14, paddingTop: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ marginHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {given ? (
             <>
               <View style={{ flexDirection: 'row' }}>
@@ -77,32 +142,136 @@ function PlanCard({ p, pinned, onPin, attachedTo, onAttach }: { p: PlanTileT; pi
         </View>
         <CardEdge radius={24} />
       </View>
-      <PinButton pinned={pinned} name={p.name} onPress={onPin} />
+      <Pressable
+        onPress={onMore}
+        accessibilityRole="button"
+        accessibilityLabel={'More actions for ' + p.name}
+        style={{ position: 'absolute', top: 8, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
+      >
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+          <EllipsisVertical size={18} color={c.ink} />
+        </View>
+      </Pressable>
+      {menu}
     </View>
   );
 }
 
+// A row in the menu a plan's three dots open: an icon and a label
+function ActionRow({ Icon, label, tint = c.ink, onPress }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; tint?: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? 'rgba(255,255,255,0.08)' : 'transparent' })}>
+      <Icon size={20} color={tint} />
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: tint }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// The menu floats right under the three dots, like a context menu: pin, edit, duplicate, then delete set apart in red.
+// Near the bottom of the list it opens upward so it is not cut off.
+function PlanMenu({ p, pinned, up, onPin, onEdit, onDuplicate, onDelete }: { p: PlanTileT; pinned: boolean; up: boolean; onPin: () => void; onEdit: () => void; onDuplicate: () => void; onDelete: () => void }) {
+  const Noun = p.kind === 'diet' ? 'Diet Plan' : 'Workout Plan';
+  return (
+    <View
+      accessibilityViewIsModal
+      style={[
+        { position: 'absolute', right: 10, width: 256, zIndex: 30, padding: 6, borderRadius: 22, backgroundColor: '#242A34', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+        up ? { bottom: 48 } : { top: 48 },
+        { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 } as never,
+      ]}
+    >
+      <ActionRow Icon={Pin} label={(pinned ? 'Unpin ' : 'Pin ') + Noun} onPress={onPin} />
+      <ActionRow Icon={Pencil} label={'Edit ' + Noun} onPress={onEdit} />
+      <ActionRow Icon={Copy} label={'Duplicate ' + Noun} onPress={onDuplicate} />
+      <View style={{ height: 1, marginVertical: 4, marginHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.1)' }} />
+      <ActionRow Icon={Trash2} label={'Delete ' + Noun} tint={c.red} onPress={onDelete} />
+    </View>
+  );
+}
+
+// Delete asks once more, in a sheet
+function ConfirmDelete({ p, onClose, onDelete }: { p: PlanTileT; onClose: () => void; onDelete: () => void }) {
+  const noun = p.kind === 'diet' ? 'diet plan' : 'workout plan';
+  return (
+    <Sheet visible onClose={onClose}>
+      <SheetTitle title="Delete this plan?" sub={p.name + ' will be removed for good.'} onClose={onClose} />
+      <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
+        {p.status.startsWith('Given') ? <Txt variant="sub">Members who already have it keep their copy.</Txt> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={'Delete ' + noun} onPress={onDelete} style={{ height: 52, borderRadius: 26, backgroundColor: c.red, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.dark }}>{'Delete ' + noun}</Text>
+        </Pressable>
+        <Button label="Keep it" kind="dark" height={52} onPress={onClose} />
+      </View>
+    </Sheet>
+  );
+}
+
 export default function Plans() {
-  const { openSheet, planKind: kind, setPlanKind: setKind } = useStore();
+  const { openSheet, planKind: kind, setPlanKind: setKind, showToast } = useStore();
   const ins = useSafeAreaInsets();
   const [pins, setPins] = useState<string[]>(allPlans.filter((p) => p.pinned).map((p) => p.id));
+  // the plans on screen: a copy of the list, so duplicating and deleting show up straight away
+  const [list, setList] = useState<PlanTileT[]>(allPlans);
+  const [menuFor, setMenuFor] = useState<PlanTileT | null>(null); // whose menu is open under the three dots
+  const [deleteFor, setDeleteFor] = useState<PlanTileT | null>(null); // whose delete is being confirmed
+  const [newOpen, setNewOpen] = useState(false); // the Plan details sheet for a plan made by hand
+  const duplicate = (p: PlanTileT) => {
+    const id = p.id + '-copy-' + Date.now();
+    const copy: PlanTileT = { ...p, id, name: p.name + ' (copy)', status: 'Not given yet', pinned: false, ai: false, updated: new Date().toISOString() };
+    STRUCTURE[id] = STRUCTURE[p.id];
+    const at = allPlans.findIndex((x) => x.id === p.id);
+    allPlans.splice(at + 1, 0, copy);
+    setList([...allPlans]);
+    setMenuFor(null);
+    showToast('Plan duplicated');
+  };
+  const remove = (p: PlanTileT) => {
+    const at = allPlans.findIndex((x) => x.id === p.id);
+    if (at >= 0) allPlans.splice(at, 1);
+    setList([...allPlans]);
+    setPins((s) => s.filter((x) => x !== p.id));
+    setMenuFor(null);
+    setDeleteFor(null);
+    showToast('Plan deleted');
+  };
   const diet = kind === 'Diet plans';
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
   const [attached, setAttached] = useState<Record<string, string[]>>({});
   const [attachFor, setAttachFor] = useState<PlanTileT | null>(null);
   const given = (p: PlanTileT) => p.status.startsWith('Given') || (attached[p.id]?.length ?? 0) > 0;
-  const main = allPlans
+  const main = list
     .filter((p) => p.kind === (diet ? 'diet' : 'workout'))
-    .filter((p) => (f === 'on' ? given(p) : f === 'off' ? !given(p) : f === 'ai' ? !!p.ai : true))
+    .filter((p) => (f === 'on' ? given(p) : f === 'off' ? !given(p) : f === 'ai' ? !!p.ai : f === 'pin' ? pins.includes(p.id) : true))
     .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const card = (p: PlanTileT) => (
-    <PlanCard key={p.id} p={p} pinned={pins.includes(p.id)} onPin={() => setPins((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} attachedTo={attached[p.id] ?? []} onAttach={() => setAttachFor(p)} />
+  const card = (p: PlanTileT, i: number) => (
+    <PlanCard
+      key={p.id}
+      p={p}
+      pinned={pins.includes(p.id)}
+      onMore={() => setMenuFor((m) => (m?.id === p.id ? null : p))}
+      menu={
+        menuFor?.id === p.id ? (
+          <PlanMenu
+            p={p}
+            pinned={pins.includes(p.id)}
+            up={main.length > 2 && i >= main.length - 2}
+            onPin={() => { setPins((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id])); setMenuFor(null); }}
+            onEdit={() => { setMenuFor(null); router.push('/plan/' + p.id); }}
+            onDuplicate={() => duplicate(p)}
+            onDelete={() => { setMenuFor(null); setDeleteFor(p); }}
+          />
+        ) : undefined
+      }
+      attachedTo={attached[p.id] ?? []}
+      onAttach={() => setAttachFor(p)}
+    />
   );
   const FILTERS = [
     { k: 'all', label: 'All' },
     { k: 'on', label: 'Given to members' },
     { k: 'off', label: 'Not attached' },
+    { k: 'pin', label: 'Pinned' },
     { k: 'ai', label: 'Drafted with AI' },
   ];
   return (
@@ -128,7 +297,7 @@ export default function Plans() {
             <CardEdge radius={24} />
           </Pressable>
           <Pressable
-            onPress={() => router.push('/plan/new?kind=' + (diet ? 'diet' : 'workout'))}
+            onPress={() => setNewOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={diet ? 'Create a diet plan by hand' : 'Create a workout plan by hand'}
             style={{ flex: 1, height: 136, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, justifyContent: 'space-between' }}
@@ -158,9 +327,22 @@ export default function Plans() {
         </ScrollView>
       </View>
       <View style={{ marginTop: 16 }}>
+        {/* while a menu is open, a tap anywhere else on the list just closes it */}
+        {menuFor ? <Pressable accessibilityLabel="Close menu" onPress={() => setMenuFor(null)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 }} /> : null}
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
       </View>
     </ScreenShell>
+    {newOpen ? (
+      <NewPlanSheet
+        kind={diet ? 'diet' : 'workout'}
+        onClose={() => setNewOpen(false)}
+        onStart={(d) => {
+          setNewOpen(false);
+          router.push(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(d.name) + '&goal=' + encodeURIComponent(d.goal) + '&level=' + encodeURIComponent(d.level) + '&weeks=' + encodeURIComponent(d.weeks)) as never);
+        }}
+      />
+    ) : null}
+    {deleteFor ? <ConfirmDelete p={deleteFor} onClose={() => setDeleteFor(null)} onDelete={() => remove(deleteFor)} /> : null}
     {attachFor ? <AttachPlanSheet plan={attachFor} visible onClose={() => setAttachFor(null)} onAttached={(ids) => setAttached((x) => ({ ...x, [attachFor.id]: [...(x[attachFor.id] ?? []), ...ids] }))} /> : null}
     </>
   );

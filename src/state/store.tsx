@@ -35,7 +35,7 @@ const S = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [programId, setProgramId] = useState('sf');
-  const [variant, setVariant] = useState<SetVariant>('keypad');
+  const [variant, setVariant] = useState<SetVariant>('stepper');
   const [toast, setToast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Ctx['sheet']>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});

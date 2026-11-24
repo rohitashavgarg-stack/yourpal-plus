@@ -9,6 +9,7 @@ import { useStore } from '@/state/store';
 import { Button, Chip } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { SheetTitle } from '@/ui/Overlays';
+import { goBack } from '@/ui/nav';
 
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const MARKS: { k: 'veg' | 'egg' | 'non'; label: string }[] = [
@@ -37,7 +38,7 @@ export default function Foods() {
   const [newCat, setNewCat] = useState<FoodCat>('Mains');
 
   const done = () => {
-    router.back();
+    goBack('/plans');
     if (pickerCb.current) pickerCb.current(picked, mealName);
   };
 
@@ -97,7 +98,7 @@ export default function Foods() {
   const list = foodLibrary.filter((x) => (cat === 'All' || x.cat === cat) && x.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: Math.max(ins.top, 0) + 12 }}>
-      <SheetTitle title={isNew ? 'Add a meal' : 'Add food'} onClose={() => router.back()} />
+      <SheetTitle title={isNew ? 'Add a meal' : 'Add food'} onClose={() => goBack('/plans')} />
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
         {isNew ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>

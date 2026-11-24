@@ -15,6 +15,7 @@ import { ProfileAvatar } from '@/ui/ProfileAvatar';
 import { CardEdge, GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from './Glass';
 import { useShrinkOnScroll } from './navHide';
 import { Avatar, Txt } from './primitives';
+import { goBack } from './nav';
 
 export function Glow({ k }: { k: GlowKey }) {
   const rgb = glow[k];
@@ -218,7 +219,7 @@ export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBac
         <ProgressiveBlur height={ins.top + 8 + 56 + extra + 28} solid={ins.top + 8 + 56 + extra} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <GlassBtn label={close ? 'Close' : 'Back'} onPress={() => (onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/dashboard'))}>
+        <GlassBtn label={close ? 'Close' : 'Back'} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
           {close ? <X size={20} color={c.ink} /> : <ArrowLeft size={20} color={c.ink} />}
         </GlassBtn>
         {person ? (
@@ -252,7 +253,8 @@ export function BottomAction({ children }: { children: React.ReactNode }) {
   const ins = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 30 }}>
-      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 190 }} />
+      {/* fades in over the first part and is solid under the buttons, so scrolling content never shows through them */}
+      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} locations={[0, 0.4, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 190 }} />
       <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 16, paddingTop: 60 }}>{children}</View>
     </View>
   );

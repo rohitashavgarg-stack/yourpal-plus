@@ -2,7 +2,7 @@
 import React, { useEffect } from 'react';
 import { Dimensions, LayoutChangeEvent, Platform, Pressable, Text, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
-import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Layers, LayoutGrid, MessageSquare, Pencil, Plus, Sparkles, Users, X, Dumbbell, Utensils } from 'lucide-react-native';
@@ -24,6 +24,7 @@ const ORDER = ['dashboard', 'members', 'chat', 'plans'];
 
 const PAD = 6; // padding round the tabs at rest
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
+const PLUS_ROOM = 80; // the room the plus button takes beside the bar on Plans
 
 // One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
 function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void }) {
@@ -51,7 +52,7 @@ function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string
         accessibilityState={{ selected: on }}
         accessibilityLabel={LABELS[name]}
         onPress={onPress}
-        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}
+        style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, opacity: pressed ? 0.7 : 1 })}
       >
         <Animated.View style={iconAnim}><Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={col} /></Animated.View>
         <Animated.Text numberOfLines={1} style={[{ fontFamily: font.geist600, fontSize: fontSizes.xs2, lineHeight: 14, color: col, overflow: 'hidden' }, lab]}>
@@ -71,8 +72,6 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const activeName = state.routes[state.index].name;
   const index = Math.max(0, routes.findIndex((r) => r.name === activeName));
   const count = routes.length;
-  const startW = Math.min(Dimensions.get('window').width, 430) - 32 - (activeName === 'plans' ? 80 : 0);
-  const fullW = useSharedValue(startW);
   const idx = useSharedValue(index);
   const tgt = useSharedValue(index);
   useEffect(() => {
@@ -84,12 +83,23 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const [menu, setMenu] = React.useState(false);
   const compactW = ACTIVE_W + 2 * 4 + 2; // one tab, 4 px round it, and the 1 px border
   const baseBottom = Math.max(insets.bottom - 6, 14);
-  const seg = useSharedValue((startW - 2 * PAD - 2) / count); // width of one tab at rest
+  // One value, 0 to 1, drives the Plans change: the bar narrows and shifts left while the plus button glides in, all together.
+  const plusT = useSharedValue(onPlans ? 1 : 0);
+  useEffect(() => {
+    plusT.value = withTiming(onPlans ? 1 : 0, { duration: 340, easing: Easing.out(Easing.cubic) });
+    if (!onPlans) setMenu(false);
+  }, [onPlans, plusT]);
+  const availW = useSharedValue(Math.min(Dimensions.get('window').width, 430) - 32); // the room the bar and the plus share
+  const fullW = useDerivedValue(() => availW.value - PLUS_ROOM * plusT.value); // the bar's width at rest
+  const seg = useDerivedValue(() => (fullW.value - 2 * PAD - 2) / count); // width of one tab at rest
   const wrap = useAnimatedStyle(() => ({ bottom: baseBottom - 4 * (hidden?.value ?? 0) }));
   const bar = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
     const h = 64 - 16 * t;
-    return { width: fullW.value > 0 ? fullW.value - t * (fullW.value - compactW) : undefined, height: h, borderRadius: h / 2 };
+    const w = fullW.value - t * (fullW.value - compactW);
+    // centred on every tab but Plans, where it sits against the plus button; this blends between the two
+    const left = (1 - plusT.value) * ((availW.value - w) / 2) + plusT.value * (availW.value - PLUS_ROOM - w);
+    return { width: w, marginLeft: Math.max(0, left), height: h, borderRadius: h / 2 };
   });
   const hl = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
@@ -103,7 +113,8 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const plus = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
     const h = 64 - 16 * t;
-    return { bottom: baseBottom - 4 * t, width: h, height: h, borderRadius: h / 2 };
+    const p = plusT.value;
+    return { bottom: baseBottom - 4 * t, width: h, height: h, borderRadius: h / 2, opacity: p, transform: [{ translateX: (1 - p) * 28 }, { scale: 0.6 + 0.4 * p }] };
   });
   return (
     <>
@@ -111,10 +122,9 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
       <Animated.View
         pointerEvents="box-none"
         onLayout={(e: LayoutChangeEvent) => {
-          fullW.value = e.nativeEvent.layout.width;
-          seg.value = (e.nativeEvent.layout.width - 2 * PAD - 2) / count;
+          availW.value = e.nativeEvent.layout.width;
         }}
-        style={[{ position: 'absolute', left: 16, right: onPlans ? 96 : 16, alignItems: onPlans ? 'flex-end' : 'center' }, wrap]}
+        style={[{ position: 'absolute', left: 16, right: 16, alignItems: 'flex-start' }, wrap]}
       >
         <Animated.View
           accessibilityRole="tablist"
@@ -136,6 +146,10 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
                 hidden={hidden}
                 onPress={() => {
                   if (Platform.OS !== 'web') Haptics.selectionAsync();
+                  // start moving the highlight and the plus button now, not after the new screen has loaded
+                  tgt.value = i;
+                  idx.value = withSpring(i, { damping: 15, stiffness: 150, mass: 0.9 });
+                  plusT.value = withTiming(r.name === 'plans' ? 1 : 0, { duration: 340, easing: Easing.out(Easing.cubic) });
                   router.navigate(`/${r.name}` as never);
                   if (hidden) hidden.value = withTiming(0);
                 }}
@@ -171,7 +185,10 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
               ))}
             </View>
           ) : null}
-          <Animated.View style={[{ position: 'absolute', right: 16, zIndex: 42 }, plus]}>
+        </>
+      ) : null}
+      {/* the plus button is always there, so it can glide in and out with the bar instead of popping up */}
+      <Animated.View pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', right: 16, zIndex: 42 }, plus]}>
             <Pressable
               onPress={() => setMenu((m) => !m)}
               accessibilityRole="button"
@@ -182,9 +199,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
               <LinearGradient pointerEvents="none" colors={['#FFFFFF', '#E3E6EC', '#AEB4C0']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ zIndex: 2 }}>{menu ? <X size={26} color={c.dark} strokeWidth={2.4} /> : <Plus size={26} color={c.dark} strokeWidth={2.4} />}</View>
             </Pressable>
-          </Animated.View>
-        </>
-      ) : null}
+      </Animated.View>
     </>
   );
 }
@@ -192,7 +207,8 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
 export default function TabsLayout() {
   return (
     <NavHideProvider>
-      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, animation: 'fade' }} tabBar={(p) => <PillBar state={p.state as never} />}>
+      {/* lazy: false loads all four tabs up front, so changing tab shows a screen that is already built */}
+      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, animation: 'fade', lazy: false }} tabBar={(p) => <PillBar state={p.state as never} />}>
         {ORDER.map((n) => (
           <Tabs.Screen key={n} name={n} options={{ title: LABELS[n] }} />
         ))}

@@ -10,22 +10,17 @@ import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
 import { EXERCISES } from '@/mock/exercises';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
-import { SetVariant, memberById, useStore } from '@/state/store';
+import { memberById, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
+import { goBack } from '@/ui/nav';
 import { Segmented } from '@/ui/Segmented';
-import { Glow, PageHeader } from '@/ui/Shell';
+import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { ProgressiveBlur } from '@/ui/Glass';
 import { SetEntry } from '@/components/SetEntry';
 
-const variants: { k: SetVariant; label: string }[] = [
-  { k: 'table', label: 'Table' },
-  { k: 'stepper', label: 'Steppers' },
-  { k: 'keypad', label: 'Keypad' },
-  { k: 'quick', label: 'Quick fill' },
-];
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const WEEK_START = 16; // Monday 16 Nov 2026, used only for a member's own plan
@@ -78,16 +73,17 @@ const toExercise = (libId: string): Exercise => {
 };
 
 export default function PlanEditor() {
-  const { id, kind, m: memberParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string }>();
+  // a new plan made from the Plans list arrives with its name, goal, level and length already chosen
+  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string }>();
   const memberMode = !!memberParam;
-  const { variant, setVariant, openSheet, pickerCb, showToast, setPickerKind } = useStore();
+  const { variant, openSheet, pickerCb, showToast, setPickerKind } = useStore();
   const ins = useSafeAreaInsets();
   const plan = plans.find((p) => p.id === id);
   const diet = plan ? plan.kind === 'diet' : kind === 'diet';
   const struct = plan ? STRUCTURE[plan.id] : undefined;
   const baseWeeks = struct ? struct.phases.reduce((a, x) => a + x.weeks, 0) : 8;
   // The trainer builds week 1. The other weeks repeat it, and a workout can add weight and reps as the weeks go by.
-  const [rp, setRp] = useState({ weeks: baseWeeks, every: 1, kg: 2.5, reps: 1 });
+  const [rp, setRp] = useState({ weeks: weeksParam && parseInt(weeksParam, 10) ? parseInt(weeksParam, 10) : baseWeeks, every: 1, kg: 2.5, reps: 1 });
   const [rpOpen, setRpOpen] = useState(false);
   const weeks = rp.weeks;
 
@@ -119,16 +115,22 @@ export default function PlanEditor() {
   const GOALS = diet ? GOALS_DIET : GOALS_WORKOUT;
   const [nameOpen, setNameOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
-  const [planGoal, setPlanGoal] = useState('Weight loss');
-  const [planWeeks, setPlanWeeks] = useState('8 weeks');
-  const [planLevel, setPlanLevel] = useState('Intermediate');
-  const [planName, setPlanName] = useState('');
-  const [nameTouched, setNameTouched] = useState(false);
+  const [planGoal, setPlanGoal] = useState(goalParam || 'Weight loss');
+  const [planWeeks, setPlanWeeks] = useState(weeksParam || '8 weeks');
+  const [planLevel, setPlanLevel] = useState(levelParam || 'Intermediate');
+  const [planName, setPlanName] = useState(nameParam || '');
+  const [nameTouched, setNameTouched] = useState(!!nameParam && nameParam !== (goalParam || 'Weight loss') + ', ' + (weeksParam || '8 weeks'));
   const [nameMode, setNameMode] = useState<'start' | 'details' | 'save'>('details');
   const suggested = planGoal + ', ' + planWeeks;
-  // a plan made by hand starts by asking for its name, goal and level (it can be closed and filled in later)
+  // closing the sheet while a new plan is just starting cancels it: back to the list, without opening the builder
+  const closeName = () => {
+    setNameOpen(false);
+    if (nameMode === 'start') goBack('/plans');
+  };
+  // a plan made by hand starts by asking for its name, goal and level. From the Plans list that is already done (the details
+  // arrive with the link), so the builder opens straight away. Other ways in still ask here.
   useEffect(() => {
-    if (!plan && !memberMode) {
+    if (!plan && !memberMode && !goalParam) {
       setPlanName(planGoal + ', ' + planWeeks);
       setNameMode('start');
       setNameOpen(true);
@@ -142,7 +144,7 @@ export default function PlanEditor() {
       return;
     }
     showToast(memberMode ? 'Plan saved for ' + memberById(memberParam as string).name.split(' ')[0] : 'Plan saved. Plans already given to members stay as they are');
-    router.back();
+    goBack('/plans');
   };
   const [compact, setCompact] = useState(false); // the week row folds away once the page is scrolled
   const [linked, setLinked] = useState<string[]>([]); // exercises joined to the one above as a superset
@@ -609,7 +611,7 @@ export default function PlanEditor() {
           })}
         </ScrollView>
       </View>
-      <PageHeader title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? 'Week ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={compact ? 52 + 8 : 40 + 60 + 8} onMore={() => setPageMenu(true)} />
+      <PageHeader title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? 'Week ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={compact ? 52 + 8 : 40 + 60 + 8} onMore={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
       <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />
       {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -691,8 +693,50 @@ export default function PlanEditor() {
         ) : null}
       </Sheet>
 
-      <Sheet visible={nameOpen} onClose={() => setNameOpen(false)}>
-        <SheetTitle title={nameMode === 'save' ? 'Name your plan' : 'Plan details'} sub={nameMode === 'start' ? 'Name it, set the goal and level. You can change these any time.' : 'You can change these any time.'} onClose={() => setNameOpen(false)} />
+      {nameOpen && nameMode === 'details' ? (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: c.bg }}>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 8 + 56 + 12, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 120, gap: 28 }}>
+            <View style={{ gap: 6 }}>
+              <Text accessibilityRole="header" style={{ fontFamily: font.outfit600, fontSize: 30, lineHeight: 36, color: c.ink }}>Plan details</Text>
+              <Txt variant="sub">Name it and set the goal{diet ? '' : ', level'} and length. You can change these any time.</Txt>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Plan name</Text>
+              <Field solid value={planName} onChangeText={(v) => { setNameTouched(true); setPlanName(v); }} placeholder={suggested} accessibilityLabel="Plan name" />
+            </View>
+            <View style={{ gap: 10 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Goal</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {GOALS.map((g) => {
+                  const on = planGoal === g;
+                  return (
+                    <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPlanGoal(g); if (!nameTouched) setPlanName(g + ', ' + planWeeks); }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                      <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+            {!diet ? (
+              <View style={{ gap: 10 }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Level</Text>
+                <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={planLevel} onChange={setPlanLevel} />
+              </View>
+            ) : null}
+            <View style={{ gap: 10 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Plan length</Text>
+              <Segmented items={['4 weeks', '8 weeks', '12 weeks']} value={planWeeks} onChange={(w) => { setPlanWeeks(w); setRp((r) => ({ ...r, weeks: parseInt(w, 10) })); if (!nameTouched) setPlanName(planGoal + ', ' + w); }} />
+            </View>
+          </ScrollView>
+          <PageHeader close onBack={() => setNameOpen(false)} />
+          <BottomAction>
+            <Button label="Done" height={56} disabled={!planName.trim()} onPress={() => setNameOpen(false)} />
+          </BottomAction>
+        </View>
+      ) : null}
+
+      <Sheet visible={nameOpen && nameMode !== 'details'} onClose={closeName}>
+        <SheetTitle title={nameMode === 'save' ? 'Name your plan' : 'Plan details'} sub={nameMode === 'start' ? 'Name it, set the goal and level. You can change these any time.' : 'You can change these any time.'} onClose={closeName} />
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
           <Field solid value={planName} onChangeText={(v) => { setNameTouched(true); setPlanName(v); }} placeholder={suggested} accessibilityLabel="Plan name" />
           <View style={{ gap: 8 }}>
@@ -721,7 +765,7 @@ export default function PlanEditor() {
           {nameMode === 'save' ? (
             <>
               <Button label="Save and attach to members" height={56} disabled={!planName.trim()} onPress={() => { setNameOpen(false); setAttachOpen(true); }} />
-              <Button label="Save without attaching" kind="dark" height={52} disabled={!planName.trim()} onPress={() => { setNameOpen(false); showToast('“' + planName.trim() + '” saved'); router.back(); }} />
+              <Button label="Save without attaching" kind="dark" height={52} disabled={!planName.trim()} onPress={() => { setNameOpen(false); showToast('“' + planName.trim() + '” saved'); goBack('/plans'); }} />
             </>
           ) : (
             <Button label={nameMode === 'start' ? 'Start building' : 'Done'} height={56} onPress={() => setNameOpen(false)} />
@@ -729,18 +773,11 @@ export default function PlanEditor() {
         </ScrollView>
       </Sheet>
 
-      {attachOpen ? <AttachPlanSheet plan={{ id: 'new-plan', type: 'WORKOUT', kind: diet ? 'diet' : 'workout', days: 4, dots: [], name: planName.trim() || suggested, meta: '', status: 'Not given yet', pinned: false }} visible onClose={() => { setAttachOpen(false); router.back(); }} onAttached={() => {}} /> : null}
+      {attachOpen ? <AttachPlanSheet plan={{ id: 'new-plan', type: 'WORKOUT', kind: diet ? 'diet' : 'workout', days: 4, dots: [], name: planName.trim() || suggested, meta: '', status: 'Not given yet', pinned: false }} visible onClose={() => { setAttachOpen(false); goBack('/plans'); }} onAttached={() => {}} /> : null}
 
       <Sheet visible={pageMenu} onClose={() => setPageMenu(false)}>
         <SheetTitle title="Plan options" onClose={() => setPageMenu(false)} />
         <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
-          {!memberMode ? <Button label="Plan details" kind="dark" height={52} icon={<Pencil size={18} color={c.ink} />} onPress={() => { setPageMenu(false); setNameMode('details'); setNameOpen(true); }} /> : null}
-          {!diet ? (
-            <View style={{ gap: 6 }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>How you enter sets</Text>
-              <Segmented items={variants.map((v) => v.label)} value={variants.find((v) => v.k === variant)!.label} onChange={(l) => setVariant(variants.find((v) => v.label === l)!.k)} />
-            </View>
-          ) : null}
           <Button label="Copy from another day" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={() => { setPageMenu(false); copyFrom(); }} />
         </View>
       </Sheet>

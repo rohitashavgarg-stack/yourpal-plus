@@ -109,6 +109,8 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
             <PhoneFrameContext.Provider value>
               <SafeAreaInsetsContext.Provider value={{ top: 47, bottom: 30, left: 0, right: 0 }}>
                 {children}
+                {/* sheets are drawn into this layer, above everything in the app (the tab bar included), like a modal on a phone */}
+                <View nativeID="phone-overlay-root" pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 400 }} />
                 <StatusBarMock />
               </SafeAreaInsetsContext.Provider>
             </PhoneFrameContext.Provider>

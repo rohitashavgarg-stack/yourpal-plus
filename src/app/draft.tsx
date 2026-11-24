@@ -15,12 +15,17 @@ import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { CardEdge } from '@/ui/Glass';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
+import { goBack } from '@/ui/nav';
 
-// Draft a plan with AI in three short screens, with controls that show the result instead of walls of chips:
-//   1 Start:    the goal, who it is for, and a one line profile (gender, age, height, weight) that opens to edit
-//   2 Shape it: workout: the week (tap the days), session length, once or twice a day, plan length, experience and activity sliders
-//               diet:    calories (stepper) with a macro preset, meals, duration, food and cuisine, activity slider
-//   3 Health:   injuries or allergies, medical conditions and a note (can be skipped)
+// Draft a plan with AI in six short screens, one idea each, with controls that show the result instead of walls of chips:
+//   1 Goal:     what the plan is for
+//   2 Who:      a member (fills in the rest from their profile) or no one yet
+//   3 About:    gender, age, height, weight
+//   4 workout:  Schedule: the week (tap the days), once or twice a day, session length, plan length
+//     diet:     Calories: activity slider, calories (stepper) with a macro preset
+//   5 workout:  Level: experience and activity sliders, focus, equipment
+//     diet:     Food: meals, duration, food and cuisine
+//   6 Health:   injuries or allergies, medical conditions and a note (can be skipped)
 // Everything a member has told the app is filled in, so most of it is already right. Then the AI works, and the draft can be attached right there.
 
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
@@ -154,7 +159,8 @@ export default function Draft() {
   const ins = useSafeAreaInsets();
   const diet = kindParam === 'diet';
   const wk = !diet;
-  const steps = ['start', 'shape', 'health'] as const;
+  // six short screens, one idea each, so no screen is a long form
+  const steps = (wk ? ['goal', 'who', 'about', 'schedule', 'level', 'health'] : ['goal', 'who', 'about', 'calories', 'food', 'health']) as readonly ('goal' | 'who' | 'about' | 'schedule' | 'level' | 'calories' | 'food' | 'health')[];
   const [stage, setStage] = useState<'steps' | 'working' | 'ready'>('steps');
   const [i, setI] = useState(0);
   const [memberId, setMemberId] = useState<string | null>((memberParam as string) ?? null);
@@ -168,7 +174,6 @@ export default function Draft() {
   const [ageR, setAgeR] = useState('25-30');
   const [heightCm, setHeightCm] = useState('');
   const [weightKg, setWeightKg] = useState('');
-  const [aboutOpen, setAboutOpen] = useState(true);
   const [actIdx, setActIdx] = useState(1);
   // workout
   const [trainDays, setTrainDays] = useState<boolean[]>(DAYS.map((_, d) => PATTERN[4].includes(d)));
@@ -198,7 +203,6 @@ export default function Draft() {
   useEffect(() => {
     if (!member) {
       setLimits([]);
-      setAboutOpen(true);
       return;
     }
     if (!goalTouched) setGoal(goalOf(member.goal, diet));
@@ -206,7 +210,6 @@ export default function Draft() {
     setAgeR(ageRange(member.age));
     setHeightCm(String(member.heightCm));
     setWeightKg(String(Math.round(member.weightKg)));
-    setAboutOpen(false);
     const said = threads.find((t) => t.memberId === member.id)?.last ?? '';
     setLimits(LIMITS.filter((l) => new RegExp(l.split(' ')[0], 'i').test(said)));
   }, [member?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -293,7 +296,7 @@ export default function Draft() {
 
   const cur = steps[i];
   const last = i === steps.length - 1;
-  const canNext = cur === 'start' ? !!goal.trim() : cur === 'shape' && wk ? daysCount > 0 : true;
+  const canNext = cur === 'goal' ? !!goal.trim() : cur === 'schedule' ? daysCount > 0 : true;
   const next = () => {
     if (last) {
       setN(0);
@@ -303,7 +306,7 @@ export default function Draft() {
   const back = () => {
     if (stage === 'ready') setStage('steps');
     else if (i > 0) setI(i - 1);
-    else router.back();
+    else goBack('/plans');
   };
 
   const openDraft = () => router.replace((wk ? '/plan/dr1' + (memberId ? '?m=' + memberId : '') : '/plan/bal18?kind=diet' + (memberId ? '&m=' + memberId : '')) as never);
@@ -320,9 +323,10 @@ export default function Draft() {
       {stage === 'steps' ? (
         <ScrollView key={cur} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 24, paddingHorizontal: 16, paddingBottom: 200, gap: 28 }}>
           <Animated.View entering={FadeIn.duration(180)} style={{ gap: 28 }}>
-            {cur === 'start' ? (
+            {/* 1 the goal, on its own so it is quick and feels like a real choice */}
+            {cur === 'goal' ? (
               <>
-                <Head kicker={wk ? 'Draft a workout plan' : 'Draft a diet plan'} title="What is the goal?" />
+                <Head kicker={wk ? 'Draft a workout plan' : 'Draft a diet plan'} title="What is the goal?" sub="Pick the one that matters most. The AI builds everything else around it." />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                   {GOALS.map((g) => {
                     const on = goal === g.k;
@@ -334,73 +338,76 @@ export default function Draft() {
                     );
                   })}
                 </View>
+              </>
+            ) : null}
 
-                <View>
-                  <Label hint="Pick a member and everything below fills itself from their profile.">Who is it for</Label>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-                    <Pressable accessibilityRole="button" accessibilityState={{ selected: !memberId }} onPress={() => setMemberId(null)} style={{ height: 52, borderRadius: 26, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: !memberId ? c.white : c.surface, borderWidth: 1, borderColor: !memberId ? c.white : c.line }}>
-                      <Text style={{ fontFamily: font.geist500, fontSize: 14, color: !memberId ? c.dark : c.ink }}>No one yet</Text>
-                    </Pressable>
-                    {members.map((x) => {
-                      const on = x.id === memberId;
-                      return (
-                        <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.name} onPress={() => setMemberId(x.id)} style={{ height: 52, borderRadius: 26, paddingLeft: 6, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                          <Avatar name={x.name} size={40} />
-                          <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{x.name.split(' ')[0]}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-
-                <View>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} accessibilityLabel={'About them, ' + profileLine} onPress={() => setAboutOpen((o) => !o)} style={{ minHeight: 64, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{first ? 'About ' + first : 'About them'}</Text>
-                      <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{member ? profileLine + ', from their profile' : profileLine}</Text>
-                    </View>
-                    {aboutOpen ? <ChevronUp size={20} color={c.muted} /> : <ChevronDown size={20} color={c.muted} />}
-                  </Pressable>
-                  {aboutOpen ? (
-                    <View style={{ gap: 20, paddingTop: 16 }}>
-                      <View>
-                        <Label>Gender</Label>
-                        <Segmented items={['Male', 'Female', 'Other']} value={gender} onChange={setGender} />
-                      </View>
-                      <View>
-                        <Label>Age range</Label>
-                        <Chips items={AGES.map((a) => a + ' yrs')} on={[ageR + ' yrs']} onPick={(v) => setAgeR(v.replace(' yrs', ''))} />
-                      </View>
-                      <View style={{ flexDirection: 'row', gap: 12 }}>
-                        <View style={{ flex: 1 }}>
-                          <Label>Height</Label>
-                          <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="170" accessibilityLabel="Height in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Label>Weight</Label>
-                          <Field solid value={weightKg} onChangeText={(v) => setWeightKg(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="70" accessibilityLabel="Weight in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} />
-                        </View>
-                      </View>
-                    </View>
-                  ) : null}
+            {/* 2 who it is for: picking a member fills in the steps after this one */}
+            {cur === 'who' ? (
+              <>
+                <Head title="Who is it for?" sub="Pick a member and the next steps fill themselves from their profile. Or carry on without one." />
+                <View style={{ gap: 10 }}>
+                  {[{ id: null as string | null, name: 'No one yet' }, ...members.map((x) => ({ id: x.id as string | null, name: x.name }))].map((x) => {
+                    const on = (x.id ?? null) === memberId;
+                    return (
+                      <Pressable key={x.id ?? 'none'} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.name} onPress={() => setMemberId(x.id)} style={{ minHeight: 60, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                        {x.id ? <Avatar name={x.name} size={40} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: on ? 'rgba(0,0,0,0.08)' : c.surface2, alignItems: 'center', justifyContent: 'center' }}><PersonStanding size={20} color={on ? c.dark : c.muted} /></View>}
+                        <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: on ? c.dark : c.ink }}>{x.name}</Text>
+                        {on ? <Check size={18} color={c.dark} /> : null}
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </>
             ) : null}
 
-            {cur === 'shape' && wk ? (
+            {/* 3 about them: gender, age, height and weight */}
+            {cur === 'about' ? (
               <>
-                <Head title="Shape the plan" sub={first ? 'Suggested for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
+                <Head title={first ? 'About ' + first : 'A little about them'} sub={member ? 'Filled in from ' + first + '’s profile. Change anything that is off.' : 'Used to size the plan. Skip what you do not know.'} />
+                <View>
+                  <Label>Gender</Label>
+                  <Segmented items={['Male', 'Female', 'Other']} value={gender} onChange={setGender} />
+                </View>
+                <View>
+                  <Label>Age range</Label>
+                  <Chips items={AGES.map((a) => a + ' yrs')} on={[ageR + ' yrs']} onPick={(v) => setAgeR(v.replace(' yrs', ''))} />
+                </View>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Label>Height</Label>
+                    <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="170" accessibilityLabel="Height in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Label>Weight</Label>
+                    <Field solid value={weightKg} onChangeText={(v) => setWeightKg(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="70" accessibilityLabel="Weight in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} />
+                  </View>
+                </View>
+              </>
+            ) : null}
+
+            {/* 4 workout: the week and how long it runs */}
+            {cur === 'schedule' ? (
+              <>
+                <Head title="Plan the week" sub={first ? 'Suggested for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
                 <View>
                   <Label value={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'}>Training days</Label>
                   <Segmented items={['2', '3', '4', '5', '6']} value={PATTERN[daysCount] ? String(daysCount) : '4'} onChange={(v) => setCount(parseInt(v, 10))} />
                 </View>
-
+                <View>
+                  <Label>Sessions</Label>
+                  <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
+                </View>
                 <View style={{ gap: 12 }}>
                   <Stepper label="Session length" value={String(mins)} unit="min" canMinus={mins > 30} canPlus={mins < 90} onMinus={() => setMins((x) => x - 15)} onPlus={() => setMins((x) => x + 15)} />
-                  <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
                   <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setWeeksN((x) => x - 2)} onPlus={() => setWeeksN((x) => x + 2)} />
                 </View>
+              </>
+            ) : null}
 
+            {/* 5 workout: how hard, and what to train with */}
+            {cur === 'level' ? (
+              <>
+                <Head title="How hard should it be?" sub="This sets the sets, the weights and how fast they go up." />
                 <View>
                   <Label value={level} hint="How hard the plan should start.">Workout level</Label>
                   <StopSlider name="Workout level" stops={LEVELS} value={levelIdx} onChange={setLevelIdx} />
@@ -420,9 +427,14 @@ export default function Draft() {
               </>
             ) : null}
 
-            {cur === 'shape' && diet ? (
+            {/* 4 diet: how much to eat */}
+            {cur === 'calories' ? (
               <>
-                <Head title="Shape the plan" sub={first ? 'Worked out for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
+                <Head title="Set the calories" sub={first ? 'Worked out for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
+                <View>
+                  <Label value={activity}>Activity level</Label>
+                  <StopSlider name="Activity level" stops={ACTIVITY} value={actIdx} onChange={setActIdx} />
+                </View>
                 <View style={{ gap: 14 }}>
                   <View>
                     <Label hint={member ? 'From ' + first + '’s weight, goal and activity.' : undefined}>Calories a day</Label>
@@ -443,13 +455,16 @@ export default function Draft() {
                     ))}
                   </View>
                 </View>
+              </>
+            ) : null}
+
+            {/* 5 diet: meals, how long, and what they like to eat */}
+            {cur === 'food' ? (
+              <>
+                <Head title="What do they like to eat?" sub="The AI picks foods from your food library that match." />
                 <View style={{ gap: 12 }}>
                   <Stepper label="Meals a day" value={String(meals)} canMinus={meals > 3} canPlus={meals < 6} onMinus={() => setMeals((x) => x - 1)} onPlus={() => setMeals((x) => x + 1)} />
                   <Stepper label="Duration" value={String(durDays)} unit="days" canMinus={durDays > 7} canPlus={durDays < 90} onMinus={() => setDurDays((x) => x - 7)} onPlus={() => setDurDays((x) => x + 7)} />
-                </View>
-                <View>
-                  <Label value={activity}>Activity level</Label>
-                  <StopSlider name="Activity level" stops={ACTIVITY} value={actIdx} onChange={setActIdx} />
                 </View>
                 <View>
                   <Label>Food preference</Label>
@@ -462,6 +477,7 @@ export default function Draft() {
               </>
             ) : null}
 
+            {/* 6 health: can be skipped */}
             {cur === 'health' ? (
               <>
                 <Head title={wk ? 'Injuries and health' : 'Allergies and health'} sub={wk && limits.length && member ? first + ' mentioned their ' + sentence(limits.map((l) => l.toLowerCase())) + ' in chat. The AI works around it. You can skip this.' : 'The AI works around these. You can skip this.'} />
@@ -581,7 +597,7 @@ export default function Draft() {
         </Animated.View>
       ) : null}
 
-      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'Your draft'} sub={first ? 'For ' + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={() => router.back()} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
+      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'Your draft'} sub={first ? 'For ' + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={() => goBack('/plans')} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
 
       {stage === 'steps' ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, top: Math.max(ins.top, 0) + 8 + 56 + 4, zIndex: 25, flexDirection: 'row', gap: 4 }}>
