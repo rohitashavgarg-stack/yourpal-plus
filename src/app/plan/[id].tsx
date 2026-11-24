@@ -8,6 +8,7 @@ import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
 import { EXERCISES } from '@/mock/exercises';
+import { ExerciseForm } from '@/components/ExerciseForm';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { SetVariant, memberById, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
@@ -70,7 +71,7 @@ const toExercise = (libId: string): Exercise => {
   const t = 'type' in l ? l.type : undefined;
   const bw = l.equipment === 'Bodyweight' || l.equipment === 'Cardio machine';
   // planks, stretches and cardio are done for time, the rest by reps
-  const timed = t === 'Core' ? /Plank|Wall Sit|Dead Bug|Bird Dog/.test(l.name) : t === 'Mobility' || t === 'Cardio';
+  const timed = 'timed' in l && l.timed ? true : t === 'Core' ? !('custom' in l && l.custom) && /Plank|Wall Sit|Dead Bug|Bird Dog/.test(l.name) : t === 'Mobility' || t === 'Cardio';
   const type: Exercise['type'] = timed ? 'Timed' : bw ? 'Bodyweight' : 'Weighted';
   const set = timed ? { w: 0, r: 45, rest: 45 } : bw ? { w: 0, r: 12, rest: 60 } : { w: 20, r: 10, rest: 90 };
   return { id: l.id + '-' + Math.random().toString(36).slice(2, 6), name: l.name, muscles: l.muscles, type, sets: [1, 2, 3].map(() => ({ ...set })) };
@@ -108,6 +109,7 @@ export default function PlanEditor() {
   const [foodCat, setFoodCat] = useState<FoodCat | 'All'>('All');
   const [picked, setPicked] = useState<string[]>([]);
   const [menuFor, setMenuFor] = useState<null | string>(null); // an exercise's menu
+  const [editFor, setEditFor] = useState<null | string>(null); // the exercise being edited
   const [warmDays, setWarmDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
   const [coolDays, setCoolDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('c1')), mk(fromLib('c2'))] : [])));
   const [pageMenu, setPageMenu] = useState(false);
@@ -646,6 +648,7 @@ export default function PlanEditor() {
               ...(exIndex(menuFor) > 0 ? [{ l: linked.includes(menuFor) ? 'Split from the exercise above' : 'Make a superset with the one above', I: Link2, run: () => { setLinked((x) => (x.includes(menuFor) ? x.filter((y) => y !== menuFor) : [...x, menuFor])); setMenuFor(null); }, off: false }] : []),
               { l: 'Move up', I: ArrowUp, run: () => { moveEx(menuFor, -1); setMenuFor(null); }, off: exIndex(menuFor) <= 0 },
               { l: 'Move down', I: ArrowDown, run: () => { moveEx(menuFor, 1); setMenuFor(null); }, off: exIndex(menuFor) >= exs.length - 1 },
+              { l: 'Edit exercise', I: Pencil, run: () => { setEditFor(menuFor); setMenuFor(null); } },
               { l: 'Replace exercise', I: Repeat, run: () => replaceEx(menuFor) },
               { l: 'Insert above', I: Plus, run: () => insertEx(menuFor, 'above') },
               { l: 'Insert below', I: Plus, run: () => insertEx(menuFor, 'below') },
@@ -664,6 +667,35 @@ export default function PlanEditor() {
             </Pressable>
           ) : null}
         </View>
+      </Sheet>
+
+      <Sheet visible={editFor !== null} onClose={() => setEditFor(null)}>
+        <SheetTitle title="Edit exercise" sub="Sets, reps and weight are edited on the card." onClose={() => setEditFor(null)} />
+        {editFor && exs.find((e) => e.id === editFor) ? (
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+            <ExerciseForm
+              key={editFor}
+              initial={(() => {
+                const e = exs.find((x) => x.id === editFor)!;
+                return { name: e.name, muscle: e.muscles.split(',')[0].trim(), equipment: '', kind: e.type === 'Weighted' ? 'Weights' : e.type };
+              })()}
+              cta="Save changes"
+              onSave={(v) => {
+                onSaving();
+                setExs((arr) => arr.map((e) => {
+                  if (e.id !== editFor) return e;
+                  const type: Exercise['type'] = v.kind === 'Weights' ? 'Weighted' : v.kind;
+                  // when how it is done changes, the sets follow: seconds for timed, no weight for bodyweight, a starting weight for weights
+                  const sets = e.sets.map((s) => (type === e.type ? s : type === 'Timed' ? { ...s, w: 0, r: 45 } : type === 'Bodyweight' ? { ...s, w: 0, r: s.r > 30 ? 12 : s.r } : { ...s, w: s.w || 20, r: s.r > 30 ? 10 : s.r }));
+                  const rest = e.muscles.split(',').slice(1).join(',').trim();
+                  return { ...e, name: v.name, type, sets, muscles: rest && v.muscle === e.muscles.split(',')[0].trim() ? e.muscles : v.muscle };
+                }));
+                setEditFor(null);
+                showToast('Exercise updated');
+              }}
+            />
+          </ScrollView>
+        ) : null}
       </Sheet>
 
       <Sheet visible={nameOpen} onClose={() => setNameOpen(false)}>

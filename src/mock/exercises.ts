@@ -2,7 +2,7 @@ import type { LibItem } from '@/mock/data';
 
 // The trainer's exercise library: about 110 exercises, each with a main muscle group, the equipment it needs and a type.
 export type ExType = 'Strength' | 'Bodyweight' | 'Cardio' | 'Core' | 'Mobility';
-export type LibEx = LibItem & { group: string; type: ExType };
+export type LibEx = LibItem & { group: string; type: ExType; custom?: boolean; timed?: boolean };
 
 export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes', 'Core', 'Full body'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Band', 'Cardio machine'];
@@ -148,6 +148,23 @@ const RAW: [string, string, string, ExType, string][] = [
   ['Shoulder Dislocate', 'Shoulders', 'Band', 'Mobility', ''],
   ['Hamstring Stretch', 'Legs', 'Bodyweight', 'Mobility', ''],
 ];
+
+// Exercises the trainer makes by hand join the library for this session and show first, marked as theirs.
+export function addCustomExercise(v: { name: string; muscle: string; equipment: string; kind: 'Weights' | 'Bodyweight' | 'Timed' }): LibEx {
+  const ex: LibEx = {
+    id: 'cx' + (EXERCISES.length + 1) + Math.random().toString(36).slice(2, 5),
+    name: v.name,
+    group: v.muscle,
+    type: v.kind === 'Weights' ? 'Strength' : v.kind === 'Timed' ? 'Core' : 'Bodyweight',
+    muscles: v.muscle,
+    equipment: v.equipment,
+    kind: 'main',
+    custom: true,
+    timed: v.kind === 'Timed',
+  };
+  EXERCISES.unshift(ex);
+  return ex;
+}
 
 export const EXERCISES: LibEx[] = RAW.map(([name, group, equipment, type, more], i) => ({
   id: 'x' + (i + 1),

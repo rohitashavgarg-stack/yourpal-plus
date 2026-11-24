@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { usePathname, router } from 'expo-router';
-import { Check, Search } from 'lucide-react-native';
+import { Check, Plus, Search } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { library, programs, aiOptions } from '@/mock/data';
-import { EQUIPMENT, EXERCISES, MUSCLES, TYPES } from '@/mock/exercises';
+import { EQUIPMENT, EXERCISES, MUSCLES, TYPES, addCustomExercise } from '@/mock/exercises';
+import { ExerciseForm } from '@/components/ExerciseForm';
 import { useStore } from '@/state/store';
 import { Button, Chip, Txt } from '@/ui/primitives';
 import { NoteField } from '@/ui/Field';
@@ -82,6 +83,8 @@ function PickerSheet() {
   const toggle = (id: string) => setChosen((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const noun = pickerKind === 'warm' ? 'warm-up' : pickerKind === 'cool' ? 'cool-down' : 'exercise';
   const main = pickerKind === 'main';
+  const [creating, setCreating] = useState(false);
+  const [, bump] = useState(0);
   // filters: Equipment, Muscle and Type; one open group at a time shows its choices under the chips
   const [fl, setFl] = useState<{ Equipment?: string; Muscle?: string; Type?: string }>({});
   const [openGroup, setOpenGroup] = useState<null | 'Equipment' | 'Muscle' | 'Type'>(null);
@@ -106,6 +109,26 @@ function PickerSheet() {
   const showRecent = main && !needle && nf === 0;
   const recent = showRecent ? RECENT.map((n) => list.find((l) => l.name === n)).filter(Boolean) as typeof list : [];
   const rest = showRecent ? list.filter((l) => !RECENT.includes(l.name)) : list;
+  if (creating)
+    return (
+      <>
+        <SheetTitle title="Create an exercise" sub="It joins your library and is added to this day." onClose={() => setCreating(false)} />
+        <SheetScroll>
+          <ExerciseForm
+            initial={{ name: q.trim(), muscle: fl.Muscle ?? 'Chest', equipment: fl.Equipment ?? 'Dumbbell', kind: 'Weights' }}
+            withEquipment
+            cta="Create and pick it"
+            onSave={(v) => {
+              const ex = addCustomExercise(v);
+              setChosen((s) => [...s, ex.id]);
+              setCreating(false);
+              setQ('');
+              bump((n) => n + 1);
+            }}
+          />
+        </SheetScroll>
+      </>
+    );
   return (
     <>
       <SheetTitle title={pickerKind === 'main' ? 'Add an exercise' : 'Add a ' + noun} onClose={closeSheet} />
@@ -123,6 +146,10 @@ function PickerSheet() {
         </View>
         {main ? (
           <>
+            <Pressable accessibilityRole="button" accessibilityLabel="Create an exercise" onPress={() => setCreating(true)} style={{ height: 52, borderRadius: 26, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Plus size={18} color={c.ink} />
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Create an exercise</Text>
+            </Pressable>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {groups.map((g) => {
                 const v = fl[g.key];
