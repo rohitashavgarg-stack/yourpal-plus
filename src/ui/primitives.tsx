@@ -69,7 +69,7 @@ export function Card({
   );
 }
 
-export type BtnKind = 'accent' | 'dark' | 'white' | 'ghost';
+export type BtnKind = 'accent' | 'dark' | 'grey' | 'white' | 'ghost';
 export function Button({
   label,
   onPress,
@@ -90,7 +90,7 @@ export function Button({
   disabled?: boolean;
 }) {
   const bg =
-    kind === 'accent' ? c.btn : kind === 'white' ? c.white : kind === 'dark' ? c.surface2 : 'transparent';
+    kind === 'accent' ? c.btn : kind === 'white' ? c.white : kind === 'dark' ? c.surface2 : kind === 'grey' ? c.greyFill : 'transparent';
   const color = kind === 'white' ? c.dark : kind === 'ghost' ? c.accent : c.white;
   const border = kind === 'ghost' ? c.accent : 'transparent';
   return (
@@ -157,7 +157,7 @@ export function Chip({
       }}
     >
       {active ? null : <GlassBackdrop radius={22} tint="rgba(255,255,255,0.1)" />}
-      {icon}
+      {icon ? <View style={{ zIndex: 2 }}>{icon}</View> : null}
       <Text
         style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: active ? c.dark : c.ink }}
       >

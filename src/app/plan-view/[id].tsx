@@ -58,7 +58,7 @@ export default function PlanView() {
             </View>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <Button label="Edit plan" height={52} flex icon={<Pencil size={18} color="#fff" />} onPress={edit} />
-              {who ? null : <Button label="Attach" kind="dark" height={52} flex icon={<Send size={17} color={c.ink} />} onPress={() => setAttachOpen(true)} />}
+              {who ? null : <Button label="Attach" kind="grey" height={52} flex icon={<Send size={17} color={c.ink} />} onPress={() => setAttachOpen(true)} />}
             </View>
           </View>
         </Card>

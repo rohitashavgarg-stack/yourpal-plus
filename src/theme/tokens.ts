@@ -5,6 +5,7 @@ export const c = {
   surface: '#171B22',
   surface2: '#212631',
   surface3: '#2C323E',
+  greyFill: '#454D5D',
   line: '#262C37',
   hair: '#262C37',
   chipLine: 'rgba(255,255,255,0.18)',
