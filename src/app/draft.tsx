@@ -391,20 +391,8 @@ export default function Draft() {
               <>
                 <Head title="Shape the plan" sub={first ? 'Suggested for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
                 <View>
-                  <Label value={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'} hint="Tap the days to train. Pick a number below for a ready pattern.">Training days</Label>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    {DAYS.map((d, k) => {
-                      const on = trainDays[k];
-                      return (
-                        <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={DAY_NAMES[k]} onPress={() => setTrainDays((x) => x.map((v, q) => (q === k ? !v : v)))} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                          <Text style={{ fontFamily: font.geist600, fontSize: 15, color: on ? c.dark : c.ink }}>{d}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  <View style={{ marginTop: 12 }}>
-                    <Segmented items={['2', '3', '4', '5', '6']} value={PATTERN[daysCount] ? String(daysCount) : ''} onChange={(v) => setCount(parseInt(v, 10))} />
-                  </View>
+                  <Label value={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'}>Training days</Label>
+                  <Segmented items={['2', '3', '4', '5', '6']} value={PATTERN[daysCount] ? String(daysCount) : '4'} onChange={(v) => setCount(parseInt(v, 10))} />
                 </View>
 
                 <View style={{ gap: 12 }}>

@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { c, font, fontSizes, glow, GlowKey } from '@/theme/tokens';
 import { programs } from '@/mock/data';
 import { useStore } from '@/state/store';
+import { ProfileAvatar } from '@/ui/ProfileAvatar';
 import { CardEdge, GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from './Glass';
 import { useShrinkOnScroll } from './navHide';
 import { Avatar, Txt } from './primitives';
@@ -117,8 +118,8 @@ export function AppHeader() {
         </GlassBtn>
         <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" />
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.avatar, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.line }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 20, color: c.ink }}>RG</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} onPress={() => router.push('/profile' as never)}>
+        <ProfileAvatar initials="VR" size={44} online />
       </Pressable>
     </View>
   );

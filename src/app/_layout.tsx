@@ -34,6 +34,7 @@ export default function RootLayout() {
             <Stack.Screen name="member/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="thread/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="plan/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
           </Stack>
           <Sheets />
           <Toast />

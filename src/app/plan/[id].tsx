@@ -7,6 +7,7 @@ import { Apple, ArrowDown, ArrowUp, Flame, Wind, Check, ChevronLeft, ChevronRigh
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
+import { EXERCISES } from '@/mock/exercises';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { SetVariant, memberById, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
@@ -65,9 +66,14 @@ const fromLib = (id: string): Omit<Light, 'id'> => {
 };
 
 const toExercise = (libId: string): Exercise => {
-  const l = library.find((x) => x.id === libId)!;
-  const bw = l.equipment === 'Bodyweight';
-  return { id: l.id + '-' + Math.random().toString(36).slice(2, 6), name: l.name, muscles: l.muscles, type: bw ? 'Bodyweight' : 'Weighted', sets: [1, 2, 3].map(() => (bw ? { w: 0, r: 12, rest: 60 } : { w: 20, r: 10, rest: 90 })) };
+  const l = EXERCISES.find((x) => x.id === libId) ?? library.find((x) => x.id === libId)!;
+  const t = 'type' in l ? l.type : undefined;
+  const bw = l.equipment === 'Bodyweight' || l.equipment === 'Cardio machine';
+  // planks, stretches and cardio are done for time, the rest by reps
+  const timed = t === 'Core' ? /Plank|Wall Sit|Dead Bug|Bird Dog/.test(l.name) : t === 'Mobility' || t === 'Cardio';
+  const type: Exercise['type'] = timed ? 'Timed' : bw ? 'Bodyweight' : 'Weighted';
+  const set = timed ? { w: 0, r: 45, rest: 45 } : bw ? { w: 0, r: 12, rest: 60 } : { w: 20, r: 10, rest: 90 };
+  return { id: l.id + '-' + Math.random().toString(36).slice(2, 6), name: l.name, muscles: l.muscles, type, sets: [1, 2, 3].map(() => ({ ...set })) };
 };
 
 export default function PlanEditor() {
