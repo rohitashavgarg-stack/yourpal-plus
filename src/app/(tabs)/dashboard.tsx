@@ -7,7 +7,7 @@ import { useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
 import { CategoryTiles, FloorBanner, NewMembersDeck } from '@/components/memberCards';
-import { AbstractGrid, Celebrate, FloorMats, PaceTrack, SectionBand, SectionBanner } from '@/components/SectionBanner';
+import { Celebrate, FloorMats, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
   Checklist, CountTiles, DateCard, GroupCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, RiskCard, SearchRow, ThreadRow, MemberRailCard,
 } from '@/components/dashboardCards';
@@ -67,7 +67,7 @@ export default function Dashboard() {
 
       {dash.requests.length ? (
         <View {...mark('requests')}>
-          <SectionBand hue="blue" backdrop={<AbstractGrid hue="blue" />}>
+          <SectionBand hue="blue">
             <SectionBanner title="Plan change requests" sub={dash.requests.length + (dash.requests.length === 1 ? ' member is' : ' members are') + ' asking for a change'} kind="plans" hue="blue" onPress={() => router.navigate('/plans')} />
             <Rail snap={288}>{dash.requests.map((r) => <RequestCard key={r.id} r={r} />)}</Rail>
           </SectionBand>
@@ -88,7 +88,7 @@ export default function Dashboard() {
 
       {dash.reassessments.length ? (
         <View {...mark('reassess')}>
-          <SectionBand hue="orange" backdrop={<AbstractGrid hue="orange" />}>
+          <SectionBand hue="orange">
             <SectionBanner title="Reassessments" sub={dash.reassessments.length + ' due, overdue first'} kind="calendar" hue="orange" onPress={() => router.navigate('/members')} />
             <Rail snap={264}>{dash.reassessments.map((r) => <DateCard key={r.id} r={r} />)}</Rail>
           </SectionBand>
@@ -101,7 +101,7 @@ export default function Dashboard() {
       </Section>
 
       {dash.goalsBehind.length ? (
-        <SectionBand hue="violet" backdrop={<PaceTrack hue="violet" />}>
+        <SectionBand hue="violet">
           <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" />
           <PaceRows rows={dash.goalsBehind} />
         </SectionBand>
