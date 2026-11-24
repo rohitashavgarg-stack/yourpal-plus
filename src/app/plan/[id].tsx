@@ -203,27 +203,20 @@ export default function PlanEditor() {
     setSess(0);
     showToast('Second workout removed from ' + dn(day));
   };
-  const closeFood = () => { setFoodFor(null); setPicked([]); setFoodQuery(''); setFoodCat('All'); setFoodTab('library'); };
-  const saveLibrary = () => {
-    if (!foodFor || !picked.length) return;
-    const items: FoodItem[] = picked.map((id) => {
-      const x = foodLibrary.find((y) => y.id === id)!;
-      return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: x.kcal };
-    });
-    if (foodFor.meal === 'new') setMeals((m) => [...m, { id: 'm' + Math.random().toString(36).slice(2, 6), name: mealName, time: '', items }]);
-    else setMeals((m) => m.map((x) => (x.id === foodFor.meal ? { ...x, items: [...x.items, ...items] } : x)));
-    showToast(items.length === 1 ? 'Food added' : items.length + ' foods added');
-    closeFood();
-  };
-  const saveFood = () => {
-    const kcal = parseInt(foodKcal, 10);
-    if (!foodName.trim() || isNaN(kcal) || !foodFor) return;
-    const f: FoodItem = { id: 'f' + Math.random().toString(36).slice(2, 6), name: foodName.trim(), kcal: Math.min(kcal, 3000) };
-    if (foodFor.meal === 'new') setMeals((s) => [...s, { id: 'm' + Math.random().toString(36).slice(2, 6), name: mealName, time: '', items: [f] }]);
-    else setMeals((s) => s.map((m) => (m.id === foodFor.meal ? { ...m, items: [...m.items, f] } : m)));
-    setFoodFor(null);
-    setFoodName('');
-    setFoodKcal('');
+  // The food library is its own page. It hands back the foods picked, and for a new meal the meal's name.
+  const openFoods = (meal: string) => {
+    pickerCb.current = (ids, name) => {
+      const items: FoodItem[] = ids.map((id) => {
+        const x = foodLibrary.find((y) => y.id === id)!;
+        return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: x.kcal };
+      });
+      if (!items.length) return;
+      if (meal === 'new') setMeals((m) => [...m, { id: 'm' + Math.random().toString(36).slice(2, 6), name: name || 'Meal', time: '', items }]);
+      else setMeals((m) => m.map((x) => (x.id === meal ? { ...x, items: [...x.items, ...items] } : x)));
+      showToast(items.length === 1 ? 'Food added' : items.length + ' foods added');
+      pickerCb.current = null;
+    };
+    router.push(('/foods?meal=' + meal) as never);
   };
 
   const warm = warmDays[slot];
@@ -390,7 +383,7 @@ export default function PlanEditor() {
               </View>
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={'Add food to ' + m.name} onPress={() => setFoodFor({ meal: m.id })} style={{ height: 44, borderRadius: 22, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Add food to ' + m.name} onPress={() => openFoods(m.id)} style={{ height: 44, borderRadius: 22, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Plus size={16} color={c.ink} />
             <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>Add food</Text>
           </Pressable>
@@ -523,7 +516,7 @@ export default function PlanEditor() {
               <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{diet ? 'No meals on ' + dn(day) : sess === 1 ? 'No second workout yet on ' + dn(day) : dn(day) + ' is a rest day'}</Text>
               <Txt variant="sub" style={{ textAlign: 'center' }}>{diet ? 'Add the meals for this day by hand, or copy another day.' : sess === 1 ? 'Add the exercises for the second workout of the day.' : 'Add exercises by hand to make it a training day, or copy another day.'}</Txt>
               <View style={{ alignSelf: 'stretch', gap: 8 }}>
-                <Button label={diet ? 'Add a meal' : 'Add exercises'} height={52} icon={<Plus size={18} color="#fff" />} onPress={diet ? () => setFoodFor({ meal: 'new' }) : addExercises} />
+                <Button label={diet ? 'Add a meal' : 'Add exercises'} height={52} icon={<Plus size={18} color="#fff" />} onPress={diet ? () => openFoods('new') : addExercises} />
                 {!memberMode && plan ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>This is a library plan. Changing it does not change the plans already given to members.</Text> : null}
           <Button label="Copy from another day" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={copyFrom} />
               </View>
@@ -544,7 +537,7 @@ export default function PlanEditor() {
           ? lockedView
           : !diet
           ? [...exs.map(renderEx), exs.length ? addBar('Add exercise', addExercises) : null]
-          : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => setFoodFor({ meal: 'new' })) : null]}
+          : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => openFoods('new')) : null]}
 
         {!diet && exs.length ? renderLight('cool') : null}
 
@@ -624,7 +617,7 @@ export default function PlanEditor() {
           accessibilityRole="button"
           accessibilityLabel={diet ? 'Add a meal' : 'Add an exercise'}
           accessibilityState={{ disabled: locked }}
-          onPress={diet ? () => (locked ? lockedMsg() : setFoodFor({ meal: 'new' })) : addExercises}
+          onPress={diet ? () => (locked ? lockedMsg() : openFoods('new')) : addExercises}
           style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', opacity: locked ? 0.4 : 1 }}
         >
           <Plus size={24} color={c.ink} />
@@ -752,59 +745,6 @@ export default function PlanEditor() {
         </View>
       </Sheet>
 
-      <Sheet visible={!!foodFor} onClose={closeFood} full>
-        <SheetTitle title={foodFor?.meal === 'new' ? 'Add a meal' : 'Add food'} onClose={closeFood} />
-        <View style={{ paddingHorizontal: 16, gap: 12, flex: 1 }}>
-          {foodFor?.meal === 'new' ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {MEAL_NAMES.map((n) => <Chip key={n} label={n} active={mealName === n} onPress={() => setMealName(n)} />)}
-            </ScrollView>
-          ) : null}
-          <Segmented items={['Food library', 'Add your own']} value={foodTab === 'library' ? 'Food library' : 'Add your own'} onChange={(k) => setFoodTab(k === 'Food library' ? 'library' : 'custom')} />
-          {foodTab === 'library' ? (
-            <View style={{ flex: 1, gap: 12 }}>
-              <Field value={foodQuery} onChangeText={setFoodQuery} placeholder="Search foods" accessibilityLabel="Search foods" />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-                {(['All', ...FOOD_CATS] as const).map((k) => <Chip key={k} label={k} active={foodCat === k} onPress={() => setFoodCat(k)} />)}
-              </ScrollView>
-              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
-                {foodLibrary
-                  .filter((x) => (foodCat === 'All' || x.cat === foodCat) && x.name.toLowerCase().includes(foodQuery.trim().toLowerCase()))
-                  .map((x) => {
-                    const on = picked.includes(x.id);
-                    return (
-                      <Pressable
-                        key={x.id}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: on }}
-                        accessibilityLabel={x.name + ', ' + x.kcal + ' kcal'}
-                        onPress={() => setPicked((p) => (on ? p.filter((y) => y !== x.id) : [...p, x.id]))}
-                        style={{ minHeight: 64, borderRadius: 18, backgroundColor: on ? c.accentFill : c.surface2, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-                      >
-                        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.mark === 'veg' ? c.good : x.mark === 'egg' ? c.amber : '#E5646B' }} />
-                        <View style={{ flex: 1 }}>
-                          <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{x.name}</Text>
-                          <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{x.serving}, {x.protein} g protein</Text>
-                        </View>
-                        <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>{x.kcal} kcal</Text>
-                        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: c.chipLine, backgroundColor: on ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                          {on ? <Check size={14} color={c.dark} strokeWidth={3} /> : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-              </ScrollView>
-              <Button label={picked.length ? 'Add ' + picked.length + (picked.length === 1 ? ' food' : ' foods') : 'Pick foods to add'} height={56} disabled={!picked.length} onPress={saveLibrary} />
-            </View>
-          ) : (
-            <View style={{ gap: 12 }}>
-              <Field value={foodName} onChangeText={setFoodName} placeholder="Food, for example Paneer bhurji" accessibilityLabel="Food name" />
-              <Field value={foodKcal} onChangeText={(v) => setFoodKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="Calories" accessibilityLabel="Calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kcal</Text>} />
-              <Button label="Save" height={56} disabled={!foodName.trim() || !foodKcal} onPress={() => { saveFood(); closeFood(); }} />
-            </View>
-          )}
-        </View>
-      </Sheet>
     </View>
   );
 }

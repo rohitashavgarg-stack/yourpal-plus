@@ -12,7 +12,7 @@ type Ctx = {
   showToast: (m: string) => void;
   sheet: null | 'program' | 'draft' | 'picker';
   openSheet: (s: 'program' | 'draft' | 'picker') => void;
-  pickerCb: React.MutableRefObject<((ids: string[]) => void) | null>;
+  pickerCb: React.MutableRefObject<((ids: string[], extra?: string) => void) | null>;
   planKind: string;
   setPlanKind: (k: string) => void;
   pickerKind: 'main' | 'warm' | 'cool';
@@ -42,7 +42,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [outcome, setOutcomeState] = useState<Record<string, Outcome>>({});
   const [signedIn, setSignedIn] = useState(false);
   const [empty, setEmpty] = useState(false);
-  const pickerCb = React.useRef<((ids: string[]) => void) | null>(null);
+  const pickerCb = React.useRef<((ids: string[], extra?: string) => void) | null>(null);
   const [planKind, setPlanKind] = useState('Workout plans');
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
 

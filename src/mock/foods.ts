@@ -4,6 +4,13 @@ export type LibFood = { id: string; name: string; serving: string; kcal: number;
 
 export const FOOD_CATS: FoodCat[] = ['Breakfast', 'Mains', 'Protein', 'Snacks', 'Fruit', 'Drinks'];
 
+// A food the trainer adds by hand joins the library for this session and shows first.
+export function addCustomFood(v: { name: string; kcal: number; protein: number; mark: 'veg' | 'egg' | 'non'; cat: FoodCat }): LibFood {
+  const f: LibFood = { id: 'cf' + (foodLibrary.length + 1) + Math.random().toString(36).slice(2, 5), name: v.name, serving: '1 serving', kcal: v.kcal, protein: v.protein, cat: v.cat, mark: v.mark };
+  foodLibrary.unshift(f);
+  return f;
+}
+
 export const foodLibrary: LibFood[] = [
   { id: 'fl1', name: 'Oats with banana', serving: '1 bowl', kcal: 320, protein: 11, cat: 'Breakfast', mark: 'veg' },
   { id: 'fl2', name: 'Poha with peanuts', serving: '1 plate', kcal: 280, protein: 7, cat: 'Breakfast', mark: 'veg' },
