@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowUp, ChevronLeft, ChevronRight, Ellipsis, Plus } from 'lucide-react-native';
+import { ArrowUp, ChevronLeft, Ellipsis, Plus } from 'lucide-react-native';
 import { c, font, fontSizes, radii } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
 import { thread as seed, Msg } from '@/mock/data';
@@ -71,6 +71,8 @@ export default function Thread() {
   const [msgs, setMsgs] = useState<Msg[]>(seed);
   const [text, setText] = useState('');
   const [options, setOptions] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [disabled, setDisabled] = useState(false); // chat switched off for this member
   const send = () => {
     if (!text.trim()) return;
     setMsgs((s) => [...s, { id: `n${s.length}`, from: 'trainer', text: text.trim() }]);
@@ -80,16 +82,15 @@ export default function Thread() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: ins.top + 8, paddingBottom: 10, alignItems: 'center' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={m.name + ', view profile'} onPress={() => router.push('/member/' + m.id)} style={{ alignItems: 'center' }}>
+        <View accessibilityLabel={m.name} style={{ alignItems: 'center' }}>
           <View style={{ borderRadius: 32, borderWidth: 2, borderColor: c.card }}>
             <Avatar name={m.name} size={58} />
           </View>
-          <View style={{ marginTop: -12, height: 30, paddingLeft: 12, paddingRight: 8, borderRadius: 15, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <View style={{ marginTop: -12, height: 30, paddingHorizontal: 14, borderRadius: 15, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
             <GlassBackdrop radius={15} tint="rgba(26,31,40,0.7)" />
             <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: fontSizes.md, lineHeight: 20, color: c.ink, zIndex: 2 }}>{m.name}</Text>
-            <View style={{ zIndex: 2 }}><ChevronRight size={14} color={c.muted} /></View>
           </View>
-        </Pressable>
+        </View>
         <Text style={{ marginTop: 4, fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{m.pt ? 'PT member' : 'Floor member'}</Text>
         <View style={{ position: 'absolute', left: 16, top: ins.top + 8 }}>
           <GlassBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}>
@@ -142,8 +143,9 @@ export default function Thread() {
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
           {[
             { l: 'View ' + first + '’s profile', run: () => { setOptions(false); router.push('/member/' + m.id); } },
-            { l: 'Mute this chat', run: () => { setOptions(false); showToast('Chat muted'); } },
+            { l: muted ? 'Unmute this chat' : 'Mute this chat', run: () => { setOptions(false); setMuted(!muted); showToast(muted ? 'Chat unmuted' : 'Chat muted'); } },
             { l: 'Mark as unread', run: () => { setOptions(false); showToast('Marked as unread'); } },
+            { l: disabled ? 'Enable chat' : 'Disable chat', run: () => { setOptions(false); setDisabled(!disabled); showToast(disabled ? 'Chat enabled' : 'Chat disabled for ' + first); } },
           ].map((o) => (
             <Pressable key={o.l} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={{ minHeight: 52, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: c.line }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.ink }}>{o.l}</Text>
@@ -151,7 +153,16 @@ export default function Thread() {
           ))}
         </View>
       </Sheet>
-      <ChatBar value={text} onChangeText={setText} placeholder={`Message ${first}`} onSend={send} onLeft={() => showToast('Attachments are next')} bottomInset={Math.max(ins.bottom, 0)} />
+      {disabled ? (
+        <View style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 0) + 12, backgroundColor: c.bg, gap: 10, alignItems: 'center' }}>
+          <Txt variant="sub" style={{ textAlign: 'center' }}>Chat is disabled. You and {first} can’t send messages until you enable it.</Txt>
+          <Pressable accessibilityRole="button" accessibilityLabel="Enable chat" onPress={() => { setDisabled(false); showToast('Chat enabled'); }} style={{ height: 48, alignSelf: 'stretch', borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Enable chat</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <ChatBar value={text} onChangeText={setText} placeholder={`Message ${first}`} onSend={send} onLeft={() => showToast('Attachments are next')} bottomInset={Math.max(ins.bottom, 0)} />
+      )}
     </KeyboardAvoidingView>
   );
 }
