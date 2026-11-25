@@ -6,7 +6,7 @@ import { Bell, CalendarClock, ChevronRight, CircleHelp, LogOut, Mail, Phone, Shi
 import { c, font } from '@/theme/tokens';
 import { members, programs } from '@/mock/data';
 import { useStore } from '@/state/store';
-import { Button, Txt } from '@/ui/primitives';
+import { Txt } from '@/ui/primitives';
 import { PageHeader } from '@/ui/Shell';
 import { ProfileAvatar } from '@/ui/ProfileAvatar';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
@@ -112,7 +112,10 @@ export default function Profile() {
         </View>
 
         <View style={{ marginTop: 24 }}>
-          <Button label="Sign out" kind="grey" height={52} icon={<LogOut size={18} color={c.white} />} onPress={() => router.replace('/sign-in')} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={() => router.replace('/sign-in')} style={({ pressed }) => ({ height: 56, borderRadius: 28, backgroundColor: pressed ? 'rgba(255,122,112,0.2)' : 'rgba(255,122,112,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 })}>
+            <LogOut size={20} color={c.red} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.red }}>Sign out</Text>
+          </Pressable>
         </View>
       </ScrollView>
       <PageHeader title="Profile" />
