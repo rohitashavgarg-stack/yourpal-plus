@@ -5,8 +5,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, ChevronUp, Dumbbell, Flame, HeartPulse, Minus, PersonStanding, Plus, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { useRepo } from '@/state/store';
-import { threads } from '@/mock/data';
+import { memberPlanKey, useRepo, useStore } from '@/state/store';
+import { plans as libraryPlans, threads } from '@/mock/data';
 import { genderOf } from '@/mock/activity';
 import { Avatar, Button, Card } from '@/ui/primitives';
 import { Field, NoteField } from '@/ui/Field';
@@ -154,8 +154,11 @@ function StopSlider({ stops, value, onChange, name }: { stops: string[]; value: 
 }
 
 export default function Draft() {
-  const { m: memberParam, kind: kindParam } = useLocalSearchParams<{ m?: string; kind?: string }>();
+  const { m: memberParam, kind: kindParam, edit: editParam, plan: planParam } = useLocalSearchParams<{ m?: string; kind?: string; edit?: string; plan?: string }>();
   const { members } = useRepo();
+  const { memberPlans, saveMemberPlan, showToast } = useStore();
+  // Edit plan from a member's page: the same steps, filled in with what this plan was made with. Saving changes that member's copy only.
+  const editing = editParam === '1' && !!memberParam;
   const ins = useSafeAreaInsets();
   const diet = kindParam === 'diet';
   const wk = !diet;
@@ -213,6 +216,31 @@ export default function Draft() {
     const said = threads.find((t) => t.memberId === member.id)?.last ?? '';
     setLimits(LIMITS.filter((l) => new RegExp(l.split(' ')[0], 'i').test(said)));
   }, [member?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // editing: fill the steps from the member's saved copy, or else from what the library plan itself holds (goal, level, days, weeks)
+  useEffect(() => {
+    if (!editing || !member) return;
+    const saved = memberPlans[memberPlanKey(member.id, diet ? 'diet' : 'workout')]?.answers;
+    setGoalTouched(true);
+    if (saved) {
+      setGoal(saved.goal); setGender(saved.gender); setAgeR(saved.ageR); setHeightCm(saved.heightCm); setWeightKg(saved.weightKg);
+      setActIdx(saved.actIdx); setTrainDays(saved.trainDays); setMins(saved.mins); setTwice(saved.twice); setWeeksN(saved.weeksN);
+      setLevelIdx(saved.levelIdx); setFocus(saved.focus); setEquip(saved.equip); setLimits(saved.limits); setKcal(saved.kcal);
+      setKcalTouched(true); setMacro(saved.macro); setFoodPref(saved.foodPref); setCuisines(saved.cuisines); setMeals(saved.meals);
+      setDurDays(saved.durDays); setAllergens(saved.allergens); setConditions(saved.conditions); setNotes(saved.notes);
+      return;
+    }
+    const lp = libraryPlans.find((p) => p.id === planParam);
+    if (lp) {
+      setGoal(goalOf(lp.goal ?? member.goal, diet));
+      if (!diet) {
+        const li = LEVELS.indexOf(lp.level ?? '');
+        if (li >= 0) setLevelIdx(li);
+        setTrainDays(DAYS.map((_, d) => (PATTERN[lp.days] ?? PATTERN[4]).includes(d)));
+        setWeeksN(member.weeks);
+      } else setDurDays(member.weeks * 7);
+    }
+  }, [editing, member?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // calories follow the weight, goal and activity until you change them yourself
   useEffect(() => {
@@ -297,8 +325,18 @@ export default function Draft() {
   const cur = steps[i];
   const last = i === steps.length - 1;
   const canNext = cur === 'goal' ? !!goal.trim() : cur === 'schedule' ? daysCount > 0 : true;
+  const leave = () => goBack(editing && memberId ? '/member/' + memberId : '/plans');
   const next = () => {
-    if (last) {
+    if (last && editing && member) {
+      // the answers go to this member's copy of the plan; the exercises stay as they are
+      saveMemberPlan(member.id, diet ? 'diet' : 'workout', {
+        origin: 'ai',
+        name: plan.name,
+        answers: { goal, gender, ageR, heightCm, weightKg, actIdx, trainDays, mins, twice, weeksN, levelIdx, focus, equip, limits, kcal, macro, foodPref, cuisines, meals, durDays, allergens, conditions, notes },
+      });
+      showToast('Plan updated for ' + first);
+      leave();
+    } else if (last) {
       setN(0);
       setStage('working');
     } else setI(i + 1);
@@ -306,7 +344,7 @@ export default function Draft() {
   const back = () => {
     if (stage === 'ready') setStage('steps');
     else if (i > 0) setI(i - 1);
-    else goBack('/plans');
+    else leave();
   };
 
   const openDraft = () => router.replace((wk ? '/plan/dr1' + (memberId ? '?m=' + memberId : '') : '/plan/bal18?kind=diet' + (memberId ? '&m=' + memberId : '')) as never);
@@ -597,7 +635,7 @@ export default function Draft() {
         </Animated.View>
       ) : null}
 
-      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'Your draft'} sub={first ? 'For ' + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={() => goBack('/plans')} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
+      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'Your draft'} sub={first ? (editing ? 'Editing for ' : 'For ') + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={leave} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
 
       {stage === 'steps' ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, top: Math.max(ins.top, 0) + 8 + 56 + 4, zIndex: 25, flexDirection: 'row', gap: 4 }}>
@@ -609,7 +647,7 @@ export default function Draft() {
         {stage === 'steps' ? (
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}
-            <Button label={last ? 'Draft with AI' : 'Next'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.5 : 1 }} icon={last ? <Sparkles size={18} color={c.dark} /> : undefined} disabled={!canNext} onPress={next} />
+            <Button label={last ? (editing ? 'Save changes' : 'Draft with AI') : 'Next'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.5 : 1 }} icon={last && !editing ? <Sparkles size={18} color={c.dark} /> : undefined} disabled={!canNext} onPress={next} />
           </View>
         ) : stage === 'ready' ? (
           <View style={{ gap: 12 }}>

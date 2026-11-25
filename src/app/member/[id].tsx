@@ -5,7 +5,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeftRight, Calendar, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { memberById, useStore } from '@/state/store';
+import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
 import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
@@ -113,8 +113,18 @@ export default function MemberPage() {
   const reqFor = (tag: string) => reqs.find((x) => x.tag === tag);
   const [changeFor, setChangeFor] = useState<null | 'workout' | 'diet'>(null);
   const [assigned, setAssigned] = useState<{ workout?: string; diet?: string }>({});
-  const workoutName = (assigned.workout ? plans.find((p) => p.id === assigned.workout)?.name : undefined) ?? m.plan;
-  const dietName = (assigned.diet ? plans.find((p) => p.id === assigned.diet)?.name : undefined) ?? '1,800 kcal a day';
+  // this member's own copy of a plan (saved from Edit plan) shows instead of the library plan's name
+  const { memberPlans } = useStore();
+  const workoutId = assigned.workout ?? 'fat4';
+  const dietId = assigned.diet ?? 'bal18';
+  const workoutName = memberPlans[memberPlanKey(m.id, 'workout')]?.name ?? (assigned.workout ? plans.find((p) => p.id === assigned.workout)?.name : undefined) ?? m.plan;
+  const dietName = memberPlans[memberPlanKey(m.id, 'diet')]?.name ?? (assigned.diet ? plans.find((p) => p.id === assigned.diet)?.name : undefined) ?? '1,800 kcal a day';
+  // Edit plan opens the steps the plan was made with (6 for AI, 3 by hand), filled in. Viewing the plan is the card above it.
+  const editSteps = (kind: 'workout' | 'diet') => {
+    const lp = plans.find((p) => p.id === (kind === 'diet' ? dietId : workoutId));
+    const origin = memberPlans[memberPlanKey(m.id, kind)]?.origin ?? (lp?.ai ? 'ai' : 'hand');
+    router.push(((origin === 'ai' ? '/draft' : '/new-plan') + '?edit=1&kind=' + kind + '&m=' + m.id + '&plan=' + (lp?.id ?? '')) as never);
+  };
   const thread = threads.find((x) => x.memberId === m.id);
   const tests = testsFor(m.weightKg, m.age % 4);
   const bmi = m.weightKg / Math.pow(m.heightCm / 100, 2);
@@ -386,7 +396,7 @@ export default function MemberPage() {
                     <Text style={{ fontFamily: font.geist500, fontSize: 13.5, color: c.muted }}>Next: <Text style={{ color: c.ink, fontFamily: font.geist600 }}>Thursday, Legs</Text></Text>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <Button label="Edit plan" kind="dark" height={44} flex onPress={() => router.push(('/plan/fat4?m=' + m.id) as never)} />
+                    <Button label="Edit plan" kind="dark" height={44} flex onPress={() => editSteps('workout')} />
                     <Button label="Change plan" kind="dark" height={44} flex onPress={() => setChangeFor('workout')} />
                   </View>
                 </View>
@@ -424,7 +434,7 @@ export default function MemberPage() {
                     <Text style={{ fontFamily: font.geist500, fontSize: 13.5, color: c.muted }}>Followed <Text style={{ color: c.ink, fontFamily: font.geist600 }}>6 of the last 7 days</Text></Text>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <Button label="Edit plan" kind="dark" height={44} flex onPress={() => router.push(('/plan/bal18?kind=diet&m=' + m.id) as never)} />
+                    <Button label="Edit plan" kind="dark" height={44} flex onPress={() => editSteps('diet')} />
                     <Button label="Change plan" kind="dark" height={44} flex onPress={() => setChangeFor('diet')} />
                   </View>
                 </View>
@@ -691,7 +701,7 @@ export default function MemberPage() {
       <PageHeader
         title={scrolled ? m.name : undefined}
         person={scrolled ? { name: m.name } : undefined}
-        extra={scrolled ? 52 : 0}
+        extra={scrolled ? 64 : 0}
         onMore={scrolled ? undefined : () => showToast('More options are next')}
         right={scrolled ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -701,7 +711,7 @@ export default function MemberPage() {
         ) : undefined}
       />
       {scrolled ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56, zIndex: 30 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>
             <ChipRow items={sections} active={active} onPick={jump} />
           </View>

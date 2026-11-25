@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Dumbbell, LayoutGrid, MessageSquare, SlidersHorizontal, Sparkles, Users, UserRound, LogIn, ClipboardList, Utensils, Layers, Pencil, CalendarCheck } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { programs } from '@/mock/data';
-import { SetVariant, useStore } from '@/state/store';
+import { useStore } from '@/state/store';
 import { ActionChip, Choice, P, PanelCard, ScreenItem } from '@/web/ControlParts';
 import { PhoneFrameContext } from '@/web/frameContext';
 
@@ -42,16 +42,9 @@ function StatusBarMock() {
   );
 }
 
-const VARIANTS: { k: SetVariant; label: string }[] = [
-  { k: 'table', label: 'Table' },
-  { k: 'stepper', label: 'Stepper' },
-  { k: 'keypad', label: 'Keypad' },
-  { k: 'quick', label: 'Quick' },
-];
-
 // The demo controls: what the app shows (gym, empty or busy), how sets are entered, and a list of screens to jump to. Outside the phone on a wide screen.
 function SidePanel({ height }: { height: number }) {
-  const { programId, setProgram, empty, setEmpty, variant, setVariant, planKind, setPlanKind, showToast, signIn } = useStore();
+  const { programId, setProgram, empty, setEmpty, planKind, setPlanKind, showToast, signIn } = useStore();
   const go = (path: string) => router.navigate(path as never);
   const prog = programs.find((p) => p.id === programId)?.gym ?? 'Sarvika Fitness';
   return (
@@ -67,7 +60,6 @@ function SidePanel({ height }: { height: number }) {
         </PanelCard>
         <PanelCard icon={Dumbbell} title="Plans">
           <Choice label="Plan list" options={['Workout plans', 'Diet plans']} value={planKind} onPick={setPlanKind} />
-          <Choice label="Set entry" options={VARIANTS.map((v) => v.label)} value={VARIANTS.find((v) => v.k === variant)!.label} onPick={(l) => setVariant(VARIANTS.find((v) => v.label === l)!.k)} />
         </PanelCard>
         <PanelCard icon={LayoutGrid} title="Go to a screen">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

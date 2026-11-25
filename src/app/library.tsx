@@ -85,10 +85,6 @@ export default function Library() {
         </View>
         {main ? (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Create an exercise" onPress={() => setCreating(true)} style={{ height: 52, borderRadius: 26, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <Plus size={18} color={c.ink} />
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Create an exercise</Text>
-            </Pressable>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {groups.map((g) => {
                 const v = fl[g.key];
@@ -139,7 +135,14 @@ export default function Library() {
         ))}
         {!list.length ? <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No exercises match. Clear a filter to see more.</Txt> : null}
       </ScrollView>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(ins.bottom, 12) + 12 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(ins.bottom, 12) + 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {/* creating your own exercise is a small round button beside the main one, as on the plan page */}
+        {main ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Create an exercise" onPress={() => setCreating(true)} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+            <Plus size={24} color={c.ink} />
+          </Pressable>
+        ) : null}
+        <View style={{ flex: 1 }}>
         <Button
           label={chosen.length ? `Add ${chosen.length} ${noun}${chosen.length > 1 ? 's' : ''}` : 'Pick a ' + noun}
           disabled={!chosen.length}
@@ -149,6 +152,7 @@ export default function Library() {
             else showToast(`Added ${chosen.length} exercise${chosen.length > 1 ? 's' : ''}`);
           }}
         />
+        </View>
       </View>
     </View>
   );

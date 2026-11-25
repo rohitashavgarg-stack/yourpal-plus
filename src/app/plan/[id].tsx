@@ -3,14 +3,14 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, Flame, Wind, Check, ChevronLeft, ChevronRight, Coffee, Copy, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, Flame, Wind, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
 import { EXERCISES } from '@/mock/exercises';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
-import { memberById, useStore } from '@/state/store';
+import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
@@ -76,8 +76,18 @@ export default function PlanEditor() {
   // a new plan made from the Plans list arrives with its name, goal, level and length already chosen
   const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string }>();
   const memberMode = !!memberParam;
-  const { variant, openSheet, pickerCb, showToast, setPickerKind } = useStore();
+  const { variant, openSheet, pickerCb, showToast, setPickerKind, memberPlans } = useStore();
   const ins = useSafeAreaInsets();
+  // the three dots of a member's plan: Edit plan opens the steps the plan was made with (as on the member page); Download starts at once
+  const editSteps = () => {
+    const kd = diet ? 'diet' : 'workout';
+    const origin = memberPlans[memberPlanKey(memberParam as string, kd)]?.origin ?? (plans.find((p) => p.id === id)?.ai ? 'ai' : 'hand');
+    router.push(((origin === 'ai' ? '/draft' : '/new-plan') + '?edit=1&kind=' + kd + '&m=' + memberParam + '&plan=' + id) as never);
+  };
+  const downloadPdf = () => {
+    showToast('Downloading…');
+    setTimeout(() => showToast('File saved to Downloads'), 1400);
+  };
   const plan = plans.find((p) => p.id === id);
   const diet = plan ? plan.kind === 'diet' : kind === 'diet';
   const struct = plan ? STRUCTURE[plan.id] : undefined;
@@ -775,12 +785,23 @@ export default function PlanEditor() {
 
       {attachOpen ? <AttachPlanSheet plan={{ id: 'new-plan', type: 'WORKOUT', kind: diet ? 'diet' : 'workout', days: 4, dots: [], name: planName.trim() || suggested, meta: '', status: 'Not given yet', pinned: false }} visible onClose={() => { setAttachOpen(false); goBack('/plans'); }} onAttached={() => {}} /> : null}
 
-      <Sheet visible={pageMenu} onClose={() => setPageMenu(false)}>
-        <SheetTitle title="Plan options" onClose={() => setPageMenu(false)} />
-        <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
-          <Button label="Copy from another day" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={() => { setPageMenu(false); copyFrom(); }} />
-        </View>
-      </Sheet>
+      {/* a member's plan: the three dots open a small menu under them (edit the plan's steps, download the PDF), not a drawer */}
+      {pageMenu ? (
+        <>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setPageMenu(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 70 }} />
+          <View accessibilityViewIsModal style={{ position: 'absolute', top: ins.top + 8 + 52, right: 16, width: 224, zIndex: 71, padding: 6, borderRadius: 22, backgroundColor: '#242A34', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 } as never}>
+            {[
+              { l: 'Edit plan', I: Pencil, run: () => { setPageMenu(false); editSteps(); } },
+              { l: 'Download', I: Download, run: () => { setPageMenu(false); downloadPdf(); } },
+            ].map((o) => (
+              <Pressable key={o.l} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? 'rgba(255,255,255,0.08)' : 'transparent' })}>
+                <o.I size={20} color={c.ink} />
+                <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: c.ink }}>{o.l}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
 
     </View>
   );

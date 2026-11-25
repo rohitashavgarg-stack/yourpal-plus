@@ -1,73 +1,213 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Minus, Plus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Button, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Segmented } from '@/ui/Segmented';
-import { BottomAction, PageHeader } from '@/ui/Shell';
+import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
+import { plans as libraryPlans } from '@/mock/data';
+import { memberById, memberPlanKey, useStore } from '@/state/store';
 
 const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness'];
 const GOALS_DIET = ['Weight loss', 'Muscle gain', 'Weight gain', 'Disease management', 'General fitness'];
+const PREFS = ['HIIT', 'Strength and conditioning', 'Flexibility', 'Agility', 'Upper body'];
 
-// The first step of making a plan by hand, as a page of its own (like the other inner pages): name, goal, level (a workout)
-// and length. The back arrow cancels. Start building opens the builder with these details.
+function Label({ children, value, hint }: { children: string; value?: string; hint?: string }) {
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{children}</Text>
+        {value ? <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.accent }}>{value}</Text> : null}
+      </View>
+      {hint ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+function Head({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{title}</Text>
+      {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+// minus, the number, plus (as in the AI draft)
+function Stepper({ label, value, unit, onMinus, onPlus, canMinus = true, canPlus = true }: { label: string; value: string; unit?: string; onMinus: () => void; onPlus: () => void; canMinus?: boolean; canPlus?: boolean }) {
+  const Btn = ({ I, on, press, name }: { I: typeof Plus; on: boolean; press: () => void; name: string }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={name + ' ' + label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
+      <I size={20} color={c.ink} />
+    </Pressable>
+  );
+  return (
+    <View style={{ minHeight: 68, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, paddingLeft: 16, paddingRight: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{label}</Text>
+      </View>
+      <Btn I={Minus} on={canMinus} press={onMinus} name="Less" />
+      <View style={{ minWidth: 64, alignItems: 'center' }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 26, color: c.ink }}>{value}</Text>
+        {unit ? <Text style={{ fontFamily: font.geist400, fontSize: 11.5, lineHeight: 15, color: c.muted }}>{unit}</Text> : null}
+      </View>
+      <Btn I={Plus} on={canPlus} press={onPlus} name="More" />
+    </View>
+  );
+}
+
+// Making a plan by hand, in short steps like the AI draft (a workout: basics, level, schedule; a diet: basics, length).
+// The cross cancels. The last step opens the builder with these details.
 export default function NewPlan() {
-  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  const { kind, m: memberParam, edit: editParam, plan: planParam } = useLocalSearchParams<{ kind?: string; m?: string; edit?: string; plan?: string }>();
   const diet = kind === 'diet';
+  const { memberPlans, saveMemberPlan, showToast } = useStore();
+  // Edit plan from a member's page: the same steps, filled in with what the plan was made with. Saving changes that member's copy only.
+  const editing = editParam === '1' && !!memberParam;
+  const who = editing ? memberById(memberParam as string) : null;
   const ins = useSafeAreaInsets();
   const GOALS = diet ? GOALS_DIET : GOALS_WORKOUT;
+  const steps = (diet ? ['basics', 'length'] : ['basics', 'level', 'schedule']) as readonly ('basics' | 'level' | 'schedule' | 'length')[];
+  const [i, setI] = useState(0);
   const [goal, setGoal] = useState('Weight loss');
-  const [weeks, setWeeks] = useState('8 weeks');
+  const [weeksN, setWeeksN] = useState(8);
   const [level, setLevel] = useState('Intermediate');
+  const [days, setDays] = useState(4);
+  const [twice, setTwice] = useState(false);
+  const [mins, setMins] = useState(45);
+  const [prefs, setPrefs] = useState<string[]>([]);
+  const weeks = weeksN + ' weeks';
   const [name, setName] = useState('Weight loss, 8 weeks');
   const [touched, setTouched] = useState(false);
   const suggested = goal + ', ' + weeks;
+  const setW = (n: number) => { setWeeksN(n); if (!touched) setName(goal + ', ' + n + ' weeks'); };
+  // editing: fill the steps from the member's saved copy, or else from what the library plan itself holds
+  useEffect(() => {
+    if (!editing || !who) return;
+    const saved = memberPlans[memberPlanKey(who.id, diet ? 'diet' : 'workout')]?.answers;
+    if (saved) {
+      setName(saved.name); setTouched(true); setGoal(saved.goal); setWeeksN(saved.weeksN); setLevel(saved.level);
+      setDays(saved.days); setTwice(saved.twice); setMins(saved.mins); setPrefs(saved.prefs);
+      return;
+    }
+    const lp = libraryPlans.find((p) => p.id === planParam);
+    if (lp) {
+      setName(lp.name); setTouched(true);
+      setGoal((diet ? GOALS_DIET : GOALS_WORKOUT).includes(lp.goal ?? '') ? (lp.goal as string) : 'General fitness');
+      setWeeksN(who.weeks);
+      if (!diet) { setLevel(lp.level ?? 'Intermediate'); setDays(lp.days); }
+    }
+  }, [editing, who?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = () => goBack(editing && who ? '/member/' + who.id : '/plans');
+  const cur = steps[i];
+  const last = i === steps.length - 1;
+  const canNext = cur === 'basics' ? !!name.trim() : true;
   const start = () => {
     const n = name.trim() || suggested;
-    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks)) as never);
+    if (editing && who) {
+      // the answers go to this member's copy of the plan; the exercises stay as they are
+      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, prefs } });
+      showToast('Plan updated for ' + who.name.split(' ')[0]);
+      leave();
+      return;
+    }
+    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks) + (diet ? '' : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
   };
+  const next = () => (last ? start() : setI(i + 1));
+  const back = () => (i > 0 ? setI(i - 1) : leave());
+  const top = Math.max(ins.top, 0) + 8 + 56 + 8;
   const label = { fontFamily: font.geist500, fontSize: 13, color: c.muted } as const;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: ins.top + 8 + 56 + 12, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 120, gap: 28 }}>
-        <View style={{ gap: 6 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.outfit600, fontSize: 30, lineHeight: 36, color: c.ink }}>Plan details</Text>
-          <Txt variant="sub">Name it and set the goal{diet ? '' : ', level'} and length. You can change these any time.</Txt>
-        </View>
-        <View style={{ gap: 10 }}>
-          <Text style={label}>Plan name</Text>
-          <Field solid value={name} onChangeText={(v) => { setTouched(true); setName(v); }} placeholder={suggested} accessibilityLabel="Plan name" />
-        </View>
-        <View style={{ gap: 10 }}>
-          <Text style={label}>Goal</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {GOALS.map((g) => {
-              const on = goal === g;
-              return (
-                <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setGoal(g); if (!touched) setName(g + ', ' + weeks); }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-        {!diet ? (
-          <View style={{ gap: 10 }}>
-            <Text style={label}>Level</Text>
-            <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={level} onChange={setLevel} />
-          </View>
-        ) : null}
-        <View style={{ gap: 10 }}>
-          <Text style={label}>Plan length</Text>
-          <Segmented items={['4 weeks', '8 weeks', '12 weeks']} value={weeks} onChange={(w) => { setWeeks(w); if (!touched) setName(goal + ', ' + w); }} />
-        </View>
+      <Glow k="plans" />
+      <ScrollView key={cur} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 24, paddingHorizontal: 16, paddingBottom: 200, gap: 28 }}>
+        <Animated.View entering={FadeIn.duration(180)} style={{ gap: 28 }}>
+          {cur === 'basics' ? (
+            <>
+              <Head title="Name it, set the goal" sub="You can change these any time." />
+              <View style={{ gap: 10 }}>
+                <Text style={label}>Plan name</Text>
+                <Field solid value={name} onChangeText={(v) => { setTouched(true); setName(v); }} placeholder={suggested} accessibilityLabel="Plan name" />
+              </View>
+              <View style={{ gap: 10 }}>
+                <Text style={label}>Goal</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {GOALS.map((g) => {
+                    const on = goal === g;
+                    return (
+                      <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setGoal(g); if (!touched) setName(g + ', ' + weeks); }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                        <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            </>
+          ) : null}
+
+          {cur === 'level' ? (
+            <>
+              <Head title="How hard should it be?" sub="This sets how the plan starts and what it leans toward." />
+              <View>
+                <Label value={level}>Workout level</Label>
+                <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={level} onChange={setLevel} />
+              </View>
+              <View>
+                <Label hint="Optional. Pick any that fit.">Focus</Label>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+                  {PREFS.map((x) => {
+                    const sel = prefs.includes(x);
+                    return (
+                      <Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={x} onPress={() => setPrefs((p) => (p.includes(x) ? p.filter((y) => y !== x) : [...p, x]))} style={{ height: 44, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? c.white : c.surface, borderWidth: 1, borderColor: sel ? c.white : c.line }}>
+                        <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: sel ? c.dark : c.ink }}>{x}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            </>
+          ) : null}
+
+          {cur === 'schedule' ? (
+            <>
+              <Head title="Plan the week" sub="Everything has a sensible default." />
+              <View>
+                <Label value={days + ' days a week'}>Training days</Label>
+                <Segmented items={['2', '3', '4', '5', '6']} value={String(days)} onChange={(v) => setDays(parseInt(v, 10))} />
+              </View>
+              <View>
+                <Label>Sessions</Label>
+                <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
+              </View>
+              <View style={{ gap: 12 }}>
+                <Stepper label="Session length" value={String(mins)} unit="min" canMinus={mins > 30} canPlus={mins < 90} onMinus={() => setMins((x) => x - 15)} onPlus={() => setMins((x) => x + 15)} />
+                <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setW(weeksN - 2)} onPlus={() => setW(weeksN + 2)} />
+              </View>
+            </>
+          ) : null}
+
+          {cur === 'length' ? (
+            <>
+              <Head title="How long does it run?" sub="You can change this any time." />
+              <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setW(weeksN - 2)} onPlus={() => setW(weeksN + 2)} />
+            </>
+          ) : null}
+        </Animated.View>
       </ScrollView>
-      <PageHeader onBack={() => goBack('/plans')} />
+
+      <PageHeader title={'Step ' + (i + 1) + ' of ' + steps.length} sub={who ? 'Editing for ' + who.name.split(' ')[0] : diet ? 'Diet plan' : 'Workout plan'} close onBack={leave} extra={12} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, top: Math.max(ins.top, 0) + 8 + 56 + 4, zIndex: 25, flexDirection: 'row', gap: 4 }}>
+        {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.accent : c.track }} />)}
+      </View>
       <BottomAction>
-        <Button label="Start building" height={56} disabled={!name.trim()} onPress={start} />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}
+          <Button label={last ? (editing ? 'Save changes' : 'Start building') : 'Next'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.5 : 1 }} disabled={!canNext} onPress={next} />
+        </View>
       </BottomAction>
     </View>
   );

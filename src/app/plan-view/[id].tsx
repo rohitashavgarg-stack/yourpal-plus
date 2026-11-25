@@ -6,7 +6,7 @@ import { ChevronRight, Copy, Dumbbell, Pencil, Send, Utensils } from 'lucide-rea
 import { c, font } from '@/theme/tokens';
 import { dayExercises, members, plans } from '@/mock/data';
 import { STRUCTURE, defaultMeals } from '@/mock/structure';
-import { memberById, useStore } from '@/state/store';
+import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { Avatar, Button, Card, Pill, ProgressBar, Txt } from '@/ui/primitives';
 import { PageHeader } from '@/ui/Shell';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
@@ -23,7 +23,9 @@ export default function PlanView() {
   const plan = plans.find((p) => p.id === id) ?? plans[0];
   const st = STRUCTURE[plan.id];
   const diet = plan.kind === 'diet';
-  const { showToast } = useStore();
+  const { showToast, memberPlans } = useStore();
+  // opened from a member, a plan that member's own copy has a changed name shows that name
+  const shownName = (who && memberPlans[memberPlanKey(who.id, plan.kind === 'diet' ? 'diet' : 'workout')]?.name) || plan.name;
   const [attachOpen, setAttachOpen] = useState(false);
   const ins = useSafeAreaInsets();
   const weeks = st.phases.reduce((a, x) => a + x.weeks, 0);
@@ -47,7 +49,7 @@ export default function PlanView() {
                 <Icon size={28} color={tint} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.5, color: c.ink }}>{plan.name}</Text>
+                <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.5, color: c.ink }}>{shownName}</Text>
                 <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{plan.meta}</Text>
               </View>
             </View>
@@ -155,7 +157,7 @@ export default function PlanView() {
 
         <Button label="Duplicate this plan" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={() => showToast('Plan duplicated as a draft')} />
       </ScrollView>
-      <PageHeader title={plan.name} sub={who ? 'For ' + who.name : diet ? 'Diet plan' : 'Workout plan'} />
+      <PageHeader title={shownName} sub={who ? 'For ' + who.name : diet ? 'Diet plan' : 'Workout plan'} />
       <AttachPlanSheet plan={plan} visible={attachOpen} onClose={() => setAttachOpen(false)} onAttached={() => {}} />
     </View>
   );

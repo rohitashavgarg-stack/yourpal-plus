@@ -6,7 +6,7 @@ import { Button, CapDivider, Chip, ChipRow, Rail, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { genderOf } from '@/mock/activity';
 import { c, font } from '@/theme/tokens';
-import { ScreenShell } from '@/ui/Shell';
+import { InPageBar, ScreenShell } from '@/ui/Shell';
 import { MemberRailCard, SearchRow } from '@/components/dashboardCards';
 import { MemberListCard } from '@/components/memberCards';
 
@@ -73,7 +73,7 @@ export default function Members() {
     <ScreenShell glowKey="members" title="Members" sticky={row} pinAfter={78}>
       <View style={{ marginTop: 4, gap: 12 }}>
         <SearchRow placeholder="Search members" filter={false} value={q} onChangeText={setQ} />
-        {row}
+        <InPageBar>{row}</InPageBar>
       </View>
       {!q && chip === 'all' ? (
         <>

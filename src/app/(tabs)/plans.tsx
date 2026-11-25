@@ -13,7 +13,7 @@ import { Segmented } from '@/ui/Segmented';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
-import { ScreenShell } from '@/ui/Shell';
+import { InPageBar, ScreenShell } from '@/ui/Shell';
 import { SearchRow } from '@/components/dashboardCards';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 
@@ -276,7 +276,7 @@ export default function Plans() {
     <>
     <ScreenShell glowKey="plans" title="Plans" sticky={<Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} />} pinAfter={14}>
       <View style={{ gap: 12 }}>
-        <Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} />
+        <InPageBar><Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} /></InPageBar>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Pressable
             onPress={() => router.push(('/draft?kind=' + (diet ? 'diet' : 'workout')) as never)}

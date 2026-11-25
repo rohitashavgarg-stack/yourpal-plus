@@ -26,7 +26,14 @@ type Ctx = {
   signIn: () => void;
   empty: boolean;
   setEmpty: (v: boolean) => void;
+  memberPlans: Record<string, MemberPlanCopy>;
+  saveMemberPlan: (memberId: string, kind: 'workout' | 'diet', copy: MemberPlanCopy) => void;
 };
+
+// A member's own copy of a plan. Editing a plan from a member's page saves it here, for that member only: the library plan and
+// the same plan given to other members stay as they are. `answers` holds what the setup steps asked (AI draft or Create by hand).
+export type MemberPlanCopy = { origin: 'ai' | 'hand'; name: string; answers: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export const memberPlanKey = (memberId: string, kind: 'workout' | 'diet') => memberId + ':' + kind;
 
 // A session is marked done or skipped, with an optional reason (skipped) and feedback for the member.
 export type Outcome = { kind: 'done' | 'skipped'; reason?: string; feedback?: string };
@@ -42,6 +49,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [outcome, setOutcomeState] = useState<Record<string, Outcome>>({});
   const [signedIn, setSignedIn] = useState(false);
   const [empty, setEmpty] = useState(false);
+  const [memberPlans, setMemberPlans] = useState<Record<string, MemberPlanCopy>>({});
   const pickerCb = React.useRef<((ids: string[], extra?: string) => void) | null>(null);
   const [planKind, setPlanKind] = useState('Workout plans');
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
@@ -92,8 +100,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       signIn: () => setSignedIn(true),
       empty,
       setEmpty,
+      memberPlans,
+      saveMemberPlan: (id, kind, copy) => setMemberPlans((p) => ({ ...p, [memberPlanKey(id, kind)]: copy })),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, pickerKind],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, pickerKind, memberPlans],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }

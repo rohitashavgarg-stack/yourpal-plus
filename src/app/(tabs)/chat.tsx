@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRepo } from '@/state/store';
 import { memberById } from '@/state/store';
 import { ChipRow, Txt } from '@/ui/primitives';
-import { ScreenShell } from '@/ui/Shell';
+import { InPageBar, ScreenShell } from '@/ui/Shell';
 import { SearchRow, ThreadRow } from '@/components/dashboardCards';
 
 // One row of filters. (The "Unanswered" filter is gone: unread chats sit at the top of the list and carry their unread badge.)
@@ -28,7 +28,7 @@ export default function Chat() {
     <ScreenShell glowKey="chat" title="Chat" sticky={row} pinAfter={78}>
       <View style={{ marginTop: 4, gap: 12 }}>
         <SearchRow placeholder="Search chats" filter={false} value={q} onChangeText={setQ} />
-        {row}
+        <InPageBar>{row}</InPageBar>
       </View>
       <View style={{ marginTop: 16 }}>
         {list.length ? (

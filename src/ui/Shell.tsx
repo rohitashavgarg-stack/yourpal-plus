@@ -126,6 +126,13 @@ export function AppHeader() {
   );
 }
 
+// True while the sticky copy of a bar is pinned under the header. The in-page copy hides then, so there is only ever one bar on screen.
+const PinCtx = React.createContext(false);
+export function InPageBar({ children }: { children: React.ReactNode }) {
+  const pinned = React.useContext(PinCtx);
+  return <View pointerEvents={pinned ? 'none' : 'auto'} style={{ opacity: pinned ? 0 : 1 }}>{children}</View>;
+}
+
 // A tab page: large title (Geist regular 28, collapses into a centered compact title), the header, progressive blur under it,
 // and a scroll that shrinks the floating nav. Same structure as the member app's TabScreen.
 export function ScreenShell({
@@ -173,14 +180,14 @@ export function ScreenShell({
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {glowKey ? <Glow k={glowKey} /> : null}
       {/* The blur sits behind the header (and the sticky bar when it is pinned) and fades out at the bottom: no hard edge, no solid bar. */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + 56 + (pinned ? 60 : 0) + 28, zIndex: 2 }, blurIn]}>
-        <ProgressiveBlur height={top + 56 + (pinned ? 60 : 0) + 28} solid={top + 56 + (pinned ? 60 : 0)} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + 56 + (pinned ? 68 : 0) + 28, zIndex: 2 }, blurIn]}>
+        <ProgressiveBlur height={top + 56 + (pinned ? 68 : 0) + 28} solid={top + 56 + (pinned ? 68 : 0)} />
       </Animated.View>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top, paddingHorizontal: 16, height: top + 56, justifyContent: 'center', zIndex: 3 }}>
         <AppHeader />
       </View>
       {pinned ? (
-        <View style={{ position: 'absolute', top: top + 56, left: 0, right: 0, zIndex: 3, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}>
+        <View style={{ position: 'absolute', top: top + 56, left: 0, right: 0, zIndex: 3, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
           {sticky}
         </View>
       ) : null}
@@ -204,7 +211,7 @@ export function ScreenShell({
         ) : (
           <View style={{ height: 12 }} />
         )}
-        {children}
+        <PinCtx.Provider value={pinned}>{children}</PinCtx.Provider>
       </Animated.ScrollView>
     </View>
   );
