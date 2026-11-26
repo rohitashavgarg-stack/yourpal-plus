@@ -74,7 +74,7 @@ const toExercise = (libId: string): Exercise => {
 
 export default function PlanEditor() {
   // a new plan made from the Plans list arrives with its name, goal, level and length already chosen
-  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string }>();
+  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam, food: foodParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string; food?: string }>();
   const memberMode = !!memberParam;
   const { variant, openSheet, pickerCb, showToast, setPickerKind, memberPlans } = useStore();
   const ins = useSafeAreaInsets();
@@ -128,6 +128,21 @@ export default function PlanEditor() {
   const [planGoal, setPlanGoal] = useState(goalParam || 'Weight loss');
   const [planWeeks, setPlanWeeks] = useState(weeksParam || '8 weeks');
   const [planLevel, setPlanLevel] = useState(levelParam || 'Intermediate');
+  // a diet's food preference: from the steps, else from the plan itself, else Veg
+  const FOODPREF = ['Veg', 'Eggetarian', 'Non-veg', 'Vegan'];
+  const [foodPref, setFoodPref] = useState<string[]>(() => (foodParam ? foodParam.split(',').filter(Boolean) : plan?.foodPref?.length ? plan.foodPref : ['Veg']));
+  const foodChips = (h: number, r: number, px: number) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {FOODPREF.map((x) => {
+        const sel = foodPref.includes(x);
+        return (
+          <Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={x} onPress={() => setFoodPref((f) => (f.includes(x) ? (f.length === 1 ? f : f.filter((y) => y !== x)) : [...f, x]))} style={{ height: h, borderRadius: r, paddingHorizontal: px, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? c.white : c.surface, borderWidth: 1, borderColor: sel ? c.white : c.line }}>
+            <Text style={{ fontFamily: font.geist500, fontSize: 14, color: sel ? c.dark : c.ink }}>{x}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
   const [planName, setPlanName] = useState(nameParam || '');
   const [nameTouched, setNameTouched] = useState(!!nameParam && nameParam !== (goalParam || 'Weight loss') + ', ' + (weeksParam || '8 weeks'));
   const [nameMode, setNameMode] = useState<'start' | 'details' | 'save'>('details');
@@ -625,15 +640,26 @@ export default function PlanEditor() {
       <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />
       {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={diet ? 'Add a meal' : 'Add an exercise'}
-          accessibilityState={{ disabled: locked }}
-          onPress={diet ? () => (locked ? lockedMsg() : openFoods('new')) : addExercises}
-          style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', opacity: locked ? 0.4 : 1 }}
-        >
-          <Plus size={24} color={c.ink} />
-        </Pressable>
+        {diet ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel, leave without saving"
+            onPress={() => goBack(memberMode ? '/member/' + memberParam : '/plans')}
+            style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.ink }}>Cancel</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add an exercise"
+            accessibilityState={{ disabled: locked }}
+            onPress={addExercises}
+            style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', opacity: locked ? 0.4 : 1 }}
+          >
+            <Plus size={24} color={c.ink} />
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Done, save the plan"
@@ -733,6 +759,12 @@ export default function PlanEditor() {
                 <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={planLevel} onChange={setPlanLevel} />
               </View>
             ) : null}
+            {diet ? (
+              <View style={{ gap: 10 }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Food preference</Text>
+                {foodChips(44, 22, 16)}
+              </View>
+            ) : null}
             <View style={{ gap: 10 }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Plan length</Text>
               <Segmented items={['4 weeks', '8 weeks', '12 weeks']} value={planWeeks} onChange={(w) => { setPlanWeeks(w); setRp((r) => ({ ...r, weeks: parseInt(w, 10) })); if (!nameTouched) setPlanName(planGoal + ', ' + w); }} />
@@ -766,6 +798,12 @@ export default function PlanEditor() {
             <View style={{ gap: 8 }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Level</Text>
               <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={planLevel} onChange={setPlanLevel} />
+            </View>
+          ) : null}
+          {diet ? (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Food preference</Text>
+              {foodChips(40, 20, 16)}
             </View>
           ) : null}
           <View style={{ gap: 8 }}>

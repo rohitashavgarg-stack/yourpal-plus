@@ -15,6 +15,7 @@ import { memberById, memberPlanKey, useStore } from '@/state/store';
 
 const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness'];
 const GOALS_DIET = ['Weight loss', 'Muscle gain', 'Weight gain', 'Disease management', 'General fitness'];
+const FOODPREF = ['Veg', 'Eggetarian', 'Non-veg', 'Vegan'];
 const PREFS = ['HIIT', 'Strength and conditioning', 'Flexibility', 'Agility', 'Upper body'];
 
 function Label({ children, value, hint }: { children: string; value?: string; hint?: string }) {
@@ -80,6 +81,7 @@ export default function NewPlan() {
   const [twice, setTwice] = useState(false);
   const [mins, setMins] = useState(45);
   const [prefs, setPrefs] = useState<string[]>([]);
+  const [foodPref, setFoodPref] = useState<string[]>(['Veg']);
   const weeks = weeksN + ' weeks';
   const [name, setName] = useState('Weight loss, 8 weeks');
   const [touched, setTouched] = useState(false);
@@ -91,7 +93,7 @@ export default function NewPlan() {
     const saved = memberPlans[memberPlanKey(who.id, diet ? 'diet' : 'workout')]?.answers;
     if (saved) {
       setName(saved.name); setTouched(true); setGoal(saved.goal); setWeeksN(saved.weeksN); setLevel(saved.level);
-      setDays(saved.days); setTwice(saved.twice); setMins(saved.mins); setPrefs(saved.prefs);
+      setDays(saved.days); setTwice(saved.twice); setMins(saved.mins); setPrefs(saved.prefs); if (saved.foodPref) setFoodPref(saved.foodPref);
       return;
     }
     const lp = libraryPlans.find((p) => p.id === planParam);
@@ -100,6 +102,7 @@ export default function NewPlan() {
       setGoal((diet ? GOALS_DIET : GOALS_WORKOUT).includes(lp.goal ?? '') ? (lp.goal as string) : 'General fitness');
       setWeeksN(who.weeks);
       if (!diet) { setLevel(lp.level ?? 'Intermediate'); setDays(lp.days); }
+      if (diet && lp.foodPref?.length) setFoodPref(lp.foodPref);
     }
   }, [editing, who?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => goBack(editing && who ? '/member/' + who.id : '/plans');
@@ -110,12 +113,12 @@ export default function NewPlan() {
     const n = name.trim() || suggested;
     if (editing && who) {
       // the answers go to this member's copy of the plan; the exercises stay as they are
-      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, prefs } });
+      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, prefs, foodPref } });
       showToast('Plan updated for ' + who.name.split(' ')[0]);
       leave();
       return;
     }
-    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks) + (diet ? '' : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
+    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks) + (diet ? '&food=' + encodeURIComponent(foodPref.join(',')) : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
   };
   const next = () => (last ? start() : setI(i + 1));
   const back = () => (i > 0 ? setI(i - 1) : leave());
@@ -192,8 +195,21 @@ export default function NewPlan() {
 
           {cur === 'length' ? (
             <>
-              <Head title="How long does it run?" sub="You can change this any time." />
+              <Head title="Length and food" sub="You can change these any time." />
               <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setW(weeksN - 2)} onPlus={() => setW(weeksN + 2)} />
+              <View>
+                <Label>Food preference</Label>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {FOODPREF.map((x) => {
+                    const sel = foodPref.includes(x);
+                    return (
+                      <Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={x} onPress={() => setFoodPref((f) => (f.includes(x) ? (f.length === 1 ? f : f.filter((y) => y !== x)) : [...f, x]))} style={{ height: 44, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? c.white : c.surface, borderWidth: 1, borderColor: sel ? c.white : c.line }}>
+                        <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: sel ? c.dark : c.ink }}>{x}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
             </>
           ) : null}
         </Animated.View>

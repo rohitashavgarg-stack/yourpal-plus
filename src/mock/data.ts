@@ -169,6 +169,7 @@ export type PlanTileT = {
   ai?: boolean; // drafted with AI
   goal?: string; // the goal picked when the plan was made
   level?: 'Beginner' | 'Intermediate' | 'Advanced';
+  foodPref?: string[]; // a diet plan: Veg, Eggetarian, Non-veg, Vegan
   updated?: string; // date and time of the last edit
 };
 const dots = (n: number[]) => [0, 1, 2, 3, 4, 5, 6].map((d) => n.includes(d));
@@ -177,8 +178,8 @@ export const plans: PlanTileT[] = [
   { id: 'mus3', type: 'WORKOUT', kind: 'workout', days: 3, dots: dots([0, 2, 4]), name: 'Muscle gain, 3 days', meta: 'Workout, 5 exercises a day', status: 'Given to 3', pinned: false, goal: 'Muscle gain', level: 'Beginner', updated: '2026-10-23T09:58' },
   { id: 'beg3', type: 'WORKOUT', kind: 'workout', days: 3, dots: dots([1, 3, 5]), name: 'Beginner full body', meta: 'Workout, 5 exercises a day', status: 'Given to 4', pinned: false, goal: 'General fitness', level: 'Beginner', updated: '2026-10-12T18:20' },
   { id: 'sta5', type: 'WORKOUT', kind: 'workout', days: 5, dots: dots([0, 1, 2, 4, 5]), name: 'Stamina plan', meta: 'Workout, 6 exercises a day', status: 'Given to 2', pinned: false, goal: 'Stamina', level: 'Advanced', updated: '2026-09-21T10:32' },
-  { id: 'bal18', type: 'WORKOUT', kind: 'diet', days: 7, dots: dots([0, 1, 2, 3, 4, 5, 6]), name: 'Balanced 1,800', meta: 'Diet, 4 meals a day', status: 'Given to 5', pinned: false, goal: 'Weight loss', updated: '2026-11-10T08:15' },
-  { id: 'veg18', type: 'WORKOUT', kind: 'diet', ai: true, days: 7, dots: dots([0, 1, 2, 3, 4, 5, 6]), name: 'Vegetarian 1,800', meta: 'Diet, 4 meals a day', status: 'Not given yet', pinned: false, goal: 'Balanced diet', updated: '2026-11-18T14:05' },
+  { id: 'bal18', type: 'WORKOUT', kind: 'diet', days: 7, dots: dots([0, 1, 2, 3, 4, 5, 6]), name: 'Balanced 1,800', meta: 'Diet, 4 meals a day', status: 'Given to 5', pinned: false, goal: 'Weight loss', foodPref: ['Non-veg'], updated: '2026-11-10T08:15' },
+  { id: 'veg18', type: 'WORKOUT', kind: 'diet', ai: true, days: 7, dots: dots([0, 1, 2, 3, 4, 5, 6]), name: 'Vegetarian 1,800', meta: 'Diet, 4 meals a day', status: 'Not given yet', pinned: false, goal: 'Balanced diet', foodPref: ['Veg'], updated: '2026-11-18T14:05' },
   { id: 'tpl1', type: 'WORKOUT', kind: 'workout', days: 4, dots: dots([0, 1, 3, 4]), name: 'Upper and lower', meta: 'Workout, 6 exercises a day', status: 'Given to 1', pinned: false, goal: 'Strength', level: 'Intermediate', updated: '2026-10-02T11:40' },
   { id: 'dr1', type: 'WORKOUT', kind: 'workout', ai: true, days: 4, dots: dots([0, 1, 3, 4]), name: 'Fat loss for Aarav', meta: 'Workout, 6 exercises a day', status: 'Not given yet', pinned: false, goal: 'Weight loss', level: 'Intermediate', updated: '2026-11-21T17:12' },
 ];

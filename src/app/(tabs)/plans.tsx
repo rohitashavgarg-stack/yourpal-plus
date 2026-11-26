@@ -41,6 +41,19 @@ function LevelBars({ level, color }: { level?: string; color: string }) {
   );
 }
 
+// the small food mark: a square with a dot (green, veg and vegan), an amber dot (egg) or a triangle (red, non-veg)
+function foodTone(f: string) { return f === 'Non-veg' ? '#E5484D' : f === 'Eggetarian' ? '#E5A93D' : '#1FB67A'; }
+function FoodMark({ food }: { food: string }) {
+  const col = foodTone(food);
+  return (
+    <View style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: col, alignItems: 'center', justifyContent: 'center' }}>
+      {food === 'Non-veg'
+        ? <View style={{ width: 0, height: 0, borderLeftWidth: 3, borderRightWidth: 3, borderBottomWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: col }} />
+        : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col }} />}
+    </View>
+  );
+}
+
 // One fact about a plan in the info strip: a tiny label with an icon, and the value under it.
 function Fact({ icon, label, value, color = c.ink, flex = 1 }: { icon: React.ReactNode; label: string; value: string; color?: string; flex?: number }) {
   return (
@@ -80,7 +93,7 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
         <Pressable
           onPress={() => router.push('/plan-view/' + p.id)}
           accessibilityRole="button"
-          accessibilityLabel={p.name + (p.goal ? ', goal ' + p.goal : '') + (p.level && !diet ? ', ' + p.level : '') + ', ' + line + (updated ? ', last updated ' + updated : '') + (p.ai ? ', drafted with AI' : '')}
+          accessibilityLabel={p.name + (p.goal ? ', goal ' + p.goal : '') + (p.level && !diet ? ', ' + p.level : '') + (diet && p.foodPref?.length ? ', ' + p.foodPref.join(' and ') : '') + ', ' + line + (updated ? ', last updated ' + updated : '') + (p.ai ? ', drafted with AI' : '')}
           style={{ paddingTop: 16, paddingLeft: 16, paddingRight: 16, paddingBottom: 14, gap: 14 }}
         >
           {/* the name, with a small icon for the kind of plan, and when it was last changed under it */}
@@ -109,6 +122,16 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
             <View style={{ flex: 0.95, minWidth: 0, padding: 12 }}>
               <Fact icon={<CalendarDays size={12} color={c.muted} />} label="LENGTH" value={line} />
             </View>
+            {diet && p.foodPref?.length ? divider : null}
+            {diet && p.foodPref?.length ? (
+              <View style={{ flex: 1.15, minWidth: 0, padding: 12, gap: 5 }}>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.6, color: c.muted }}>FOOD</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <FoodMark food={p.foodPref[0]} />
+                  <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist600, fontSize: 14, lineHeight: 19, color: foodTone(p.foodPref[0]) }}>{p.foodPref[0] + (p.foodPref.length > 1 ? ' +' + (p.foodPref.length - 1) : '')}</Text>
+                </View>
+              </View>
+            ) : null}
             {!diet && p.level ? divider : null}
             {!diet && p.level ? (
               <View style={{ flex: 1.15, minWidth: 0, padding: 12 }}>
