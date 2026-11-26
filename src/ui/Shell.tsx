@@ -260,9 +260,7 @@ export function BottomAction({ children }: { children: React.ReactNode }) {
   const ins = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 30 }}>
-      {/* fades in over the first part and is solid under the buttons, so scrolling content never shows through them */}
-      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} locations={[0, 0.4, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 190 }} />
-      <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 16, paddingTop: 60 }}>{children}</View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 16 }}>{children}</View>
     </View>
   );
 }
