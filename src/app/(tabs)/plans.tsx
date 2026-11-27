@@ -11,7 +11,7 @@ import { Avatar, Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { Segmented } from '@/ui/Segmented';
 import { ContextMenu } from '@/ui/ContextMenu';
-import { Field } from '@/ui/Field';
+import { RangeSlider } from '@/ui/RangeSlider';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
@@ -36,16 +36,17 @@ const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 function whoLine(w: NonNullable<PlanTileT['who']>) {
   return [w.gender === 'Any' ? 'Everyone' : w.gender === 'Male' ? 'Men' : 'Women', w.age === 'Any' ? '' : w.age + ' yrs', w.h[0] + ' to ' + w.h[1] + ' cm', w.w[0] + ' to ' + w.w[1] + ' kg'].filter(Boolean).join(', ');
 }
-type PlanFilters = { gender: 'Any' | 'Male' | 'Female'; age: string; hMin: string; hMax: string; wMin: string; wMax: string };
-const NO_FILTERS: PlanFilters = { gender: 'Any', age: 'Any', hMin: '', hMax: '', wMin: '', wMax: '' };
+const H_MIN = 130, H_MAX = 210, W_MIN = 30, W_MAX = 130; // the ends of the height and weight sliders
+type PlanFilters = { gender: 'Any' | 'Male' | 'Female'; age: string; h: [number, number]; w: [number, number] };
+const NO_FILTERS: PlanFilters = { gender: 'Any', age: 'Any', h: [H_MIN, H_MAX], w: [W_MIN, W_MAX] };
 // does a plan suit the filters: its gender, age band and ranges have to fit what is asked for
 function suits(p: PlanTileT, f: PlanFilters) {
   const w = p.who;
   if (!w) return true;
   if (f.gender !== 'Any' && w.gender !== 'Any' && w.gender !== f.gender) return false;
   if (f.age !== 'Any' && w.age !== 'Any' && w.age !== f.age) return false;
-  const overlap = (r: [number, number], lo: string, hi: string) => (lo ? r[1] >= parseInt(lo, 10) : true) && (hi ? r[0] <= parseInt(hi, 10) : true);
-  return overlap(w.h, f.hMin, f.hMax) && overlap(w.w, f.wMin, f.wMax);
+  const overlap = (r: [number, number], q: [number, number]) => r[1] >= q[0] && r[0] <= q[1]; // the plan's range and the asked-for range share some of it
+  return overlap(w.h, f.h) && overlap(w.w, f.w);
 }
 
 // three small bars that fill up with the level
@@ -281,7 +282,7 @@ export default function Plans() {
   const [f, setF] = useState('all');
   const [fl, setFl] = useState<PlanFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const nFilters = [fl.gender !== 'Any', fl.age !== 'Any', !!(fl.hMin || fl.hMax), !!(fl.wMin || fl.wMax)].filter(Boolean).length;
+  const nFilters = [fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
   const [attached, setAttached] = useState<Record<string, string[]>>({});
   const [attachFor, setAttachFor] = useState<PlanTileT | null>(null);
   const given = (p: PlanTileT) => p.status.startsWith('Given') || (attached[p.id]?.length ?? 0) > 0;
@@ -403,20 +404,8 @@ export default function Plans() {
             })}
           </ScrollView>
         </View>
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Height range</Text>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field solid value={fl.hMin} onChangeText={(v) => setFl((x) => ({ ...x, hMin: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="From 150" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
-            <View style={{ flex: 1 }}><Field solid value={fl.hMax} onChangeText={(v) => setFl((x) => ({ ...x, hMax: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="To 190" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
-          </View>
-        </View>
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Weight range</Text>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field solid value={fl.wMin} onChangeText={(v) => setFl((x) => ({ ...x, wMin: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="From 50" accessibilityLabel="Weight from, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} /></View>
-            <View style={{ flex: 1 }}><Field solid value={fl.wMax} onChangeText={(v) => setFl((x) => ({ ...x, wMax: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="To 100" accessibilityLabel="Weight to, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} /></View>
-          </View>
-        </View>
+        <RangeSlider label="Height range" min={H_MIN} max={H_MAX} step={1} unit="cm" value={fl.h} onChange={(v) => setFl((x) => ({ ...x, h: v }))} />
+        <RangeSlider label="Weight range" min={W_MIN} max={W_MAX} step={1} unit="kg" value={fl.w} onChange={(v) => setFl((x) => ({ ...x, w: v }))} />
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Button label="Clear" kind="dark" height={56} flex onPress={() => setFl(NO_FILTERS)} />
           <Button label={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')} kind="white" height={56} flex style={{ flex: 1.5 }} onPress={() => setFiltersOpen(false)} />
