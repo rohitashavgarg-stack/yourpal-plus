@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, Flame, HeartPulse, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, Clock, Flame, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
@@ -11,11 +11,12 @@ import { EXERCISES } from '@/mock/exercises';
 import { GOAL_ICON } from '@/ui/goalIcons';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { ContextMenu, MenuItem } from '@/ui/ContextMenu';
+import { CardEdge } from '@/ui/Glass';
 import { DaySummary, MacroSplit, MacroText, eff, sumOf, macrosOfLib } from '@/components/DietParts';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
-import { Field } from '@/ui/Field';
+import { Field, NoteField } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { goBack } from '@/ui/nav';
@@ -121,6 +122,19 @@ export default function PlanEditor() {
   const [editFor, setEditFor] = useState<null | string>(null); // the exercise being edited
   const [mealAsk, setMealAsk] = useState(false); // the small question that asks for a new meal's name
   const [newMealName, setNewMealName] = useState('');
+  // the three dots of a meal: which meal's menu is open, and which meal a time, a new name, a note or a copy is for
+  const [mealMenu, setMealMenu] = useState<null | string>(null);
+  const [timeFor, setTimeFor] = useState<null | string>(null);
+  const [renameFor, setRenameFor] = useState<null | string>(null);
+  const [noteFor, setNoteFor] = useState<null | string>(null);
+  const [copyFor, setCopyFor] = useState<null | string>(null);
+  const [mealText, setMealText] = useState('');
+  // the three dots of a food: its menu, the food being edited (a draft of its fields) and the food being copied to another meal
+  const [foodMenu, setFoodMenu] = useState<null | string>(null); // "mealId:foodId"
+  const [editFood, setEditFood] = useState<null | { mealId: string; foodId: string }>(null);
+  const [fd, setFd] = useState({ name: '', kcal: '', p: '', c: '', f: '', serving: '', mark: 'veg' as 'veg' | 'egg' | 'non' });
+  const [copyFood, setCopyFood] = useState<null | { mealId: string; foodId: string }>(null);
+  const [copyDays, setCopyDays] = useState<number[]>([]);
   const [warmDays, setWarmDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
   const [coolDays, setCoolDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('c1')), mk(fromLib('c2'))] : [])));
   const [pageMenu, setPageMenu] = useState(false);
@@ -415,6 +429,40 @@ export default function PlanEditor() {
     );
   };
 
+  const patchMeal = (mealId: string, patch: Partial<Meal>) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, ...patch } : x)));
+  const TIMES = Array.from({ length: 38 }, (_, i) => { const mins = 5 * 60 + i * 30; const h = Math.floor(mins / 60); const m = mins % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); });
+  const mealOf = (id: string | null) => (id ? meals.find((x) => x.id === id) : undefined);
+  const mealItems = (m: Meal): MenuItem[] => [
+    { label: m.time ? 'Change time' : 'Set time', Icon: Clock, onPress: () => { setMealMenu(null); setTimeFor(m.id); } },
+    { label: 'Rename', Icon: Pencil, onPress: () => { setMealMenu(null); setMealText(m.name); setRenameFor(m.id); } },
+    { label: m.note ? 'Edit note' : 'Add a note', Icon: StickyNote, onPress: () => { setMealMenu(null); setMealText(m.note ?? ''); setNoteFor(m.id); } },
+    { label: 'Copy to other days', Icon: Copy, onPress: () => { setMealMenu(null); setCopyDays([]); setCopyFor(m.id); } },
+    { label: 'Delete meal', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setMealMenu(null); setMeals((arr) => arr.filter((x) => x.id !== m.id)); showToast(m.name + ' deleted'); } },
+  ];
+  const patchFood = (mealId: string, foodId: string, patch: Partial<FoodItem>) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, items: x.items.map((i) => (i.id === foodId ? { ...i, ...patch } : i)) } : x)));
+  const foodStamp = () => 'f' + Math.random().toString(36).slice(2, 6);
+  const foodItems = (m: Meal, it: FoodItem): MenuItem[] => [
+    {
+      label: 'Edit food', Icon: Pencil, onPress: () => {
+        const e = eff({ ...it, por: 1 });
+        setFd({ name: it.name, kcal: String(it.kcal), p: String(e.p), c: String(e.c), f: String(e.f), serving: e.serving, mark: e.mark as 'veg' | 'egg' | 'non' });
+        setFoodMenu(null);
+        setEditFood({ mealId: m.id, foodId: it.id });
+      },
+    },
+    { label: 'Duplicate', Icon: Copy, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.flatMap((i) => (i.id === it.id ? [i, { ...i, id: foodStamp() }] : [i])) } : x))); showToast(it.name + ' duplicated'); } },
+    { label: 'Copy to another meal', Icon: StickyNote, onPress: () => { setFoodMenu(null); setCopyFood({ mealId: m.id, foodId: it.id }); } },
+    { label: 'Delete food', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== it.id) } : x))); showToast(it.name + ' deleted'); } },
+  ];
+  const copyMeal = () => {
+    const m = mealOf(copyFor);
+    if (!m || !copyDays.length) return;
+    const stamp = () => Math.random().toString(36).slice(2, 6);
+    onSaving();
+    setMealDays((d) => d.map((x, i) => (copyDays.includes(i) ? [...x, { ...m, id: 'm' + stamp(), items: m.items.map((f) => ({ ...f, id: 'f' + stamp() })) }] : x)));
+    showToast(m.name + ' copied to ' + copyDays.map((i) => dn(i)).join(', '));
+    setCopyFor(null);
+  };
   const setPor = (mealId: string, foodId: string, por: number) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, items: x.items.map((i) => (i.id === foodId ? { ...i, por } : i)) } : x)));
   // a meal: its name and time, calories, how they split, then every food with its own macros and servings
   const renderMeal = (m: Meal) => {
@@ -422,18 +470,30 @@ export default function PlanEditor() {
     const Ic = MEAL_ICON[m.name] ?? Apple;
     const markCol = (k: string) => (k === 'non' ? '#E5484D' : k === 'egg' ? '#E5A93D' : '#1FB67A');
     return (
-      <Card key={m.id} pad={0}>
+      <View key={m.id} style={{ zIndex: mealMenu === m.id || (foodMenu ?? '').startsWith(m.id + ':') ? 20 : 0 }}>
+      <View style={{ borderRadius: 24, backgroundColor: c.card }}>
         <View style={{ padding: 16, gap: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
               <Ic size={22} color={c.good} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{m.name}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{(m.time ? m.time : 'No time set') + ', ' + m.items.length + (m.items.length === 1 ? ' food' : ' foods')}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={m.time ? 'Time ' + m.time + ', change' : 'Set a time for ' + m.name} onPress={() => setTimeFor(m.id)} hitSlop={6}>
+                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: m.time ? c.muted : c.accent }}>{(m.time ? m.time : 'Set time') + ', ' + m.items.length + (m.items.length === 1 ? ' food' : ' foods')}</Text>
+              </Pressable>
             </View>
             <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: c.ink }}>{tot.k}<Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}> kcal</Text></Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Options for ' + m.name} accessibilityState={{ expanded: mealMenu === m.id }} onPress={() => setMealMenu(mealMenu === m.id ? null : m.id)} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+              <MoreHorizontal size={20} color={c.muted} />
+            </Pressable>
           </View>
+          {m.note ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={'Note: ' + m.note + '. Edit'} onPress={() => { setMealText(m.note ?? ''); setNoteFor(m.id); }} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 14, backgroundColor: c.surface2, padding: 12 }}>
+              <StickyNote size={15} color={c.muted} />
+              <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.ink }}>{m.note}</Text>
+            </Pressable>
+          ) : null}
           <View style={{ gap: 8 }}>
             <MacroSplit p={tot.p} c={tot.c} f={tot.f} />
             <MacroText p={tot.p} c={tot.c} f={tot.f} size={13} />
@@ -442,7 +502,7 @@ export default function PlanEditor() {
             {m.items.map((f2) => {
               const e = eff(f2);
               return (
-                <View key={f2.id} style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10 }}>
+                <View key={f2.id} style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10, zIndex: foodMenu === m.id + ':' + f2.id ? 20 : 0 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: markCol(e.mark), alignItems: 'center', justifyContent: 'center' }}>
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: markCol(e.mark) }} />
@@ -450,8 +510,8 @@ export default function PlanEditor() {
                     <Pressable accessibilityRole="button" accessibilityLabel={'Details of ' + f2.name} onPress={() => router.push(('/food-detail?name=' + encodeURIComponent(f2.name) + '&kcal=' + f2.kcal + '&por=' + e.por) as never)} style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
                     </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f2.name} onPress={() => setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== f2.id) } : x)).filter((x) => x.items.length > 0))} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-                      <Trash2 size={16} color={c.muted} />
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Options for ' + f2.name} accessibilityState={{ expanded: foodMenu === m.id + ':' + f2.id }} onPress={() => setFoodMenu(foodMenu === m.id + ':' + f2.id ? null : m.id + ':' + f2.id)} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                      <MoreHorizontal size={18} color={c.muted} />
                     </Pressable>
                   </View>
                   <MacroText p={e.p} c={e.c} f={e.f} size={12.5} plain />
@@ -468,6 +528,7 @@ export default function PlanEditor() {
                     <View style={{ flex: 1 }} />
                     <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{e.k}<Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}> kcal</Text></Text>
                   </View>
+                  {foodMenu === m.id + ':' + f2.id ? <ContextMenu items={foodItems(m, f2)} style={{ right: 4, top: 40 }} /> : null}
                 </View>
               );
             })}
@@ -477,7 +538,10 @@ export default function PlanEditor() {
             <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>Add food</Text>
           </Pressable>
         </View>
-      </Card>
+      <CardEdge radius={24} />
+      </View>
+      {mealMenu === m.id ? <ContextMenu items={mealItems(m)} style={[{ right: 12 }, meals.length > 2 && meals.indexOf(m) >= meals.length - 1 ? { bottom: 60 } : { top: 60 }]} /> : null}
+      </View>
     );
   };
 
@@ -616,7 +680,7 @@ export default function PlanEditor() {
           ? lockedView
           : !diet
           ? [menuFor ? <Pressable key="menu-scrim" accessibilityLabel="Close menu" onPress={() => setMenuFor(null)} style={{ position: 'absolute', top: -3000, bottom: -3000, left: -16, right: -16, zIndex: 10 }} /> : null, ...exs.map(renderEx), exs.length ? addBar('Add exercise', addExercises) : null]
-          : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => askMeal()) : null]}
+          : [mealMenu || foodMenu ? <Pressable key="meal-scrim" accessibilityLabel="Close menu" onPress={() => { setMealMenu(null); setFoodMenu(null); }} style={{ position: 'absolute', top: -3000, bottom: -3000, left: -16, right: -16, zIndex: 10 }} /> : null, ...meals.map(renderMeal), meals.length ? addBar('Add meal', () => askMeal()) : null]}
 
         {!diet && exs.length ? renderLight('cool') : null}
 
@@ -722,6 +786,105 @@ export default function PlanEditor() {
           <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.dark }}>Done</Text>
         </Pressable>
       </View>
+
+      <Sheet visible={editFood !== null} onClose={() => setEditFood(null)} full>
+        <SheetTitle title="Edit food" sub="Calories and macros are for one serving." onClose={() => setEditFood(null)} />
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
+          <Field solid value={fd.name} onChangeText={(v) => setFd((x) => ({ ...x, name: v }))} placeholder="Food name" accessibilityLabel="Food name" />
+          <Field solid value={fd.serving} onChangeText={(v) => setFd((x) => ({ ...x, serving: v }))} placeholder="Serving, for example 1 bowl" accessibilityLabel="Serving" />
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field solid value={fd.kcal} onChangeText={(v) => setFd((x) => ({ ...x, kcal: v.replace(/\D/g, '').slice(0, 4) }))} keyboardType="number-pad" placeholder="Calories" accessibilityLabel="Calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kcal</Text>} /></View>
+            <View style={{ flex: 1 }}><Field solid value={fd.p} onChangeText={(v) => setFd((x) => ({ ...x, p: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="Protein" accessibilityLabel="Protein in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} /></View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field solid value={fd.c} onChangeText={(v) => setFd((x) => ({ ...x, c: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="Carbs" accessibilityLabel="Carbs in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} /></View>
+            <View style={{ flex: 1 }}><Field solid value={fd.f} onChangeText={(v) => setFd((x) => ({ ...x, f: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="Fat" accessibilityLabel="Fat in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} /></View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([['veg', 'Veg'], ['egg', 'Egg'], ['non', 'Non-veg']] as const).map(([k, label]) => {
+              const on = fd.mark === k;
+              return (
+                <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => setFd((x) => ({ ...x, mark: k }))} style={{ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          <Button label="Save changes" kind="white" height={56} disabled={!fd.name.trim() || !fd.kcal} onPress={() => { if (editFood) patchFood(editFood.mealId, editFood.foodId, { name: fd.name.trim(), kcal: parseInt(fd.kcal, 10) || 0, p: parseInt(fd.p || '0', 10), c: parseInt(fd.c || '0', 10), f: parseInt(fd.f || '0', 10), serving: fd.serving.trim() || '1 serving', mark: fd.mark }); setEditFood(null); showToast('Food updated'); }} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={copyFood !== null} onClose={() => setCopyFood(null)}>
+        <SheetTitle title="Copy to another meal" sub="The food is added to the meal you pick." onClose={() => setCopyFood(null)} />
+        <View style={{ paddingHorizontal: 16, gap: 8, paddingBottom: 8 }}>
+          {meals.filter((x) => x.id !== copyFood?.mealId).map((x) => (
+            <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={'Copy to ' + x.name} onPress={() => {
+              const src = meals.find((y) => y.id === copyFood?.mealId)?.items.find((i) => i.id === copyFood?.foodId);
+              if (src) { setMeals((arr) => arr.map((y) => (y.id === x.id ? { ...y, items: [...y.items, { ...src, id: foodStamp() }] } : y))); showToast(src.name + ' copied to ' + x.name); }
+              setCopyFood(null);
+            }} style={{ minHeight: 56, borderRadius: 18, backgroundColor: c.surface2, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{x.name}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{x.time || 'No time set'}</Text>
+            </Pressable>
+          ))}
+          {meals.length < 2 ? <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 21, color: c.muted, textAlign: 'center', paddingVertical: 16 }}>There is no other meal on this day yet.</Text> : null}
+        </View>
+      </Sheet>
+
+      <Sheet visible={timeFor !== null} onClose={() => setTimeFor(null)}>
+        <SheetTitle title={'Time for ' + (mealOf(timeFor)?.name ?? 'the meal')} sub="When the member should eat it." onClose={() => setTimeFor(null)} />
+        <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 360 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {TIMES.map((t) => {
+            const on = mealOf(timeFor)?.time === t;
+            return (
+              <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t} onPress={() => { if (timeFor) patchMeal(timeFor, { time: t }); setTimeFor(null); }} style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{t}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {mealOf(timeFor)?.time ? (
+          <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
+            <Button label="Remove the time" kind="dark" height={52} onPress={() => { if (timeFor) patchMeal(timeFor, { time: '' }); setTimeFor(null); }} />
+          </View>
+        ) : null}
+      </Sheet>
+
+      <Sheet visible={renameFor !== null} onClose={() => setRenameFor(null)}>
+        <SheetTitle title="Rename meal" onClose={() => setRenameFor(null)} />
+        <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
+          <Field solid value={mealText} onChangeText={setMealText} placeholder="Meal name" accessibilityLabel="Meal name" autoFocus returnKeyType="done" onSubmitEditing={() => { if (renameFor && mealText.trim()) patchMeal(renameFor, { name: mealText.trim() }); setRenameFor(null); }} />
+          <Button label="Save name" kind="white" height={56} disabled={!mealText.trim()} onPress={() => { if (renameFor) patchMeal(renameFor, { name: mealText.trim() }); setRenameFor(null); }} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={noteFor !== null} onClose={() => setNoteFor(null)}>
+        <SheetTitle title="Note for this meal" sub="The member sees it with the meal." onClose={() => setNoteFor(null)} />
+        <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
+          <NoteField value={mealText} onChangeText={setMealText} placeholder="For example, have this within an hour of training" accessibilityLabel="Meal note" minHeight={120} />
+          <Button label={mealText.trim() ? 'Save note' : 'Remove note'} kind="white" height={56} onPress={() => { if (noteFor) patchMeal(noteFor, { note: mealText.trim() || undefined }); setNoteFor(null); }} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={copyFor !== null} onClose={() => setCopyFor(null)}>
+        <SheetTitle title={'Copy ' + (mealOf(copyFor)?.name ?? 'meal') + ' to'} sub="Pick the days. It is added as it is, with its foods, time and note." onClose={() => setCopyFor(null)} />
+        <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {DAY.map((_, i) => {
+              if (i === day) return null;
+              const on = copyDays.includes(i);
+              return (
+                <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={dn(i)} onPress={() => setCopyDays((x) => (on ? x.filter((y) => y !== i) : [...x, i]))} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{dn(i)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Button label={copyDays.length ? 'Copy to ' + copyDays.length + (copyDays.length === 1 ? ' day' : ' days') : 'Pick the days'} kind="white" height={56} disabled={!copyDays.length} onPress={copyMeal} />
+        </View>
+      </Sheet>
 
       <Sheet visible={mealAsk} onClose={() => setMealAsk(false)}>
         <SheetTitle title="Add a meal" sub="Name it. You add the foods to it next." onClose={() => setMealAsk(false)} />

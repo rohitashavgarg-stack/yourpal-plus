@@ -13,7 +13,7 @@ export const STRUCTURE: Record<string, Structure> = {
 };
 
 export type FoodItem = { id: string; name: string; kcal: number; p?: number; c?: number; f?: number; por?: number; mark?: 'veg' | 'egg' | 'non'; serving?: string }; // kcal and macros are for one serving; por is how many servings
-export type Meal = { id: string; name: string; time: string; items: FoodItem[] };
+export type Meal = { id: string; name: string; time: string; items: FoodItem[]; note?: string };
 
 export const defaultMeals = (): Meal[] => [
   { id: 'b', name: 'Breakfast', time: '8:00 AM', items: [{ id: 'b1', name: 'Oats', kcal: 215 }, { id: 'b2', name: 'Banana', kcal: 105 }, { id: 'b3', name: 'Boiled egg', kcal: 75, por: 2 }] },
