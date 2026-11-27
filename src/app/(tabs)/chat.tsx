@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { MessageSquarePlus } from 'lucide-react-native';
 import { useRepo } from '@/state/store';
+import { NewChatSheet } from '@/components/NewChatSheet';
 import { memberById } from '@/state/store';
 import { ChipRow, Txt } from '@/ui/primitives';
 import { InPageBar, ScreenShell } from '@/ui/Shell';
@@ -17,6 +19,7 @@ export default function Chat() {
   const { threads } = useRepo();
   const [chip, setChip] = useState('all');
   const [q, setQ] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
   const list = useMemo(() => {
     const l = threads.filter((t) => (chip === 'pt' ? memberById(t.memberId).pt : chip === 'floor' ? !memberById(t.memberId).pt : true));
     const n = q.trim().toLowerCase();
@@ -27,9 +30,10 @@ export default function Chat() {
   return (
     <ScreenShell glowKey="chat" title="Chat" sticky={row} pinAfter={78}>
       <View style={{ marginTop: 4, gap: 12 }}>
-        <SearchRow placeholder="Search chats" filter={false} value={q} onChangeText={setQ} />
+        <SearchRow placeholder="Search chats" filter={false} value={q} onChangeText={setQ} action={{ label: 'Start a conversation', icon: MessageSquarePlus, onPress: () => setNewOpen(true) }} />
         <InPageBar>{row}</InPageBar>
       </View>
+      <NewChatSheet visible={newOpen} onClose={() => setNewOpen(false)} />
       <View style={{ marginTop: 16 }}>
         {list.length ? (
           <View>{list.map((t, i) => <ThreadRow key={t.id} t={t} last={i === list.length - 1} />)}</View>
