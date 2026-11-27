@@ -2,7 +2,7 @@ import React, { useState, useEffect, useId } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, Ellipse, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { ArrowRight, Check, ChevronRight, Pin, UserPlus } from 'lucide-react-native';
@@ -328,16 +328,122 @@ function floorScene(id: string) {
   return out;
 }
 
-// No box: the floor plan is open and runs to the edges of the screen, fading into the page at the left, right and bottom. The plan is fully visible in the
-// middle, and the words sit under it on the plain page, so nothing covers the drawing.
-// With bleed (the height of the header) it starts at the very top of the screen, behind the header, and is drawn larger so it merges with it.
+// The same gym floor drawn taller, so the room carries on up behind the header: squat racks, bench stations, cross trainers, a cable machine, plyo boxes
+// and more members in the part above the original floor plan. Drawn at its natural size (1 unit = width / 400), never stretched.
+function TallFloor({ w, h }: { w: number; h: number }) {
+  const id = 'tf' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const s = w / 400;
+  const vh = h / s;
+  const extra = Math.max(vh - 132, 0);
+  const out: React.ReactNode[] = [];
+  // the room: side walls and a tile grid over the whole height
+  out.push(<Path key="walls" d={'M8 ' + vh + ' V0 M392 ' + vh + ' V0'} stroke={W} strokeOpacity={0.22} strokeWidth={1.4} />);
+  for (let x = 28; x < 392; x += 20) out.push(<Path key={'gx' + x} d={'M' + x + ' 0 V' + vh} stroke={W} strokeOpacity={0.045} strokeWidth={1} />);
+  for (let y = 6; y < vh; y += 20) out.push(<Path key={'gy' + y} d={'M8 ' + y + ' H392'} stroke={W} strokeOpacity={0.045} strokeWidth={1} />);
+
+  // squat racks: a frame, two uprights, a loaded barbell
+  [34, 112, 190].forEach((x, i) => {
+    const y = 22;
+    out.push(<Rect key={'sr' + i} x={x} y={y} width={58} height={44} rx={5} fill={W} fillOpacity={0.04} stroke={W} strokeOpacity={0.26} strokeWidth={1} />);
+    [x + 8, x + 50].forEach((ux, j) => out.push(<Rect key={'su' + i + j} x={ux - 2} y={y + 6} width={4} height={32} rx={2} fill={BLUE} fillOpacity={0.5} stroke={BLUE} strokeOpacity={0.9} strokeWidth={0.8} />));
+    out.push(<Path key={'sb' + i} d={'M' + (x + 2) + ' ' + (y + 22) + ' H' + (x + 56)} stroke={W} strokeOpacity={0.75} strokeWidth={2.2} strokeLinecap="round" />);
+    [x + 5, x + 53].forEach((px, j) => out.push(<Rect key={'sp' + i + j} x={px - 1.5} y={y + 14} width={3} height={16} rx={1.4} fill={W} fillOpacity={0.35} />));
+  });
+
+  // bench press stations
+  [276, 332].forEach((x, i) => {
+    const y = 20;
+    out.push(<Rect key={'bn' + i} x={x} y={y + 8} width={14} height={38} rx={3} fill={W} fillOpacity={0.1} {...line} />);
+    out.push(<Path key={'bl' + i} d={'M' + (x - 14) + ' ' + (y + 14) + ' H' + (x + 28)} stroke={W} strokeOpacity={0.7} strokeWidth={2.2} strokeLinecap="round" />);
+    [x - 13, x + 27].forEach((px, j) => out.push(<Rect key={'bw' + i + j} x={px - 1.5} y={y + 7} width={3} height={14} rx={1.4} fill={BLUE} fillOpacity={0.6} stroke={BLUE} strokeOpacity={0.9} strokeWidth={0.8} />));
+  });
+
+  // cross trainers in a row
+  [0, 1, 2, 3, 4].forEach((i) => {
+    const x = 26 + i * 30;
+    const y = 96;
+    out.push(<Rect key={'ct' + i} x={x} y={y} width={22} height={34} rx={5} fill={W} fillOpacity={0.06} {...line} />);
+    out.push(<Rect key={'cc' + i} x={x + 4} y={y + 3} width={14} height={8} rx={2.5} fill={i === 2 ? BLUE : W} fillOpacity={i === 2 ? 0.55 : 0.16} stroke={i === 2 ? BLUE : W} strokeOpacity={0.6} strokeWidth={1} />);
+    out.push(<Path key={'cl' + i} d={'M' + (x + 6) + ' ' + (y + 16) + ' L' + (x + 11) + ' ' + (y + 30) + ' L' + (x + 16) + ' ' + (y + 16)} fill="none" stroke={W} strokeOpacity={0.22} strokeWidth={1} />);
+  });
+
+  // a cable machine: a tall frame with two pulleys and a stack of plates
+  out.push(<Rect key="cm" x={318} y={92} width={64} height={38} rx={5} fill="none" stroke={W} strokeOpacity={0.28} strokeWidth={1} />);
+  [326, 366].forEach((px, i) => out.push(<Circle key={'cp' + i} cx={px} cy={100} r={4} fill={BLUE} fillOpacity={0.5} stroke={BLUE} strokeOpacity={0.9} strokeWidth={0.8} />));
+  [0, 1, 2, 3, 4].forEach((i) => out.push(<Rect key={'cs' + i} x={338} y={104 + i * 5} width={24} height={3.6} rx={1.2} fill={W} fillOpacity={0.22} />));
+
+  // plyo boxes and a rope line
+  [0, 1, 2].forEach((i) => out.push(<Rect key={'pb' + i} x={190 + i * 26} y={100 + (i % 2) * 6} width={20 + i * 4} height={20 + i * 4} rx={3} fill={BLUE} fillOpacity={0.1 + i * 0.04} stroke={BLUE} strokeOpacity={0.5} strokeWidth={1} />));
+  out.push(<Path key="rope" d="M180 150 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke={W} strokeOpacity={0.3} strokeWidth={2} strokeLinecap="round" />);
+
+  // members in the part above
+  [[70, 84, '#3CCB9A'], [168, 82, BLUE], [262, 84, '#3CCB9A'], [306, 76, '#3CCB9A'], [150, 152, '#3CCB9A']].forEach(([x, y, col], i) => {
+    out.push(<Circle key={'mg' + i} cx={x as number} cy={y as number} r={10} fill={col as string} fillOpacity={0.14} />);
+    out.push(<Circle key={'md' + i} cx={x as number} cy={y as number} r={4.2} fill={col as string} />);
+    out.push(<Circle key={'mr' + i} cx={x as number} cy={y as number} r={7.5} fill="none" stroke={col as string} strokeOpacity={0.5} strokeWidth={1} />);
+  });
+
+  const lower = floorScene(id).filter((n) => !/^(room|tx|ty)/.test(String((n as React.ReactElement).key)));
+  return (
+    <Svg width={w} height={h} viewBox={'0 0 400 ' + vh}>
+      <Defs>
+        <SvgGrad id={id + 'f'} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={c.bg} stopOpacity="0.62" />
+          <Stop offset="0.3" stopColor={c.bg} stopOpacity="0.12" />
+          <Stop offset="0.7" stopColor={c.bg} stopOpacity="0" />
+          <Stop offset="1" stopColor={c.bg} stopOpacity="1" />
+        </SvgGrad>
+        <SvgGrad id={id + 's'} x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={c.bg} stopOpacity="1" />
+          <Stop offset="0.16" stopColor={c.bg} stopOpacity="0" />
+          <Stop offset="0.84" stopColor={c.bg} stopOpacity="0" />
+          <Stop offset="1" stopColor={c.bg} stopOpacity="1" />
+        </SvgGrad>
+        <RadialGradient id={id + 'w'} cx="0.5" cy="0.5" rx="0.5" ry="0.5">
+          <Stop offset="0" stopColor={c.bg} stopOpacity="0.72" />
+          <Stop offset="1" stopColor={c.bg} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      {out}
+      <G transform={'translate(0 ' + extra + ')'}>{lower}</G>
+      <Rect x="0" y="0" width="400" height={vh} fill={'url(#' + id + 'f)'} />
+      <Rect x="0" y="0" width="400" height={vh} fill={'url(#' + id + 's)'} />
+      {/* a soft pool of the page colour right behind the words only */}
+      <Rect x="70" y={vh - 118} width="260" height="84" fill={'url(#' + id + 'w)'} />
+    </Svg>
+  );
+}
+
+// The floor strip. Without bleed it is the flat strip. With bleed (the height of the header) it starts at the very top of the screen, behind the header, and the
+// header sits on the drawing, so the two read as one picture.
 export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; text: string; onPress: () => void; bleed?: number }) {
   const id = 'fb' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [w, setW] = React.useState(0);
   const big = bleed > 0;
+  const label = (
+    <View style={{ alignItems: 'center', gap: 8 }}>
+      <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 12, backgroundColor: 'rgba(76,130,247,0.9)', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 16, color: c.white }}>{tag}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ fontFamily: font.geist500, fontSize: 19, lineHeight: 26, color: c.ink, textShadowColor: 'rgba(14,17,22,0.9)', textShadowRadius: 8 }}>{text}</Text>
+        <ArrowRight size={20} color={c.ink} />
+      </View>
+    </View>
+  );
+  if (big)
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, marginTop: -bleed }}>
+        <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: '100%', height: bleed + 250, paddingTop: bleed, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {w > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}><TallFloor w={w} h={bleed + 250} /></View> : null}
+          {label}
+        </View>
+      </Pressable>
+    );
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, marginTop: -bleed, alignItems: 'center' }}>
-      <View style={{ width: '100%', height: big ? bleed + 250 : 160, paddingTop: big ? bleed : 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <Svg width={big ? '150%' : '100%'} height={big ? 250 : '100%'} viewBox="0 0 400 132" preserveAspectRatio="xMidYMid slice" style={big ? { position: 'absolute', top: bleed - 6, left: '-25%' } : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, alignItems: 'center' }}>
+      <View style={{ width: '100%', height: 160, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width="100%" height="100%" viewBox="0 0 400 132" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           <Defs>
             <SvgGrad id={id + 'f'} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={c.bg} stopOpacity="1" />
@@ -359,18 +465,9 @@ export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; te
           {floorScene(id)}
           <Rect x="0" y="0" width="400" height="132" fill={'url(#' + id + 'f)'} />
           <Rect x="0" y="0" width="400" height="132" fill={'url(#' + id + 's)'} />
-          {/* a soft pool of the page colour right behind the words only */}
           <Rect x="90" y="34" width="220" height="64" fill={'url(#' + id + 'w)'} />
         </Svg>
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 12, backgroundColor: 'rgba(76,130,247,0.9)', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 16, color: c.white }}>{tag}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Text style={{ fontFamily: font.geist500, fontSize: 19, lineHeight: 26, color: c.ink, textShadowColor: 'rgba(14,17,22,0.9)', textShadowRadius: 8 }}>{text}</Text>
-            <ArrowRight size={20} color={c.ink} />
-          </View>
-        </View>
+        {label}
       </View>
     </Pressable>
   );
