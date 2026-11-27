@@ -330,7 +330,7 @@ function floorScene(id: string) {
 
 // The same gym floor drawn taller, so the room carries on up behind the header: squat racks, bench stations, cross trainers, a cable machine, plyo boxes
 // and more members in the part above the original floor plan. Drawn at its natural size (1 unit = width / 400), never stretched.
-function TallFloor({ w, h }: { w: number; h: number }) {
+function TallFloor({ w, h, header }: { w: number; h: number; header: number }) {
   const id = 'tf' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const s = w / 400;
   const vh = h / s;
@@ -388,9 +388,9 @@ function TallFloor({ w, h }: { w: number; h: number }) {
     <Svg width={w} height={h} viewBox={'0 0 400 ' + vh}>
       <Defs>
         <SvgGrad id={id + 'f'} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={c.bg} stopOpacity="0.62" />
-          <Stop offset="0.3" stopColor={c.bg} stopOpacity="0.12" />
-          <Stop offset="0.7" stopColor={c.bg} stopOpacity="0" />
+          <Stop offset="0" stopColor={c.bg} stopOpacity="0.96" />
+          <Stop offset={Math.min(0.6, (header * 0.85) / h)} stopColor={c.bg} stopOpacity="0.9" />
+          <Stop offset={Math.min(0.85, (header + 34) / h)} stopColor={c.bg} stopOpacity="0" />
           <Stop offset="1" stopColor={c.bg} stopOpacity="1" />
         </SvgGrad>
         <SvgGrad id={id + 's'} x1="0" y1="0" x2="1" y2="0">
@@ -435,7 +435,7 @@ export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; te
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, marginTop: -bleed }}>
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: '100%', height: bleed + 150, paddingTop: bleed, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {w > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}><TallFloor w={w} h={bleed + 150} /></View> : null}
+          {w > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}><TallFloor w={w} h={bleed + 150} header={bleed} /></View> : null}
           {label}
         </View>
       </Pressable>

@@ -425,12 +425,13 @@ export function Section({
         accessibilityRole="header"
         onPress={onPress}
         disabled={!onPress}
-        style={{ marginBottom: 8, minHeight: 44, justifyContent: 'center' }}
+        style={{ marginBottom: 12, minHeight: onPress ? 44 : 32, justifyContent: 'center' }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Txt variant="h1">{title}</Txt>
           {onPress ? <ChevronRight size={20} color={c.ink} /> : null}
         </View>
+        {sub ? <Txt variant="sub">{sub}</Txt> : null}
       </Pressable>
       {children}
     </View>

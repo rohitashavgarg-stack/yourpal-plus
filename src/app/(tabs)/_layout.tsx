@@ -22,9 +22,10 @@ const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: n
 const LABELS: Record<string, string> = { dashboard: 'Dashboard', members: 'Members', chat: 'Chat', plans: 'Plans' };
 const ORDER = ['dashboard', 'members', 'chat', 'plans'];
 
-const PAD = 6; // padding round the tabs at rest
+const PAD = 8; // padding round the tabs at rest, so the selected pill has room all round
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
-const PLUS_ROOM = 80; // the room the plus button takes beside the bar on Plans
+const PLUS_GAP = 8; // the space between the bar and the plus button, so they read as one group
+const PLUS_ROOM = 64 + PLUS_GAP; // the room the plus button takes beside the bar on Plans
 
 // One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
 function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void }) {
@@ -76,7 +77,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const onPlans = activeName === 'plans';
   const { openSheet, planKind } = useStore();
   const [menu, setMenu] = React.useState(false);
-  const compactW = count * ACTIVE_W + 2 * 4 + 2; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
+  const compactW = count * ACTIVE_W + 2 * (PAD - 2) + 2; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
   const baseBottom = Math.max(insets.bottom - 6, 14);
   // One value, 0 to 1, drives the Plans change: the bar narrows and shifts left while the plus button glides in, all together.
   const plusT = useSharedValue(onPlans ? 1 : 0);
@@ -92,8 +93,9 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const t = hidden?.value ?? 0;
     const h = 64 - 16 * t;
     const w = fullW.value - t * (fullW.value - compactW);
-    // centred on every tab but Plans, where it sits against the plus button; this blends between the two
-    const left = (1 - plusT.value) * ((availW.value - w) / 2) + plusT.value * (availW.value - PLUS_ROOM - w);
+    // the bar, and on Plans the bar and the plus button together, are centred as one group
+    const group = w + plusT.value * (PLUS_GAP + h);
+    const left = (availW.value - group) / 2;
     return { width: w, marginLeft: Math.max(0, left), height: h, borderRadius: h / 2 };
   });
   const hl = useAnimatedStyle(() => {
@@ -111,7 +113,11 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const t = hidden?.value ?? 0;
     const h = 64 - 16 * t;
     const p = plusT.value;
-    return { bottom: baseBottom - 4 * t, width: h, height: h, borderRadius: h / 2, opacity: p, transform: [{ translateX: (1 - p) * 28 }, { scale: 0.6 + 0.4 * p }] };
+    // right after the bar, with the same gap whether the bar is full or shrunk
+    const w = fullW.value - t * (fullW.value - compactW);
+    const group = w + p * (PLUS_GAP + h);
+    const barLeft = Math.max(0, (availW.value - group) / 2);
+    return { bottom: baseBottom - 4 * t, left: 16 + barLeft + w + PLUS_GAP, width: h, height: h, borderRadius: h / 2, opacity: p, transform: [{ translateX: (1 - p) * 20 }, { scale: 0.6 + 0.4 * p }] };
   });
   return (
     <>
@@ -185,7 +191,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
         </>
       ) : null}
       {/* the plus button is always there, so it can glide in and out with the bar instead of popping up */}
-      <Animated.View pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', right: 16, zIndex: 42 }, plus]}>
+      <Animated.View pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', zIndex: 42 }, plus]}>
             <Pressable
               onPress={() => setMenu((m) => !m)}
               accessibilityRole="button"

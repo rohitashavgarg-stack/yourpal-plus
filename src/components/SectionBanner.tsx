@@ -170,7 +170,7 @@ export function SectionBanner({ title, sub, kind, hue, onPress }: { title: strin
       accessibilityLabel={title + ', ' + sub}
       onPress={onPress}
       disabled={!onPress}
-      style={{ marginTop: 8, marginBottom: 8, minHeight: kind ? 88 : 56, justifyContent: 'center' }}
+      style={{ marginTop: 0, marginBottom: 12, minHeight: kind ? 88 : 44, justifyContent: 'center' }}
     >
       {kind ? (
         <>
@@ -200,7 +200,7 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
   return (
     <View
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ marginHorizontal: -16, marginTop: 24, marginBottom: 0, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, overflow: 'hidden' }}
+      style={{ marginHorizontal: -16, marginTop: 24, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 16 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
     >
       {backdrop ? <LinearGradient pointerEvents="none" colors={[col + '00', col + '24', col + '10', col + '00']} locations={[0, 0.12, 0.6, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bh }} /> : null}
       {backdrop && box.w > 0 ? (

@@ -105,13 +105,6 @@ export default function Dashboard() {
       ) : null}
 
 
-      {dash.goalsBehind.length ? (
-        <SectionBand hue="violet">
-          <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" />
-          <PaceRows rows={dash.goalsBehind} />
-        </SectionBand>
-      ) : null}
-
       {fresh.length ? (
         <Section title="New members" sub="Joined this week, swipe to see the next">
           <NewMembersDeck ids={fresh} />
@@ -122,6 +115,13 @@ export default function Dashboard() {
         <SectionBand hue="gold" backdrop={<Celebrate hue="gold" />}>
           <SectionBanner title="Milestones" sub="Good news to cheer" hue="gold" />
           <Rail snap={158}>{dash.milestones.map((m) => <MilestoneCard key={m.id} m={m as never} />)}</Rail>
+        </SectionBand>
+      ) : null}
+
+      {dash.goalsBehind.length ? (
+        <SectionBand hue="violet">
+          <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" />
+          <PaceRows rows={dash.goalsBehind} />
         </SectionBand>
       ) : null}
 
