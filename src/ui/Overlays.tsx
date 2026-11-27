@@ -20,7 +20,14 @@ function Wrap({ visible, onClose, children }: { visible: boolean; onClose: () =>
       const { createPortal } = require('react-dom') as { createPortal: (node: React.ReactNode, el: Element) => React.ReactElement };
       return createPortal(<View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>{children}</View>, host);
     }
-    return <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 400 } as never}>{children}</View>;
+    const sheet = <View style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden', zIndex: 400 } as never}>{children}</View>;
+    // not in the frame: drawn at the top of the page, so it sits above the tab bar (inside its screen it would stay under it)
+    if (!inFrame && typeof document !== 'undefined') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { createPortal } = require('react-dom') as { createPortal: (node: React.ReactNode, el: Element) => React.ReactElement };
+      return createPortal(sheet, document.body);
+    }
+    return sheet;
   }
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>{children}</Modal>;
 }

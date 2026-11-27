@@ -387,6 +387,24 @@ export default function Plans() {
             );
           })}
         </ScrollView>
+        {nFilters ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+            {[
+              fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : 'Women', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
+              fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
+              fl.h[0] > H_MIN || fl.h[1] < H_MAX ? { k: 'h', label: 'Height ' + fl.h[0] + '-' + fl.h[1] + ' cm', off: () => setFl((x) => ({ ...x, h: [H_MIN, H_MAX] })) } : null,
+              fl.w[0] > W_MIN || fl.w[1] < W_MAX ? { k: 'w', label: 'Weight ' + fl.w[0] + '-' + fl.w[1] + ' kg', off: () => setFl((x) => ({ ...x, w: [W_MIN, W_MAX] })) } : null,
+            ].filter(Boolean).map((x) => (
+              <Pressable key={x!.k} accessibilityRole="button" accessibilityLabel={'Remove filter, ' + x!.label} onPress={x!.off} hitSlop={6} style={{ height: 34, borderRadius: 17, paddingLeft: 14, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: c.ink }}>{x!.label}</Text>
+                <X size={14} color={c.muted} />
+              </Pressable>
+            ))}
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear all filters" onPress={() => setFl(NO_FILTERS)} hitSlop={6} style={{ height: 34, paddingHorizontal: 6, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.accent }}>Clear all</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
       <View style={{ marginTop: 16 }}>
         {/* while a menu is open, a tap anywhere else on the list just closes it */}
@@ -397,6 +415,19 @@ export default function Plans() {
     <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
       <SheetTitle title="Filter plans" sub="Show plans that suit this person." onClose={() => setFiltersOpen(false)} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 20, paddingBottom: 8 }}>
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Show</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {FILTERS.map((x) => {
+              const on = f === x.k;
+              return (
+                <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{x.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         <View style={{ gap: 8 }}>
           <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Gender</Text>
           <Segmented items={['Any', 'Male', 'Female']} value={fl.gender} onChange={(v) => setFl((x) => ({ ...x, gender: v as PlanFilters['gender'] }))} />
@@ -417,7 +448,7 @@ export default function Plans() {
         <RangeSlider label="Height range" min={H_MIN} max={H_MAX} step={1} unit="cm" value={fl.h} onChange={(v) => setFl((x) => ({ ...x, h: v }))} />
         <RangeSlider label="Weight range" min={W_MIN} max={W_MAX} step={1} unit="kg" value={fl.w} onChange={(v) => setFl((x) => ({ ...x, w: v }))} />
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Button label="Clear" kind="dark" height={56} flex onPress={() => setFl(NO_FILTERS)} />
+          <Button label="Clear" kind="dark" height={56} flex onPress={() => { setFl(NO_FILTERS); setF('all'); }} />
           <Button label={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')} kind="white" height={56} flex style={{ flex: 1.5 }} onPress={() => setFiltersOpen(false)} />
         </View>
       </ScrollView>
