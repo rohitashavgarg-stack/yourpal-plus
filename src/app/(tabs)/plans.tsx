@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
+import { Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -113,7 +113,7 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
         <Pressable
           onPress={() => router.push('/plan-view/' + p.id)}
           accessibilityRole="button"
-          accessibilityLabel={p.name + (p.goal ? ', goal ' + p.goal : '') + (p.level && !diet ? ', ' + p.level : '') + (diet && p.foodPref?.length ? ', ' + p.foodPref.join(' and ') : '') + ', ' + line + (updated ? ', last updated ' + updated : '') + (p.ai ? ', drafted with AI' : '')}
+          accessibilityLabel={p.name + (p.goal ? ', goal ' + p.goal : '') + (p.level && !diet ? ', ' + p.level : '') + (diet && p.foodPref?.length ? ', ' + p.foodPref.join(' and ') : '') + ', ' + line + (updated ? ', last updated ' + updated : '') + (p.ai ? ', drafted with AI' : '') + (p.who ? ', for ' + whoLine(p.who) : '')}
           style={{ paddingTop: 16, paddingLeft: 16, paddingRight: 16, paddingBottom: 14, gap: 14 }}
         >
           {/* the name, with a small icon for the kind of plan, and when it was last changed under it */}
@@ -159,10 +159,28 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
               </View>
             ) : null}
           </View>
+          {/* who the plan suits: gender and age on one row, height and weight on the next, each with its own small label like the strip above */}
           {p.who ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Users size={14} color={c.muted} />
-              <Text numberOfLines={2} style={{ flex: 1, fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{whoLine(p.who)}</Text>
+            <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: 'rgba(255,255,255,0.03)' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
+                  <Fact icon={<Users size={12} color={c.muted} />} label="FOR" value={p.who.gender === 'Any' ? 'Everyone' : p.who.gender === 'Male' ? 'Men' : 'Women'} />
+                </View>
+                {divider}
+                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
+                  <Fact icon={<Cake size={12} color={c.muted} />} label="AGE" value={p.who.age === 'Any' ? 'Any age' : p.who.age + ' years'} />
+                </View>
+              </View>
+              <View style={{ height: 1, backgroundColor: c.line }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
+                  <Fact icon={<Ruler size={12} color={c.muted} />} label="HEIGHT" value={p.who.h[0] + ' to ' + p.who.h[1] + ' cm'} />
+                </View>
+                {divider}
+                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
+                  <Fact icon={<Scale size={12} color={c.muted} />} label="WEIGHT" value={p.who.w[0] + ' to ' + p.who.w[1] + ' kg'} />
+                </View>
+              </View>
             </View>
           ) : null}
         </Pressable>
