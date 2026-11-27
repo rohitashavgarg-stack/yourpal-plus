@@ -3,7 +3,7 @@ import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, Clock, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, Clock, Cookie, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
@@ -100,8 +100,12 @@ function DragHandle({ onStart, onMove, onEnd }: { onStart: (pageY: number) => vo
 
 export default function PlanEditor() {
   // a new plan made from the Plans list arrives with its name, goal, level and length already chosen
-  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam, food: foodParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string; food?: string }>();
+  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam, food: foodParam, cycle: cycleParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string; food?: string; cycle?: string }>();
   const memberMode = !!memberParam;
+  // A workout runs in cycles of N days (7 unless the trainer chose another length). The first cycle is built by hand, the next ones repeat it.
+  const N = memberMode ? 7 : Math.max(1, Math.min(42, parseInt(cycleParam ?? '7', 10) || 7));
+  const U = N === 7 ? 'Week' : 'Cycle';
+  const u = U.toLowerCase();
   const { variant, openSheet, pickerCb, showToast, setPickerKind, memberPlans } = useStore();
   const ins = useSafeAreaInsets();
   // the three dots of a member's plan: Edit plan opens the steps the plan was made with (as on the member page); Download starts at once
@@ -125,8 +129,8 @@ export default function PlanEditor() {
 
   // One entry per weekday: exercises for a workout plan, meals for a diet plan. A new plan starts empty and is built by hand.
   // A workout plan has two slots for every day (a day can hold two workouts, as in the member app): slot = day * 2 + which workout.
-  const [exDays, setExDays] = useState<Exercise[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] ? dayExercises.map((e) => ({ ...e })) : [])));
-  const [mealDays, setMealDays] = useState<Meal[][]>(() => DAY.map((_, i) => (struct?.days[i] ? defaultMeals() : [])));
+  const [exDays, setExDays] = useState<Exercise[][]>(() => Array.from({ length: N * 2 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] ? dayExercises.map((e) => ({ ...e })) : [])));
+  const [mealDays, setMealDays] = useState<Meal[][]>(() => Array.from({ length: N }, (_, i) => (struct?.days[i] ? defaultMeals() : [])));
   const [day, setDay] = useState(0);
   const [sess, setSess] = useState(0); // which workout of the day (0 or 1)
   const [week, setWeek] = useState(1);
@@ -151,6 +155,10 @@ export default function PlanEditor() {
   const [noteFor, setNoteFor] = useState<null | string>(null);
   const [copyFor, setCopyFor] = useState<null | string>(null);
   const [mealText, setMealText] = useState('');
+  // a long press on a day: its menu, which day is asking to copy from another, and which days are marked as a rest day (workout) or a cheat day (diet)
+  const [dayMenu, setDayMenu] = useState<null | number>(null);
+  const [copyFromFor, setCopyFromFor] = useState<null | number>(null);
+  const [dayFlags, setDayFlags] = useState<Record<number, 'rest' | 'cheat' | undefined>>({});
   // the three dots of a food: its menu, the food being edited (a draft of its fields) and the food being copied to another meal
   const [foodMenu, setFoodMenu] = useState<null | string>(null); // "mealId:foodId"
   // a food being dragged: where it came from, how far it has moved and which meal is under it
@@ -162,8 +170,8 @@ export default function PlanEditor() {
   const [fd, setFd] = useState({ name: '', kcal: '', p: '', c: '', f: '', serving: '', mark: 'veg' as 'veg' | 'egg' | 'non' });
   const [copyFood, setCopyFood] = useState<null | { mealId: string; foodId: string }>(null);
   const [copyDays, setCopyDays] = useState<number[]>([]);
-  const [warmDays, setWarmDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
-  const [coolDays, setCoolDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('c1')), mk(fromLib('c2'))] : [])));
+  const [warmDays, setWarmDays] = useState<Light[][]>(() => Array.from({ length: N * 2 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
+  const [coolDays, setCoolDays] = useState<Light[][]>(() => Array.from({ length: N * 2 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('c1')), mk(fromLib('c2'))] : [])));
   const [pageMenu, setPageMenu] = useState(false);
   // A new plan is named once, when it is saved, with a name suggested from the goal and length.
   const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness'];
@@ -228,7 +236,7 @@ export default function PlanEditor() {
   };
   useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
   useEffect(() => {
-    stripRef.current?.scrollTo({ x: Math.max(0, ((week - 1) * 7 + day) * 58 - 16), animated: true });
+    stripRef.current?.scrollTo({ x: Math.max(0, ((week - 1) * N + day) * 58 - 16), animated: true });
   }, [week, day]);
 
   const slot = diet ? day : day * 2 + sess;
@@ -245,12 +253,12 @@ export default function PlanEditor() {
   const has = (i: number) => (diet ? mealDays[i].length > 0 : exDays[i * 2].length > 0 || exDays[i * 2 + 1].length > 0);
   const label = struct?.days[day];
   const locked = week > 1;
-  const dn = (i: number) => (memberMode ? DAY[i] : 'Day ' + ((week - 1) * 7 + i + 1));
+  const dn = (i: number) => (memberMode ? DAY[i] : 'Day ' + ((week - 1) * N + i + 1));
   const stepN = Math.floor((week - 1) / rp.every);
   const addKg = stepN * rp.kg;
   const addReps = stepN * rp.reps;
   const showEx = exs.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, w: e.type === 'Weighted' ? x.w + addKg : x.w, r: e.type === 'Timed' ? x.r : x.r + addReps })) }));
-  const lockedMsg = () => showToast('Week 1 sets the plan. Open week 1 to change it.');
+  const lockedMsg = () => showToast(U + ' 1 sets the plan. Open ' + u + ' 1 to change it.');
   const dayTitle = diet ? (meals.length ? dn(day) + ', ' + dayKcal.toLocaleString() + ' kcal' : dn(day) + ', nothing planned') : hasSecond ? dn(day) + ', 2 workouts' : exs.length ? dn(day) + (label ? ', ' + label + ' day' : '') : dn(day) + ', rest day';
 
   const addExercises = () => {
@@ -456,6 +464,40 @@ export default function PlanEditor() {
     );
   };
 
+  const rid = () => Math.random().toString(36).slice(2, 6);
+  const clearDay = (d: number) => {
+    onSaving();
+    if (diet) setMealDays((a) => a.map((x, i) => (i === d ? [] : x)));
+    else {
+      setExDays((a) => a.map((x, i) => (i === d * 2 || i === d * 2 + 1 ? [] : x)));
+      setWarmDays((a) => a.map((x, i) => (i === d * 2 || i === d * 2 + 1 ? [] : x)));
+      setCoolDays((a) => a.map((x, i) => (i === d * 2 || i === d * 2 + 1 ? [] : x)));
+    }
+    setDayFlags((f) => ({ ...f, [d]: undefined }));
+  };
+  const dayItems = (d: number): MenuItem[] => [
+    { label: 'Copy from another day', Icon: Copy, onPress: () => { setDayMenu(null); setCopyFromFor(d); } },
+    diet
+      ? { label: dayFlags[d] === 'cheat' ? 'Unmark cheat day' : 'Mark as cheat day', Icon: Cookie, onPress: () => { setDayMenu(null); setDayFlags((f) => ({ ...f, [d]: f[d] === 'cheat' ? undefined : 'cheat' })); showToast(dayFlags[d] === 'cheat' ? dn(d) + ' is a normal day again' : dn(d) + ' is a cheat day'); } }
+      : { label: dayFlags[d] === 'rest' ? 'Unmark rest day' : 'Mark as rest day', Icon: Moon, onPress: () => { setDayMenu(null); if (dayFlags[d] === 'rest') { setDayFlags((f) => ({ ...f, [d]: undefined })); showToast(dn(d) + ' is a training day again'); } else { clearDay(d); setDayFlags((f) => ({ ...f, [d]: 'rest' })); showToast(dn(d) + ' is a rest day'); } } },
+    { label: 'Delete day', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setDayMenu(null); clearDay(d); showToast(dn(d) + ' cleared'); } },
+  ];
+  const copyDayFrom = (src: number) => {
+    const to = copyFromFor;
+    setCopyFromFor(null);
+    if (to === null || to === src) return;
+    onSaving();
+    if (diet) setMealDays((a) => a.map((x, i) => (i === to ? a[src].map((m) => ({ ...m, id: 'm' + rid(), items: m.items.map((f) => ({ ...f, id: 'f' + rid() })) })) : x)));
+    else {
+      const cloneEx = (l: Exercise[]) => l.map((e) => ({ ...e, id: e.id + '-c' + rid(), sets: e.sets.map((q) => ({ ...q })) }));
+      const cloneLt = (l: Light[]) => l.map((e) => ({ ...e, id: 'l' + rid() }));
+      setExDays((a) => a.map((x, i) => (i === to * 2 ? cloneEx(a[src * 2]) : i === to * 2 + 1 ? cloneEx(a[src * 2 + 1]) : x)));
+      setWarmDays((a) => a.map((x, i) => (i === to * 2 ? cloneLt(a[src * 2]) : i === to * 2 + 1 ? cloneLt(a[src * 2 + 1]) : x)));
+      setCoolDays((a) => a.map((x, i) => (i === to * 2 ? cloneLt(a[src * 2]) : i === to * 2 + 1 ? cloneLt(a[src * 2 + 1]) : x)));
+    }
+    setDayFlags((f) => ({ ...f, [to]: undefined }));
+    showToast(dn(to) + ' copied from ' + dn(src));
+  };
   const patchMeal = (mealId: string, patch: Partial<Meal>) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, ...patch } : x)));
   const TIMES = Array.from({ length: 38 }, (_, i) => { const mins = 5 * 60 + i * 30; const h = Math.floor(mins / 60); const m = mins % 60; return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); });
   const mealOf = (id: string | null) => (id ? meals.find((x) => x.id === id) : undefined);
@@ -661,7 +703,7 @@ export default function PlanEditor() {
             <View style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Repeat size={18} color={c.accent} />
-                <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Week {week} repeats week 1</Text>
+                <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{U} {week} repeats {u} 1</Text>
               </View>
               {!diet ? (
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -669,14 +711,23 @@ export default function PlanEditor() {
                   <View style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, backgroundColor: c.goodFill, justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 12.5, color: c.good }}>+{addReps} reps</Text></View>
                 </View>
               ) : (
-                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>The same meals as week 1.</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'The same meals as ' + u + ' 1.'}</Text>
               )}
-              <Button label="Edit week 1" kind="dark" height={44} onPress={() => setWeek(1)} />
+              <Button label={'Edit ' + u + ' 1'} kind="dark" height={44} onPress={() => setWeek(1)} />
             </View>
           </Card>
         ) : null}
 
 
+        {dayFlags[day] ? (
+          <View style={{ borderRadius: 20, backgroundColor: c.card, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {dayFlags[day] === 'rest' ? <Moon size={20} color={c.muted} /> : <Cookie size={20} color={c.amber} />}
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{dayFlags[day] === 'rest' ? 'No workout is planned. The member rests.' : 'These meals are a guide. The member can eat freely today.'}</Text>
+            </View>
+          </View>
+        ) : null}
         {diet ? <DaySummary day={dayTotals} kcalTarget={kcalTarget} preset={macroPreset} onKcal={setKcalTarget} onPreset={setMacroPreset} readOnly={locked} /> : null}
 
 
@@ -743,19 +794,19 @@ export default function PlanEditor() {
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Repeat and progression</Text>
               <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>
-                {diet ? 'Repeats for ' + rp.weeks + ' weeks. Same meals every week.' : 'Repeats for ' + rp.weeks + ' weeks. Adds ' + rp.kg + ' kg and ' + rp.reps + (rp.reps === 1 ? ' rep' : ' reps') + (rp.every === 1 ? ' each week.' : ' every ' + rp.every + ' weeks.')}
+                {diet ? 'Repeats for ' + rp.weeks + ' ' + u + 's. Same meals every ' + u + '.' : 'Repeats for ' + rp.weeks + ' ' + u + 's. Adds ' + rp.kg + ' kg and ' + rp.reps + (rp.reps === 1 ? ' rep' : ' reps') + (rp.every === 1 ? ' each ' + u + '.' : ' every ' + rp.every + ' ' + u + 's.')}
               </Text>
             </View>
             <ChevronRight size={18} color={c.muted} style={{ transform: [{ rotate: rpOpen ? '90deg' : '0deg' }] }} />
           </Pressable>
           {rpOpen ? (
             <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 4 }}>
-              <StepRow label="Repeat week 1 for" value={rp.weeks + (rp.weeks === 1 ? ' week' : ' weeks')} minusOff={rp.weeks <= 1} plusOff={rp.weeks >= 12} onMinus={() => setRp((r) => ({ ...r, weeks: r.weeks - 1 }))} onPlus={() => setRp((r) => ({ ...r, weeks: r.weeks + 1 }))} />
+              <StepRow label={'Repeat ' + u + ' 1 for'} value={rp.weeks + ' ' + u + (rp.weeks === 1 ? '' : 's')} minusOff={rp.weeks <= 1} plusOff={rp.weeks >= 52} onMinus={() => setRp((r) => ({ ...r, weeks: r.weeks - 1 }))} onPlus={() => setRp((r) => ({ ...r, weeks: r.weeks + 1 }))} />
               {!diet ? (
                 <>
                   <StepRow label="Add weight" value={rp.kg + ' kg'} minusOff={rp.kg <= 0} plusOff={rp.kg >= 10} onMinus={() => setRp((r) => ({ ...r, kg: Math.max(0, r.kg - 2.5) }))} onPlus={() => setRp((r) => ({ ...r, kg: Math.min(10, r.kg + 2.5) }))} />
                   <StepRow label="Add reps" value={String(rp.reps)} minusOff={rp.reps <= 0} plusOff={rp.reps >= 5} onMinus={() => setRp((r) => ({ ...r, reps: r.reps - 1 }))} onPlus={() => setRp((r) => ({ ...r, reps: r.reps + 1 }))} />
-                  <StepRow label="Every" value={rp.every + (rp.every === 1 ? ' week' : ' weeks')} minusOff={rp.every <= 1} plusOff={rp.every >= 4} onMinus={() => setRp((r) => ({ ...r, every: r.every - 1 }))} onPlus={() => setRp((r) => ({ ...r, every: r.every + 1 }))} />
+                  <StepRow label="Every" value={rp.every + ' ' + u + (rp.every === 1 ? '' : 's')} minusOff={rp.every <= 1} plusOff={rp.every >= 8} onMinus={() => setRp((r) => ({ ...r, every: r.every - 1 }))} onPlus={() => setRp((r) => ({ ...r, every: r.every + 1 }))} />
                 </>
               ) : null}
             </View>
@@ -767,21 +818,21 @@ export default function PlanEditor() {
       <View style={{ position: 'absolute', top: Math.max(ins.top, 0) + 8 + 56, left: 0, right: 0, zIndex: 25, paddingBottom: 8 }}>
         {compact ? null : (
         <View style={{ paddingHorizontal: 16, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Week {week} of {weeks}</Text>
+          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{U} {week} of {weeks}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous week" disabled={week <= 1} onPress={() => setWeek((w) => w - 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week <= 1 ? 0.4 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Previous ' + u} disabled={week <= 1} onPress={() => setWeek((w) => w - 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week <= 1 ? 0.4 : 1 }}>
               <ChevronLeft size={20} color={c.ink} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Next week" disabled={week >= weeks} onPress={() => setWeek((w) => w + 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week >= weeks ? 0.4 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Next ' + u} disabled={week >= weeks} onPress={() => setWeek((w) => w + 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week >= weeks ? 0.4 : 1 }}>
               <ChevronRight size={20} color={c.ink} />
             </Pressable>
           </View>
         </View>
         )}
         <ScrollView ref={stripRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-          {Array.from({ length: weeks * 7 }, (_, n) => {
-            const d = n % 7;
-            const w = Math.floor(n / 7) + 1;
+          {Array.from({ length: weeks * N }, (_, n) => {
+            const d = n % N;
+            const w = Math.floor(n / N) + 1;
             const on = w === week && d === day;
             const date = WEEK_START + n;
             const shown = date > 30 ? ((date - 31) % 31) + 1 : date;
@@ -789,21 +840,26 @@ export default function PlanEditor() {
             return (
               <Pressable
                 key={n}
-                onPress={() => { setDay(d); setSess(0); setWeek(w); }}
+                onPress={() => { setDayMenu(null); setDay(d); setSess(0); setWeek(w); }}
+                onLongPress={() => { setDay(d); setSess(0); setWeek(1); setDayMenu(d); }}
+                delayLongPress={380}
                 accessibilityRole="button"
-                accessibilityLabel={(memberMode ? DAY[d] + ' ' + shown : 'Day ' + (n + 1)) + ', week ' + w + (planned ? ', planned' : ', rest')}
+                accessibilityHint="Press and hold for more options"
+                accessibilityLabel={(memberMode ? DAY[d] + ' ' + shown : 'Day ' + (n + 1)) + ', ' + u + ' ' + w + (dayFlags[d] === 'rest' ? ', rest day' : dayFlags[d] === 'cheat' ? ', cheat day' : planned ? ', planned' : ', rest')}
                 accessibilityState={{ selected: on }}
                 style={{ width: 52, height: compact ? 52 : 60, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: compact ? 0 : 2, backgroundColor: on ? c.ink : c.card, borderWidth: on ? 0 : 1, borderColor: c.line }}
               >
                 <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 15, color: on ? c.dark : c.muted }}>{memberMode ? DAY[d] : 'Day'}</Text>
                 <Text style={{ fontFamily: font.geist600, fontSize: compact ? 18 : 19, lineHeight: compact ? 22 : 24, color: on ? c.dark : c.ink }}>{memberMode ? shown : n + 1}</Text>
-                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: planned ? (on ? c.btn : c.good) : 'transparent' }} />
+                {dayFlags[d] === 'rest' ? <Moon size={11} color={on ? c.dark : c.muted} /> : dayFlags[d] === 'cheat' ? <Cookie size={11} color={on ? c.dark : c.amber} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: planned ? (on ? c.btn : c.good) : 'transparent' }} />}
               </Pressable>
             );
           })}
         </ScrollView>
+        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 }} /> : null}
       </View>
-      <PageHeader title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? 'Week ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={compact ? 52 + 8 : 40 + 60 + 8} onMore={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
+      {dayMenu !== null ? <Pressable accessibilityLabel="Close menu" onPress={() => setDayMenu(null)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 24 }} /> : null}
+      <PageHeader title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={compact ? 52 + 8 : 40 + 60 + 8} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
       <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />
       {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -837,6 +893,21 @@ export default function PlanEditor() {
           <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.dark }}>Done</Text>
         </Pressable>
       </View>
+
+      <Sheet visible={copyFromFor !== null} onClose={() => setCopyFromFor(null)}>
+        <SheetTitle title={'Copy to ' + (copyFromFor !== null ? dn(copyFromFor) : 'this day')} sub="Pick the day to copy from. What is on this day is replaced." onClose={() => setCopyFromFor(null)} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {Array.from({ length: N }, (_, i) => {
+            if (i === copyFromFor) return null;
+            const filled = has(i);
+            return (
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={dn(i) + (filled ? '' : ', empty')} disabled={!filled} onPress={() => copyDayFrom(i)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: c.surface2, opacity: filled ? 1 : 0.4 }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{dn(i)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Sheet>
 
       <Sheet visible={editFood !== null} onClose={() => setEditFood(null)} full>
         <SheetTitle title="Edit food" sub="Calories and macros are for one serving." onClose={() => setEditFood(null)} />
@@ -923,7 +994,7 @@ export default function PlanEditor() {
         <SheetTitle title={'Copy ' + (mealOf(copyFor)?.name ?? 'meal') + ' to'} sub="Pick the days. It is added as it is, with its foods, time and note." onClose={() => setCopyFor(null)} />
         <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {DAY.map((_, i) => {
+            {Array.from({ length: N }, (_, i) => {
               if (i === day) return null;
               const on = copyDays.includes(i);
               return (

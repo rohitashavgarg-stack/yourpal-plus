@@ -10,10 +10,11 @@ import { useStore } from '@/state/store';
 import { Button, Chip, Txt } from '@/ui/primitives';
 import { NoteField } from '@/ui/Field';
 import { Sheet, SheetScroll, SheetTitle } from '@/ui/Overlays';
+import { PROGRAM_COLOR } from '@/ui/programColor';
 
-function Badge({ label, size = 44 }: { label: string; size?: number }) {
+function Badge({ label, size = 44, color = c.btn }: { label: string; size?: number; color?: string }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: font.outfit600, fontSize: size * 0.34, lineHeight: size * 0.44, color: '#fff' }}>{label}</Text>
     </View>
   );
@@ -21,8 +22,6 @@ function Badge({ label, size = 44 }: { label: string; size?: number }) {
 
 function ProgramSheet() {
   const { programId, setProgram, closeSheet } = useStore();
-  const path = usePathname();
-  const allowAll = path.includes('dashboard') || path.includes('chat');
   const pick = (id: string) => {
     closeSheet();
     setProgram(id);
@@ -40,7 +39,7 @@ function ProgramSheet() {
             onPress={() => pick(p.id)}
             style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}
           >
-            <Badge label={p.badge} />
+            <Badge label={p.badge} color={PROGRAM_COLOR[p.id]} />
             <View style={{ flex: 1 }}>
               <Txt variant="h2">{p.gym}</Txt>
               <Txt variant="sub" style={{ fontSize: 13 }}>{p.branch}</Txt>
@@ -50,27 +49,6 @@ function ProgramSheet() {
             {programId === p.id ? <Check size={20} color={c.accent} /> : <View style={{ width: 20 }} />}
           </Pressable>
         ))}
-        <View style={{ height: 1, backgroundColor: c.hair }} />
-        <Pressable
-          disabled={!allowAll}
-          onPress={() => pick('all')}
-          accessibilityRole="button"
-          accessibilityLabel="All programs"
-          accessibilityState={{ disabled: !allowAll }}
-          style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: allowAll ? 1 : 0.4 }}
-        >
-          <Badge label="All" />
-          <View style={{ flex: 1 }}>
-            <Txt variant="h2">All programs</Txt>
-            <Txt variant="sub" style={{ fontSize: 12.5, lineHeight: 18 }}>
-              Dashboard and Chat only. Members and Plans stay per program.
-            </Txt>
-          </View>
-          {programId === 'all' ? <Check size={20} color={c.accent} /> : null}
-        </Pressable>
-        <Txt variant="sub" style={{ textAlign: 'center', fontSize: 12.5, marginTop: 6 }}>
-          Programs are set by your gym admin.
-        </Txt>
       </SheetScroll>
     </>
   );

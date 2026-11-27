@@ -12,6 +12,7 @@ import { c, font, fontSizes, glow, GlowKey } from '@/theme/tokens';
 import { programs } from '@/mock/data';
 import { useStore } from '@/state/store';
 import { ProfileAvatar } from '@/ui/ProfileAvatar';
+import { PROGRAM_COLOR } from '@/ui/programColor';
 import { CardEdge, GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from './Glass';
 import { useShrinkOnScroll } from './navHide';
 import { Avatar, Txt } from './primitives';
@@ -77,9 +78,9 @@ export function GlassBtn({ children, onPress, label, size = 44 }: { children: Re
 }
 
 // Programme logo mark: round, accent, initials (the member app's ProgLogo).
-function ProgLogo({ badge, size = 40 }: { badge: string; size?: number }) {
+function ProgLogo({ badge, size = 40, color = c.btn }: { badge: string; size?: number; color?: string }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: font.geist600, fontSize: size * 0.36, lineHeight: size * 0.46, color: c.white }}>{badge}</Text>
     </View>
   );
@@ -99,7 +100,7 @@ export function AppHeader() {
         accessibilityLabel={`Switch program, current: ${p ? p.gym : 'All programs'}`}
         style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, height: 52 }}
       >
-        <ProgLogo badge={p?.badge ?? 'All'} />
+        <ProgLogo badge={p?.badge ?? 'All'} color={PROGRAM_COLOR[p?.id ?? 'all']} />
         <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist600, fontSize: fontSizes.xl, lineHeight: 26, letterSpacing: -0.4, color: c.ink }}>
           {p ? p.gym : 'All programs'}
         </Text>
@@ -222,7 +223,7 @@ export function ScreenShell({
 }
 
 // Pushed pages (no nav): glass back button, centered compact title, more button (as the member app's SubPage).
-export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBack, close }: { title?: string; sub?: string; onMore?: () => void; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean }) {
+export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBack, close, onTitle }: { title?: string; sub?: string; onMore?: () => void; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean; onTitle?: () => void }) {
   const ins = useSafeAreaInsets();
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20, paddingTop: ins.top + 8, height: ins.top + 8 + 56, paddingHorizontal: 16, justifyContent: 'center' }}>
@@ -242,10 +243,10 @@ export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBac
             </View>
           </Pressable>
         ) : (
-          <View style={{ flex: 1, alignItems: 'center' }}>
+          <Pressable disabled={!onTitle} accessibilityRole={onTitle ? 'button' : undefined} accessibilityLabel={onTitle ? 'Plan details, ' + (title ?? '') : undefined} onPress={onTitle} style={{ flex: 1, alignItems: 'center' }}>
             {title ? <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: fontSizes.lg, lineHeight: 24, color: c.ink }}>{title}</Text> : null}
             {sub ? <Txt variant="sub" style={{ fontSize: 12.5, lineHeight: 18 }}>{sub}</Txt> : null}
-          </View>
+          </Pressable>
         )}
         {right}
         {onMore ? (

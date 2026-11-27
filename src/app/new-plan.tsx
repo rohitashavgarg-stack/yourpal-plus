@@ -3,12 +3,13 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Minus, Plus } from 'lucide-react-native';
+import { Check, ChevronDown, Minus, Plus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Button, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Segmented } from '@/ui/Segmented';
 import { GOAL_ICON } from '@/ui/goalIcons';
+import { ContextMenu } from '@/ui/ContextMenu';
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
@@ -40,6 +41,23 @@ function Head({ title, sub }: { title: string; sub?: string }) {
     </View>
   );
 }
+
+const NoIcon = () => <View style={{ width: 20, height: 20 }} />;
+// the unit beside a number: Days, Weeks, Months or Years. A field-sized button that opens a small glass menu under it.
+function UnitDropdown({ value, options, onChange, label }: { value: string; options: string[]; onChange: (v: string) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ width: 128, zIndex: open ? 60 : 0 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label + ', ' + value} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={{ height: 58, borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink }}>{value}</Text>
+        <ChevronDown size={18} color={c.muted} />
+      </Pressable>
+      {open ? <Pressable accessibilityLabel="Close menu" onPress={() => setOpen(false)} style={{ position: 'absolute', top: -2000, bottom: -2000, left: -2000, right: -2000, zIndex: 50 }} /> : null}
+      {open ? <ContextMenu width={152} style={{ right: 0, top: 64, zIndex: 70 }} items={options.map((o) => ({ label: o, Icon: o === value ? Check : NoIcon, onPress: () => { onChange(o); setOpen(false); } }))} /> : null}
+    </View>
+  );
+}
+const UNIT_DAYS: Record<string, number> = { Days: 1, Weeks: 7, Months: 30, Years: 365 };
 
 // minus, the number, plus (as in the AI draft)
 function Stepper({ label, value, unit, onMinus, onPlus, canMinus = true, canPlus = true }: { label: string; value: string; unit?: string; onMinus: () => void; onPlus: () => void; canMinus?: boolean; canPlus?: boolean }) {
@@ -79,9 +97,13 @@ export default function NewPlan() {
   const [goal, setGoal] = useState('Weight loss');
   const [weeksN, setWeeksN] = useState(8);
   const [level, setLevel] = useState('Intermediate');
-  const [days, setDays] = useState(4);
+  const [daysText, setDaysText] = useState('4'); // training days in a cycle
+  const [cycleN, setCycleN] = useState('7'); // how long a cycle is, and in what unit
+  const [cycleUnit, setCycleUnit] = useState('Days');
+  const [lenN, setLenN] = useState('8'); // how long the whole plan is, and in what unit
+  const [lenUnit, setLenUnit] = useState('Weeks');
   const [twice, setTwice] = useState(false);
-  const [mins, setMins] = useState(45);
+  const [minsText, setMinsText] = useState('45'); // session length in minutes
   const [prefs, setPrefs] = useState<string[]>([]);
   const [foodPref, setFoodPref] = useState<string[]>(['Veg']);
   const [gender, setGender] = useState('Any');
@@ -90,18 +112,27 @@ export default function NewPlan() {
   const [hMax, setHMax] = useState('');
   const [wMin, setWMin] = useState('');
   const [wMax, setWMax] = useState('');
-  const weeks = weeksN + ' weeks';
+  // A workout runs in cycles of any number of days; the plan is that many cycles long. A diet keeps its length in weeks.
+  const cycleDays = Math.max(1, Math.min(42, (parseInt(cycleN, 10) || 0) * (cycleUnit === 'Weeks' ? 7 : 1)));
+  const totalDays = (parseInt(lenN, 10) || 0) * (UNIT_DAYS[lenUnit] ?? 1);
+  const cycles = Math.max(1, Math.min(52, Math.ceil(totalDays / cycleDays)));
+  const days = Math.max(1, Math.min(cycleDays, parseInt(daysText, 10) || 4));
+  const mins = Math.max(5, Math.min(240, parseInt(minsText, 10) || 45));
+  const lenWord = lenUnit.toLowerCase().replace(/s$/, '');
+  const weeks = diet ? weeksN + ' weeks' : (parseInt(lenN, 10) || 0) + ' ' + lenWord + ((parseInt(lenN, 10) || 0) === 1 ? '' : 's');
   const [name, setName] = useState('Weight loss, 8 weeks');
   const [touched, setTouched] = useState(false);
   const suggested = goal + ', ' + weeks;
   const setW = (n: number) => { setWeeksN(n); if (!touched) setName(goal + ', ' + n + ' weeks'); };
+  useEffect(() => { if (!diet && !touched) setName(goal + ', ' + weeks); }, [lenN, lenUnit]); // eslint-disable-line react-hooks/exhaustive-deps
   // editing: fill the steps from the member's saved copy, or else from what the library plan itself holds
   useEffect(() => {
     if (!editing || !who) return;
     const saved = memberPlans[memberPlanKey(who.id, diet ? 'diet' : 'workout')]?.answers;
     if (saved) {
       setName(saved.name); setTouched(true); setGoal(saved.goal); setWeeksN(saved.weeksN); setLevel(saved.level);
-      setDays(saved.days); setTwice(saved.twice); setMins(saved.mins); setPrefs(saved.prefs); if (saved.foodPref) setFoodPref(saved.foodPref);
+      setDaysText(String(saved.days)); setTwice(saved.twice); setMinsText(String(saved.mins)); setPrefs(saved.prefs);
+      if (saved.cycleN) { setCycleN(saved.cycleN); setCycleUnit(saved.cycleUnit); setLenN(saved.lenN); setLenUnit(saved.lenUnit); } if (saved.foodPref) setFoodPref(saved.foodPref);
       if (saved.gender) { setGender(saved.gender); setAgeR(saved.ageR); setHMin(saved.hMin ?? ''); setHMax(saved.hMax ?? ''); setWMin(saved.wMin ?? ''); setWMax(saved.wMax ?? ''); }
       return;
     }
@@ -110,24 +141,24 @@ export default function NewPlan() {
       setName(lp.name); setTouched(true);
       setGoal((diet ? GOALS_DIET : GOALS_WORKOUT).includes(lp.goal ?? '') ? (lp.goal as string) : 'General fitness');
       setWeeksN(who.weeks);
-      if (!diet) { setLevel(lp.level ?? 'Intermediate'); setDays(lp.days); }
+      if (!diet) { setLevel(lp.level ?? 'Intermediate'); setDaysText(String(lp.days)); }
       if (diet && lp.foodPref?.length) setFoodPref(lp.foodPref);
     }
   }, [editing, who?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => goBack(editing && who ? '/member/' + who.id : '/plans');
   const cur = steps[i];
   const last = i === steps.length - 1;
-  const canNext = cur === 'basics' ? !!name.trim() : true;
+  const canNext = cur === 'basics' ? !!name.trim() : cur === 'schedule' ? (parseInt(cycleN, 10) || 0) > 0 && (parseInt(lenN, 10) || 0) > 0 && (parseInt(minsText, 10) || 0) > 0 : true;
   const start = () => {
     const n = name.trim() || suggested;
     if (editing && who) {
       // the answers go to this member's copy of the plan; the exercises stay as they are
-      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, prefs, foodPref, gender, ageR, hMin, hMax, wMin, wMax } });
+      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, cycleN, cycleUnit, lenN, lenUnit, prefs, foodPref, gender, ageR, hMin, hMax, wMin, wMax } });
       showToast('Plan updated for ' + who.name.split(' ')[0]);
       leave();
       return;
     }
-    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks) + '&for=' + encodeURIComponent([gender, ageR + ' yrs', hMin && hMax ? hMin + ' to ' + hMax + ' cm' : '', wMin && wMax ? wMin + ' to ' + wMax + ' kg' : ''].filter(Boolean).join(', ')) + (diet ? '&food=' + encodeURIComponent(foodPref.join(',')) : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
+    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(diet ? weeks : cycles + (cycleDays === 7 ? ' weeks' : ' cycles')) + (diet ? '' : '&cycle=' + cycleDays) + '&for=' + encodeURIComponent([gender, ageR + ' yrs', hMin && hMax ? hMin + ' to ' + hMax + ' cm' : '', wMin && wMax ? wMin + ' to ' + wMax + ' kg' : ''].filter(Boolean).join(', ')) + (diet ? '&food=' + encodeURIComponent(foodPref.join(',')) : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
   };
   const next = () => (last ? start() : setI(i + 1));
   const back = () => (i > 0 ? setI(i - 1) : leave());
@@ -224,18 +255,36 @@ export default function NewPlan() {
 
           {cur === 'schedule' ? (
             <>
-              <Head title="Plan the week" sub="Everything has a sensible default." />
+              <Head title="Plan the cycle" sub="A cycle is the run of days before the workout starts over. It can be any number of days." />
+              <View style={{ zIndex: 40 }}>
+                <Label hint={'The workout repeats every ' + cycleDays + (cycleDays === 1 ? ' day' : ' days') + '.'}>Cycle length</Label>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Field solid value={cycleN} onChangeText={(v) => setCycleN(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="7" accessibilityLabel="Cycle length" />
+                  </View>
+                  <UnitDropdown label="Cycle unit" value={cycleUnit} options={['Days', 'Weeks']} onChange={setCycleUnit} />
+                </View>
+              </View>
               <View>
-                <Label value={days + ' days a week'}>Training days</Label>
-                <Segmented items={['2', '3', '4', '5', '6']} value={String(days)} onChange={(v) => setDays(parseInt(v, 10))} />
+                <Label hint={'Out of the ' + cycleDays + (cycleDays === 1 ? ' day' : ' days') + ' of a cycle.'}>Training days</Label>
+                <Field solid value={daysText} onChangeText={(v) => setDaysText(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" placeholder="4" accessibilityLabel="Training days in a cycle" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>days</Text>} />
               </View>
               <View>
                 <Label>Sessions</Label>
                 <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
               </View>
-              <View style={{ gap: 12 }}>
-                <Stepper label="Session length" value={String(mins)} unit="min" canMinus={mins > 30} canPlus={mins < 90} onMinus={() => setMins((x) => x - 15)} onPlus={() => setMins((x) => x + 15)} />
-                <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setW(weeksN - 2)} onPlus={() => setW(weeksN + 2)} />
+              <View>
+                <Label>Session length</Label>
+                <Field solid value={minsText} onChangeText={(v) => setMinsText(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="45" accessibilityLabel="Session length in minutes" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>min</Text>} />
+              </View>
+              <View style={{ zIndex: 30 }}>
+                <Label hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'}>Plan length</Label>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Field solid value={lenN} onChangeText={(v) => { setLenN(v.replace(/\D/g, '').slice(0, 3)); }} keyboardType="number-pad" placeholder="8" accessibilityLabel="Plan length" />
+                  </View>
+                  <UnitDropdown label="Plan length unit" value={lenUnit} options={['Days', 'Weeks', 'Months', 'Years']} onChange={setLenUnit} />
+                </View>
               </View>
             </>
           ) : null}
