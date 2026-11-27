@@ -198,7 +198,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
               accessibilityRole="button"
               accessibilityLabel="New plan"
               accessibilityState={{ expanded: menu }}
-              style={{ width: '100%', height: '100%', borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', shadowColor: '#FFFFFF', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}
+              style={{ width: '100%', height: '100%', borderRadius: 999, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', shadowColor: '#FFFFFF', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}
             >
               <LinearGradient pointerEvents="none" colors={['#FFFFFF', '#E3E6EC', '#AEB4C0']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ zIndex: 2 }}>{menu ? <X size={26} color={c.dark} strokeWidth={2.4} /> : <Plus size={26} color={c.dark} strokeWidth={2.4} />}</View>
