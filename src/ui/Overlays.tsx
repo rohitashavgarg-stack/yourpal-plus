@@ -1,5 +1,6 @@
-import React from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { PhoneFrameContext } from '@/web/frameContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
@@ -32,45 +33,84 @@ function Wrap({ visible, onClose, children }: { visible: boolean; onClose: () =>
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>{children}</Modal>;
 }
 
+// expandable: the sheet opens at about half the screen and its handle can be dragged up to nearly the full height (for a long list), and back down;
+// dragged down from the small size it closes.
 export function Sheet({
   visible,
   onClose,
   children,
   full,
+  expandable,
 }: {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
   full?: boolean;
+  expandable?: boolean;
 }) {
   const ins = useSafeAreaInsets();
+  const [H, setH] = useState(0);
+  const t = useSharedValue(0); // 0 small, 1 expanded
+  const t0 = useRef(0);
+  const live = useRef({ H, onClose });
+  live.current = { H, onClose };
+  useEffect(() => { if (visible) t.value = 0; }, [visible, t]);
+  const small = H * 0.56;
+  const big = H * 0.92;
+  const sizeStyle = useAnimatedStyle(() => ({ height: small + (big - small) * t.value }));
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => { t0.current = t.value; },
+      onPanResponderMove: (_, g) => {
+        const span = Math.max(1, live.current.H * 0.36);
+        t.value = Math.max(0, Math.min(1, t0.current - g.dy / span));
+      },
+      onPanResponderRelease: (_, g) => {
+        if (t0.current < 0.05 && g.dy > 90 && t.value <= 0.02) { live.current.onClose(); return; }
+        const up = g.dy < -30 || (t.value > 0.5 && g.dy < 30);
+        t.value = withTiming(up ? 1 : 0, { duration: 220 });
+      },
+    }),
+  ).current;
+  const Box: React.ComponentType<any> = expandable && H > 0 ? Animated.View : View; // eslint-disable-line @typescript-eslint/no-explicit-any
   return (
     <Wrap visible={visible} onClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <KeyboardAvoidingView behavior="padding" onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}
           style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.4)' } as never}
         />
-        <View
-          style={{
-            width: '100%',
-            maxWidth: 430,
-            height: full ? '92%' : undefined,
-            maxHeight: '92%',
-            backgroundColor: '#14161A',
-            borderTopLeftRadius: 30,
-            borderTopRightRadius: 30,
-            borderWidth: 1,
-            borderColor: c.line,
-            paddingBottom: Math.max(ins.bottom, 16),
-          }}
+        <Box
+          style={[
+            {
+              width: '100%',
+              maxWidth: 430,
+              height: full ? '92%' : undefined,
+              maxHeight: '92%',
+              backgroundColor: '#14161A',
+              borderTopLeftRadius: 30,
+              borderTopRightRadius: 30,
+              borderWidth: 1,
+              borderColor: c.line,
+              paddingBottom: Math.max(ins.bottom, 16),
+            },
+            expandable && H > 0 ? sizeStyle : null,
+          ]}
         >
-          <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 6 }}>
-            <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
-          </View>
+          {expandable ? (
+            <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="Drag up to see more, down to close" style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 14 }}>
+              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.28)' }} />
+            </View>
+          ) : (
+            <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 6 }}>
+              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+            </View>
+          )}
           {children}
-        </View>
+        </Box>
       </KeyboardAvoidingView>
     </Wrap>
   );

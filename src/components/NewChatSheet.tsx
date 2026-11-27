@@ -15,7 +15,7 @@ export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: 
   const list = n ? members.filter((m) => m.name.toLowerCase().includes(n)) : members;
   const close = () => { setQ(''); onClose(); };
   return (
-    <Sheet visible={visible} onClose={close}>
+    <Sheet visible={visible} onClose={close} expandable>
       <View style={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
           <MessageSquarePlus size={26} color={c.accent} />
@@ -30,7 +30,7 @@ export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: 
         <TextInput value={q} onChangeText={setQ} placeholder="Search members" placeholderTextColor="#B4BBC8" accessibilityLabel="Search members" style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, outlineStyle: 'none' } as never} />
       </View>
       <Text style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 10, fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Your assigned members</Text>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 330 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 10 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 10 }}>
         {list.map((m) => {
           const has = threads.some((t) => t.memberId === m.id);
           return (

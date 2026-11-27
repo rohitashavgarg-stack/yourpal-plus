@@ -26,7 +26,8 @@ function useHideScrollbars() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const el = document.createElement('style');
-    el.textContent = '* { scrollbar-width: none; -ms-overflow-style: none; } *::-webkit-scrollbar { display: none; width: 0; height: 0; }';
+    // overflow hidden still lets the browser scroll a box when something inside it takes focus (a clipped card row moved the whole page sideways), so a clipped box is made unscrollable
+    el.textContent = '* { scrollbar-width: none; -ms-overflow-style: none; } *::-webkit-scrollbar { display: none; width: 0; height: 0; } [style*="overflow: hidden"] { overflow: clip !important; }';
     document.head.appendChild(el);
     return () => { el.remove(); };
   }, []);

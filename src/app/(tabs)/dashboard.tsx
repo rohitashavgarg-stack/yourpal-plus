@@ -41,7 +41,7 @@ export default function Dashboard() {
 
   return (
     <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
-      <FloorBanner bleed={ins.top + 8 + 56 + 12} tag={new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} text={(new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening') + ', Vikram'} sub={isEmpty ? 'You are all caught up' : sessions.length + (sessions.length === 1 ? ' session' : ' sessions') + ' to mark and ' + todo.length + (todo.length === 1 ? ' job' : ' jobs') + ' waiting'} />
+      <FloorBanner bleed={ins.top + 8 + 56 + 12} tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
 
       {isEmpty ? (
         <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>

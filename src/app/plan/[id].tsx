@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, Flame, Wind, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, Flame, HeartPulse, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
@@ -283,7 +283,7 @@ export default function PlanEditor() {
   const renderLight = (kind: 'warm' | 'cool') => {
     const list = kind === 'warm' ? warm : cool;
     if (locked && !list.length) return null;
-    const Ic = kind === 'warm' ? Flame : Wind;
+    const Ic = kind === 'warm' ? Flame : HeartPulse;
     const tone = kind === 'warm' ? '#F2B35B' : '#5AA8F5';
     return (
       <View key={kind} style={{ gap: 6 }}>
