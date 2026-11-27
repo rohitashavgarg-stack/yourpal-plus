@@ -159,28 +159,20 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
               </View>
             ) : null}
           </View>
-          {/* who the plan suits: gender and age on one row, height and weight on the next, each with its own small label like the strip above */}
+          {/* who the plan suits, on one quiet line: gender, age, height and weight, each with a small icon */}
           {p.who ? (
-            <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: 'rgba(255,255,255,0.03)' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
-                  <Fact icon={<Users size={12} color={c.muted} />} label="FOR" value={p.who.gender === 'Any' ? 'Everyone' : p.who.gender === 'Male' ? 'Men' : 'Women'} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 }}>
+              {[
+                { Icon: Users, text: p.who.gender === 'Any' ? 'Everyone' : p.who.gender === 'Male' ? 'Men' : 'Women' },
+                { Icon: Cake, text: p.who.age === 'Any' ? 'Any age' : p.who.age + ' yrs' },
+                { Icon: Ruler, text: p.who.h[0] + '-' + p.who.h[1] + ' cm' },
+                { Icon: Scale, text: p.who.w[0] + '-' + p.who.w[1] + ' kg' },
+              ].map((x) => (
+                <View key={x.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <x.Icon size={13} color={c.muted} />
+                  <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>{x.text}</Text>
                 </View>
-                {divider}
-                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
-                  <Fact icon={<Cake size={12} color={c.muted} />} label="AGE" value={p.who.age === 'Any' ? 'Any age' : p.who.age + ' years'} />
-                </View>
-              </View>
-              <View style={{ height: 1, backgroundColor: c.line }} />
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
-                  <Fact icon={<Ruler size={12} color={c.muted} />} label="HEIGHT" value={p.who.h[0] + ' to ' + p.who.h[1] + ' cm'} />
-                </View>
-                {divider}
-                <View style={{ flex: 1, minWidth: 0, padding: 12 }}>
-                  <Fact icon={<Scale size={12} color={c.muted} />} label="WEIGHT" value={p.who.w[0] + ' to ' + p.who.w[1] + ' kg'} />
-                </View>
-              </View>
+              ))}
             </View>
           ) : null}
         </Pressable>
