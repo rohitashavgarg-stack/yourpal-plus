@@ -5,7 +5,7 @@ import { Tabs, router } from 'expo-router';
 import Animated, { Easing, SharedValue, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Layers, LayoutGrid, MessageSquare, Pencil, Plus, Sparkles, Users, X, Dumbbell, Utensils } from 'lucide-react-native';
+import { ClipboardList, LayoutGrid, MessageSquare, Pencil, Plus, Sparkles, Users, X, Dumbbell, Utensils } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { c, font, fontSizes } from '@/theme/tokens';
 import { GlassBackdrop, hasLiquidGlass } from '@/ui/Glass';
@@ -17,15 +17,16 @@ const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: n
   dashboard: LayoutGrid,
   members: Users,
   chat: MessageSquare,
-  plans: Layers,
+  plans: ClipboardList,
 };
 const LABELS: Record<string, string> = { dashboard: 'Dashboard', members: 'Members', chat: 'Chat', plans: 'Plans' };
 const ORDER = ['dashboard', 'members', 'chat', 'plans'];
 
-const PAD = 8; // padding round the tabs at rest, so the selected pill has room all round
+const BAR_H = 68; // the height of the bar at rest
+const PAD = 10; // padding round the tabs at rest, so the selected pill has room all round
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
 const PLUS_GAP = 8; // the space between the bar and the plus button, so they read as one group
-const PLUS_ROOM = 64 + PLUS_GAP; // the room the plus button takes beside the bar on Plans
+const PLUS_ROOM = BAR_H + PLUS_GAP; // the room the plus button takes beside the bar on Plans
 
 // One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
 function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void }) {
@@ -91,7 +92,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const wrap = useAnimatedStyle(() => ({ bottom: baseBottom - 4 * (hidden?.value ?? 0) }));
   const bar = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
-    const h = 64 - 16 * t;
+    const h = BAR_H - 16 * t;
     const w = fullW.value - t * (fullW.value - compactW);
     // the bar, and on Plans the bar and the plus button together, are centred as one group
     const group = w + plusT.value * (PLUS_GAP + h);
@@ -101,17 +102,17 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const hl = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
     const pad = PAD - 2 * t;
-    const hh = 64 - 16 * t - 2 * pad;
+    const hh = BAR_H - 16 * t - 2 * pad;
     const stretch = 1 + 0.22 * Math.min(Math.abs(tgt.value - idx.value), 1);
     const w = fullW.value - t * (fullW.value - compactW);
     const sg = Math.max(0, (w - 2 * pad - 2) / count); // one tab's width at this moment
-    return { left: pad, width: sg, transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
+    return { left: pad + 3, width: Math.max(0, sg - 6), transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
   });
   const pad = useAnimatedStyle(() => ({ padding: PAD - 2 * (hidden?.value ?? 0) }));
   // Same height and the same bottom edge as the bar, also while the bar shrinks.
   const plus = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
-    const h = 64 - 16 * t;
+    const h = BAR_H - 16 * t;
     const p = plusT.value;
     // right after the bar, with the same gap whether the bar is full or shrunk
     const w = fullW.value - t * (fullW.value - compactW);
@@ -165,7 +166,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
         <>
           {menu ? <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }} /> : null}
           {menu ? (
-            <View style={{ position: 'absolute', right: 16, bottom: baseBottom + 64 + 10, zIndex: 41, width: 264, borderRadius: 20, backgroundColor: '#242A34', padding: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+            <View style={{ position: 'absolute', right: 16, bottom: baseBottom + BAR_H + 10, zIndex: 41, width: 264, borderRadius: 20, backgroundColor: '#242A34', padding: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
               {[
                 { k: 'workout', title: 'Workout plan', Icon: Dumbbell },
                 { k: 'diet', title: 'Diet plan', Icon: Utensils },

@@ -10,6 +10,7 @@ import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
 import { EXERCISES } from '@/mock/exercises';
 import { GOAL_ICON } from '@/ui/goalIcons';
 import { ExerciseForm } from '@/components/ExerciseForm';
+import { ContextMenu, MenuItem } from '@/ui/ContextMenu';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
@@ -342,12 +343,25 @@ export default function PlanEditor() {
   const MEAL_ICON: Record<string, React.ComponentType<{ size?: number; color?: string }>> = { Breakfast: Coffee, Lunch: Sun, Snack: Apple, Dinner: Moon };
 
   // One exercise as a card, in the style of a workout builder: a picture tile, the name, a menu, the set table, then Stats and Add set.
+  // the three dots of an exercise: what can be done with it
+  const exMenu = (id: string): MenuItem[] => [
+    ...(exIndex(id) > 0 ? [{ label: linked.includes(id) ? 'Split from the one above' : 'Superset with the one above', Icon: Link2, onPress: () => { setLinked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id])); setMenuFor(null); } }] : []),
+    { label: 'Edit exercise', Icon: Pencil, onPress: () => { setEditFor(id); setMenuFor(null); } },
+    { label: 'Replace exercise', Icon: Repeat, onPress: () => replaceEx(id) },
+    { label: 'Insert above', Icon: Plus, onPress: () => insertEx(id, 'above') },
+    { label: 'Insert below', Icon: Plus, onPress: () => insertEx(id, 'below') },
+    { label: 'Duplicate', Icon: Copy, onPress: () => duplicateEx(id) },
+    { label: 'Move up', Icon: ArrowUp, onPress: () => { moveEx(id, -1); setMenuFor(null); }, off: exIndex(id) <= 0 },
+    { label: 'Move down', Icon: ArrowDown, onPress: () => { moveEx(id, 1); setMenuFor(null); }, off: exIndex(id) >= exs.length - 1 },
+    { label: 'Remove exercise', Icon: Trash2, onPress: () => removeEx(id), danger: true, dividerBefore: true },
+  ];
+
   const renderEx = (ex: Exercise, ei: number) => {
     const closed = collapsed.includes(ex.id);
     const Ic = ex.type === 'Bodyweight' ? PersonStanding : ex.type === 'Timed' ? Timer : Dumbbell;
     const joined = linked.includes(ex.id);
     return (
-      <View key={ex.id}>
+      <View key={ex.id} style={{ zIndex: menuFor === ex.id ? 20 : 0 }}>
         {ei > 0 ? (
           <Pressable
             accessibilityRole="button"
@@ -380,6 +394,7 @@ export default function PlanEditor() {
             )}
           </View>
         </Card>
+        {menuFor === ex.id ? <ContextMenu items={exMenu(ex.id)} style={[{ right: 12 }, exs.length > 3 && ei >= exs.length - 2 ? { bottom: 60 } : { top: 64 }]} /> : null}
       </View>
     );
   };
@@ -564,7 +579,7 @@ export default function PlanEditor() {
         {locked
           ? lockedView
           : !diet
-          ? [...exs.map(renderEx), exs.length ? addBar('Add exercise', addExercises) : null]
+          ? [menuFor ? <Pressable key="menu-scrim" accessibilityLabel="Close menu" onPress={() => setMenuFor(null)} style={{ position: 'absolute', top: -3000, bottom: -3000, left: -16, right: -16, zIndex: 10 }} /> : null, ...exs.map(renderEx), exs.length ? addBar('Add exercise', addExercises) : null]
           : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => openFoods('new')) : null]}
 
         {!diet && exs.length ? renderLight('cool') : null}
@@ -671,35 +686,6 @@ export default function PlanEditor() {
           <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.dark }}>Done</Text>
         </Pressable>
       </View>
-
-      <Sheet visible={menuFor !== null} onClose={() => setMenuFor(null)}>
-        <SheetTitle title={exs.find((e) => e.id === menuFor)?.name ?? 'Exercise'} onClose={() => setMenuFor(null)} />
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          {menuFor ? (
-            [
-              ...(exIndex(menuFor) > 0 ? [{ l: linked.includes(menuFor) ? 'Split from the exercise above' : 'Make a superset with the one above', I: Link2, run: () => { setLinked((x) => (x.includes(menuFor) ? x.filter((y) => y !== menuFor) : [...x, menuFor])); setMenuFor(null); }, off: false }] : []),
-              { l: 'Move up', I: ArrowUp, run: () => { moveEx(menuFor, -1); setMenuFor(null); }, off: exIndex(menuFor) <= 0 },
-              { l: 'Move down', I: ArrowDown, run: () => { moveEx(menuFor, 1); setMenuFor(null); }, off: exIndex(menuFor) >= exs.length - 1 },
-              { l: 'Edit exercise', I: Pencil, run: () => { setEditFor(menuFor); setMenuFor(null); } },
-              { l: 'Replace exercise', I: Repeat, run: () => replaceEx(menuFor) },
-              { l: 'Insert above', I: Plus, run: () => insertEx(menuFor, 'above') },
-              { l: 'Insert below', I: Plus, run: () => insertEx(menuFor, 'below') },
-              { l: 'Duplicate', I: Copy, run: () => duplicateEx(menuFor) },
-            ].map((o) => (
-              <Pressable key={o.l} disabled={o.off} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: o.off ? 0.35 : 1, borderBottomWidth: 1, borderBottomColor: c.line }}>
-                <o.I size={20} color={c.ink} />
-                <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.ink }}>{o.l}</Text>
-              </Pressable>
-            ))
-          ) : null}
-          {menuFor ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Remove exercise" onPress={() => removeEx(menuFor)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Trash2 size={20} color={c.red} />
-              <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.red }}>Remove exercise</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </Sheet>
 
       <Sheet visible={editFor !== null} onClose={() => setEditFor(null)}>
         <SheetTitle title="Edit exercise" sub="Sets, reps and weight are edited on the card." onClose={() => setEditFor(null)} />

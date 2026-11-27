@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Send, Sparkles, Target, Trash2, Utensils, X } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -10,6 +10,8 @@ import { useStore } from '@/state/store';
 import { Avatar, Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { Segmented } from '@/ui/Segmented';
+import { ContextMenu } from '@/ui/ContextMenu';
+import { Field } from '@/ui/Field';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
@@ -27,6 +29,23 @@ function stamp(iso?: string) {
   if (isNaN(d.getTime())) return '';
   const h = d.getHours();
   return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+
+const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
+// "Men, 25-30 yrs, 160 to 185 cm, 70 to 95 kg"
+function whoLine(w: NonNullable<PlanTileT['who']>) {
+  return [w.gender === 'Any' ? 'Everyone' : w.gender === 'Male' ? 'Men' : 'Women', w.age === 'Any' ? '' : w.age + ' yrs', w.h[0] + ' to ' + w.h[1] + ' cm', w.w[0] + ' to ' + w.w[1] + ' kg'].filter(Boolean).join(', ');
+}
+type PlanFilters = { gender: 'Any' | 'Male' | 'Female'; age: string; hMin: string; hMax: string; wMin: string; wMax: string };
+const NO_FILTERS: PlanFilters = { gender: 'Any', age: 'Any', hMin: '', hMax: '', wMin: '', wMax: '' };
+// does a plan suit the filters: its gender, age band and ranges have to fit what is asked for
+function suits(p: PlanTileT, f: PlanFilters) {
+  const w = p.who;
+  if (!w) return true;
+  if (f.gender !== 'Any' && w.gender !== 'Any' && w.gender !== f.gender) return false;
+  if (f.age !== 'Any' && w.age !== 'Any' && w.age !== f.age) return false;
+  const overlap = (r: [number, number], lo: string, hi: string) => (lo ? r[1] >= parseInt(lo, 10) : true) && (hi ? r[0] <= parseInt(hi, 10) : true);
+  return overlap(w.h, f.hMin, f.hMax) && overlap(w.w, f.wMin, f.wMax);
 }
 
 // three small bars that fill up with the level
@@ -139,6 +158,12 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
               </View>
             ) : null}
           </View>
+          {p.who ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Users size={14} color={c.muted} />
+              <Text numberOfLines={2} style={{ flex: 1, fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{whoLine(p.who)}</Text>
+            </View>
+          ) : null}
         </Pressable>
         {/* where the plan stands, on its own line under the plan: who has it, or one clear Attach button */}
         <View style={{ marginHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -194,21 +219,16 @@ function ActionRow({ Icon, label, tint = c.ink, onPress }: { Icon: React.Compone
 function PlanMenu({ p, pinned, up, onPin, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; pinned: boolean; up: boolean; onPin: () => void; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const Noun = p.kind === 'diet' ? 'Diet Plan' : 'Workout Plan';
   return (
-    <View
-      accessibilityViewIsModal
-      style={[
-        { position: 'absolute', right: 10, width: 256, zIndex: 30, padding: 6, borderRadius: 22, backgroundColor: '#242A34', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
-        up ? { bottom: 48 } : { top: 48 },
-        { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 } as never,
+    <ContextMenu
+      style={[{ right: 10 }, up ? { bottom: 48 } : { top: 48 }]}
+      items={[
+        { label: (pinned ? 'Unpin ' : 'Pin ') + Noun, Icon: Pin, onPress: onPin },
+        { label: 'Edit ' + Noun, Icon: Pencil, onPress: onEdit },
+        { label: 'Attach to members', Icon: Send, onPress: onAttach },
+        { label: 'Duplicate ' + Noun, Icon: Copy, onPress: onDuplicate },
+        { label: 'Delete ' + Noun, Icon: Trash2, onPress: onDelete, danger: true, dividerBefore: true },
       ]}
-    >
-      <ActionRow Icon={Pin} label={(pinned ? 'Unpin ' : 'Pin ') + Noun} onPress={onPin} />
-      <ActionRow Icon={Pencil} label={'Edit ' + Noun} onPress={onEdit} />
-      <ActionRow Icon={Send} label="Attach to members" onPress={onAttach} />
-      <ActionRow Icon={Copy} label={'Duplicate ' + Noun} onPress={onDuplicate} />
-      <View style={{ height: 1, marginVertical: 4, marginHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-      <ActionRow Icon={Trash2} label={'Delete ' + Noun} tint={c.red} onPress={onDelete} />
-    </View>
+    />
   );
 }
 
@@ -259,12 +279,16 @@ export default function Plans() {
   const diet = kind === 'Diet plans';
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
+  const [fl, setFl] = useState<PlanFilters>(NO_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const nFilters = [fl.gender !== 'Any', fl.age !== 'Any', !!(fl.hMin || fl.hMax), !!(fl.wMin || fl.wMax)].filter(Boolean).length;
   const [attached, setAttached] = useState<Record<string, string[]>>({});
   const [attachFor, setAttachFor] = useState<PlanTileT | null>(null);
   const given = (p: PlanTileT) => p.status.startsWith('Given') || (attached[p.id]?.length ?? 0) > 0;
   const main = list
     .filter((p) => p.kind === (diet ? 'diet' : 'workout'))
     .filter((p) => (f === 'on' ? given(p) : f === 'off' ? !given(p) : f === 'ai' ? !!p.ai : f === 'pin' ? pins.includes(p.id) : true))
+    .filter((p) => suits(p, fl))
     .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const card = (p: PlanTileT, i: number) => (
     <PlanCard
@@ -339,6 +363,10 @@ export default function Plans() {
       <View style={{ marginTop: 24, gap: 12 }}>
         <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={nFilters ? 'Filters, ' + nFilters + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ height: 40, borderRadius: 20, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: nFilters ? c.white : c.surface, borderWidth: 1, borderColor: nFilters ? c.white : c.line }}>
+            <SlidersHorizontal size={16} color={nFilters ? c.dark : c.accent} />
+            <Text style={{ fontFamily: font.geist500, fontSize: 14, color: nFilters ? c.dark : c.ink }}>{nFilters ? 'Filters, ' + nFilters : 'Filters'}</Text>
+          </Pressable>
           {FILTERS.map((x) => {
             const on = f === x.k;
             return (
@@ -355,6 +383,46 @@ export default function Plans() {
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
       </View>
     </ScreenShell>
+    <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
+      <SheetTitle title="Filter plans" sub="Show plans that suit this person." onClose={() => setFiltersOpen(false)} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 20, paddingBottom: 8 }}>
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Gender</Text>
+          <Segmented items={['Any', 'Male', 'Female']} value={fl.gender} onChange={(v) => setFl((x) => ({ ...x, gender: v as PlanFilters['gender'] }))} />
+        </View>
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Age range</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+            {['Any', ...AGES].map((a) => {
+              const on = fl.age === a;
+              return (
+                <Pressable key={a} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a === 'Any' ? 'Any age' : a + ' years'} onPress={() => setFl((x) => ({ ...x, age: a }))} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{a === 'Any' ? 'Any' : a + ' yrs'}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Height range</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field solid value={fl.hMin} onChangeText={(v) => setFl((x) => ({ ...x, hMin: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="From 150" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+            <View style={{ flex: 1 }}><Field solid value={fl.hMax} onChangeText={(v) => setFl((x) => ({ ...x, hMax: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="To 190" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+          </View>
+        </View>
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Weight range</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field solid value={fl.wMin} onChangeText={(v) => setFl((x) => ({ ...x, wMin: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="From 50" accessibilityLabel="Weight from, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} /></View>
+            <View style={{ flex: 1 }}><Field solid value={fl.wMax} onChangeText={(v) => setFl((x) => ({ ...x, wMax: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="To 100" accessibilityLabel="Weight to, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} /></View>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Button label="Clear" kind="dark" height={56} flex onPress={() => setFl(NO_FILTERS)} />
+          <Button label={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')} kind="white" height={56} flex style={{ flex: 1.5 }} onPress={() => setFiltersOpen(false)} />
+        </View>
+      </ScrollView>
+    </Sheet>
     {deleteFor ? <ConfirmDelete p={deleteFor} onClose={() => setDeleteFor(null)} onDelete={() => remove(deleteFor)} /> : null}
     {attachFor ? <AttachPlanSheet plan={attachFor} visible onClose={() => setAttachFor(null)} onAttached={(ids) => setAttached((x) => ({ ...x, [attachFor.id]: [...(x[attachFor.id] ?? []), ...ids] }))} /> : null}
     </>
