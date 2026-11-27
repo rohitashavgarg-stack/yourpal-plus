@@ -30,11 +30,6 @@ const PLUS_ROOM = 80; // the room the plus button takes beside the bar on Plans
 function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void }) {
   const Icon = ICONS[name];
   const col = on ? c.white : 'rgba(243,244,246,0.95)';
-  const box = useAnimatedStyle(() => {
-    const t = hidden?.value ?? 0;
-    const w = on ? seg.value + t * (ACTIVE_W - seg.value) : seg.value * (1 - t);
-    return { width: Math.max(0, w), opacity: on ? 1 : 1 - t };
-  });
   const lab = useAnimatedStyle(() => {
     const t = hidden?.value ?? 0;
     return { opacity: 1 - t, height: 14 * (1 - t), marginTop: -3 * t };
@@ -46,7 +41,7 @@ function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string
   }, [on, pop]);
   const iconAnim = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.16 * pop.value }, { translateY: -1.5 * pop.value }] }));
   return (
-    <Animated.View style={[{ overflow: 'hidden' }, box]}>
+    <Animated.View style={{ flex: 1, overflow: 'hidden' }}>
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
@@ -81,7 +76,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const onPlans = activeName === 'plans';
   const { openSheet, planKind } = useStore();
   const [menu, setMenu] = React.useState(false);
-  const compactW = ACTIVE_W + 2 * 4 + 2; // one tab, 4 px round it, and the 1 px border
+  const compactW = count * ACTIVE_W + 2 * 4 + 2; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
   const baseBottom = Math.max(insets.bottom - 6, 14);
   // One value, 0 to 1, drives the Plans change: the bar narrows and shifts left while the plus button glides in, all together.
   const plusT = useSharedValue(onPlans ? 1 : 0);
@@ -106,7 +101,9 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const pad = PAD - 2 * t;
     const hh = 64 - 16 * t - 2 * pad;
     const stretch = 1 + 0.22 * Math.min(Math.abs(tgt.value - idx.value), 1);
-    return { left: pad, width: seg.value + t * (ACTIVE_W - seg.value), transform: [{ translateX: idx.value * seg.value * (1 - t) }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
+    const w = fullW.value - t * (fullW.value - compactW);
+    const sg = Math.max(0, (w - 2 * pad - 2) / count); // one tab's width at this moment
+    return { left: pad, width: sg, transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
   });
   const pad = useAnimatedStyle(() => ({ padding: PAD - 2 * (hidden?.value ?? 0) }));
   // Same height and the same bottom edge as the bar, also while the bar shrinks.
