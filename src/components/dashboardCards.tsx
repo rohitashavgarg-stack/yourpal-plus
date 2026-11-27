@@ -20,9 +20,8 @@ export function SearchRow({ placeholder = 'Find a member', filter = true, value,
         <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B4BBC8" accessibilityLabel={placeholder} style={{ flex: 1, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, letterSpacing: 0, outlineStyle: 'none' } as never} />
       </View>
       {action ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-          <GlassBackdrop radius={26} tint="rgba(26,31,40,0.62)" />
-          <View style={{ zIndex: 2 }}><action.icon size={22} color={c.ink} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, backgroundColor: c.white, opacity: pressed ? 0.85 : 1, alignItems: 'center', justifyContent: 'center' })}>
+          <action.icon size={22} color={c.dark} />
         </Pressable>
       ) : filter ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Filters" style={{ width: 52, height: 52, borderRadius: 24, borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>

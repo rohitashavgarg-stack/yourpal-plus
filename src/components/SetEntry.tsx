@@ -38,8 +38,28 @@ function RoundBtn({ onPress, children, label, hold }: { onPress: () => void; chi
   );
 }
 
-function Stepper({ value, onChange, step, lo, hi, unit, label }: { value: number; onChange: (n: number) => void; step: number; lo: number; hi: number; unit?: string; label: string }) {
+function Stepper({ value, onChange, step, lo, hi, unit, label, roomy, stretch }: { value: number; onChange: (n: number) => void; step: number; lo: number; hi: number; unit?: string; label: string; roomy?: boolean; stretch?: boolean }) {
   const set = (d: number) => onChange(clamp(Math.round((value + d) / step) * step, lo, hi));
+  // stretch: the buttons sit at the two ends of the row and the value is centred between them (a set with only one number)
+  if (stretch)
+    return (
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
+        <Text numberOfLines={1} style={[valText, { flex: 1 }]}>{value}{unit ?? ''}</Text>
+        <RoundBtn label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
+      </View>
+    );
+  // roomy: the stepper has a fixed width and the plus button stays in its place; a longer value grows towards the minus button
+  if (roomy)
+    return (
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <View style={{ width: 138, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+          <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
+          <Text numberOfLines={1} style={[valText, { minWidth: 62, flexShrink: 0 }]}>{value}{unit ?? ''}</Text>
+          <RoundBtn label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
+        </View>
+      </View>
+    );
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
       <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
@@ -115,7 +135,7 @@ function Stepped({ ex, onChange }: P) {
   const [drag, setDrag] = useState<number | null>(null);
   return (
     <View>
-      <View style={{ flexDirection: 'row', paddingBottom: 6 }}>
+      <View style={{ flexDirection: 'row', paddingBottom: 6, paddingRight: 8 }}>
         <Text style={[head, { width: 36 }]}>SET</Text>
         {ex.type === 'Weighted' ? <Text style={[head, { flex: 1 }]}>KG</Text> : null}
         <Text style={[head, { flex: 1 }]}>{ex.type === 'Timed' ? 'TIME' : 'REPS'}</Text>
@@ -133,17 +153,26 @@ function Stepped({ ex, onChange }: P) {
             </Pressable>
           )}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: 8, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.035)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: 8, paddingRight: 8, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.035)' }}>
             <Text style={[valText, { width: 36, color: c.muted }]}>{i + 1}</Text>
-            {ex.type === 'Weighted' ? <Stepper label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
-            <Stepper label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
+            {ex.type === 'Weighted' ? <Stepper roomy label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
+            <Stepper roomy={ex.type === 'Weighted'} stretch={ex.type !== 'Weighted'} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
           </View>
         </ReanimatedSwipeable>
       ))}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.hair }}>
-        <Txt variant="sub" style={{ fontSize: 13 }}>Rest between sets</Txt>
-        <View style={{ width: 150 }}>
-          <Stepper label="rest" value={rest} onChange={(n) => onChange(ex.sets.map((s) => ({ ...s, rest: n })))} step={15} lo={15} hi={600} />
+      {/* the rest stepper sits in the same column as the last stepper of the set rows, so all the plus buttons line up */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingRight: 8, borderTopWidth: 1, borderTopColor: c.hair }}>
+        {ex.type === 'Weighted' ? (
+          <>
+            <Txt variant="sub" style={{ position: 'absolute', left: 0, fontSize: 13 }}>Rest between sets</Txt>
+            <View style={{ width: 36 }} />
+            <View style={{ flex: 1 }} />
+          </>
+        ) : (
+          <Txt variant="sub" style={{ flex: 1, fontSize: 13 }}>Rest between sets</Txt>
+        )}
+        <View style={ex.type === 'Weighted' ? { flex: 1 } : { width: 138 }}>
+          <Stepper roomy label="rest" value={rest} unit=" sec" onChange={(n) => onChange(ex.sets.map((s) => ({ ...s, rest: n })))} step={15} lo={15} hi={600} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
