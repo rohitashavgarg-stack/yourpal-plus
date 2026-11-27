@@ -200,7 +200,7 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
   return (
     <View
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ marginHorizontal: -16, marginTop: 24, marginBottom: 0, paddingHorizontal: 16, paddingTop: 0, paddingBottom: 0, overflow: 'hidden' }}
+      style={{ marginHorizontal: -16, marginTop: backdrop ? 8 : 24, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 16 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
     >
       {backdrop ? <LinearGradient pointerEvents="none" colors={[col + '00', col + '24', col + '10', col + '00']} locations={[0, 0.12, 0.6, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bh }} /> : null}
       {backdrop && box.w > 0 ? (
@@ -208,7 +208,7 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
           {React.cloneElement(backdrop, { w: box.w, h: bh })}
         </View>
       ) : null}
-      {backdrop ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }} /> : null}
+      {backdrop ? <LinearGradient pointerEvents="none" colors={[c.bg, 'rgba(14,17,22,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 64 }} /> : null}
       {children}
     </View>
   );
