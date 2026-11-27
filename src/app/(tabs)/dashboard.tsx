@@ -74,6 +74,15 @@ export default function Dashboard() {
         </View>
       ) : null}
 
+      {dash.reassessments.length ? (
+        <View {...mark('reassess')}>
+          <SectionBand hue="orange">
+            <SectionBanner title="Reassessments" sub={dash.reassessments.length + ' due, overdue first'} hue="orange" onPress={() => router.navigate('/members')} />
+            <Rail snap={264}>{dash.reassessments.map((r) => <DateCard key={r.id} r={r} />)}</Rail>
+          </SectionBand>
+        </View>
+      ) : null}
+
       {dash.requests.length ? (
         <View {...mark('requests')}>
           <SectionBand hue="blue">
@@ -94,16 +103,6 @@ export default function Dashboard() {
           </Section>
         </View>
       ) : null}
-
-      {dash.reassessments.length ? (
-        <View {...mark('reassess')}>
-          <SectionBand hue="orange">
-            <SectionBanner title="Reassessments" sub={dash.reassessments.length + ' due, overdue first'} hue="orange" onPress={() => router.navigate('/members')} />
-            <Rail snap={264}>{dash.reassessments.map((r) => <DateCard key={r.id} r={r} />)}</Rail>
-          </SectionBand>
-        </View>
-      ) : null}
-
 
       {fresh.length ? (
         <Section title="New members" sub="Joined this week, swipe to see the next">
