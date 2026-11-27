@@ -5,7 +5,7 @@ import { Droplet, Drumstick, Minus, Plus, Wheat } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { foodLibrary } from '@/mock/foods';
 import type { FoodItem } from '@/mock/structure';
-import { CardEdge } from '@/ui/Glass';
+import { CardEdge, SoftGlow } from '@/ui/Glass';
 
 // ---- the numbers
 export const MACRO_PRESETS: Record<string, { p: number; c: number; f: number }> = {
@@ -129,6 +129,10 @@ export function DaySummary({ day, kcalTarget, preset, onKcal, onPreset, readOnly
   return (
     <View style={{ gap: 12 }}>
       <View style={{ paddingVertical: 8, paddingHorizontal: 2, gap: 14 }}>
+        {/* a soft glow behind the macros */}
+        <View pointerEvents="none" style={{ position: 'absolute', right: -100, top: -65 }}>
+          <SoftGlow color={MACRO_COLOR.p} size={280} opacity={0.15} />
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Dial k={day.k} target={kcalTarget} />
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', minWidth: 0 }}>
