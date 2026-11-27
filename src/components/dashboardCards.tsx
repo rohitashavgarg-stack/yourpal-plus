@@ -10,7 +10,7 @@ import { Avatar, PinButton, Button, Card, Hairline, LinkRow, MemberTile, Pill, P
 import type { PtCard, Request, Thread } from '@/mock/data';
 import { Hero3D, HeroKind, Hue } from '@/components/SectionBanner';
 
-export function SearchRow({ placeholder = 'Find a member', filter = true, value, onChangeText }: { placeholder?: string; filter?: boolean; value?: string; onChangeText?: (t: string) => void }) {
+export function SearchRow({ placeholder = 'Find a member', filter = true, value, onChangeText, action }: { placeholder?: string; filter?: boolean; value?: string; onChangeText?: (t: string) => void; action?: { label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void } }) {
   // A glass field: a blur and a neutral tint, so a glow behind the page never colours it.
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -19,7 +19,12 @@ export function SearchRow({ placeholder = 'Find a member', filter = true, value,
         <View style={{ zIndex: 2 }}><Search size={20} color={c.muted} /></View>
         <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B4BBC8" accessibilityLabel={placeholder} style={{ flex: 1, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, letterSpacing: 0, outlineStyle: 'none' } as never} />
       </View>
-      {filter ? (
+      {action ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <GlassBackdrop radius={26} tint="rgba(26,31,40,0.62)" />
+          <View style={{ zIndex: 2 }}><action.icon size={22} color={c.ink} /></View>
+        </Pressable>
+      ) : filter ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Filters" style={{ width: 52, height: 52, borderRadius: 24, borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
           <GlassBackdrop radius={26} tint="rgba(26,31,40,0.62)" />
           <View style={{ zIndex: 2 }}><SlidersHorizontal size={20} color={c.ink} /></View>
