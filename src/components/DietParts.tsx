@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
-import { Minus, Plus } from 'lucide-react-native';
+import Svg, { Line } from 'react-native-svg';
+import { Droplet, Drumstick, Minus, Plus, Wheat } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { foodLibrary } from '@/mock/foods';
 import type { FoodItem } from '@/mock/structure';
@@ -71,18 +71,22 @@ export function MacroSplit({ p, c: cb, f }: { p: number; c: number; f: number })
   );
 }
 
-function Ring({ k, target }: { k: number; target: number }) {
-  const R = 48, C = 2 * Math.PI * R;
-  const over = k > target + 100;
-  const frac = Math.min(1, target ? k / target : 0);
+// the calories as a dial of short ticks: the planned share is lit, the rest stays dim
+function Dial({ k, target }: { k: number; target: number }) {
+  const N = 60, S = 112, cx = S / 2, R = 54, len = 8;
+  const lit = Math.round(Math.min(1, target ? k / target : 0) * N);
   return (
-    <View accessible accessibilityLabel={'Planned ' + k + ' of ' + target + ' kcal'} style={{ width: 120, height: 120 }}>
-      <Svg width={120} height={120} viewBox="0 0 120 120">
-        <Circle cx={60} cy={60} r={R} fill="none" stroke={c.surface2} strokeWidth={10} />
-        <Circle cx={60} cy={60} r={R} fill="none" stroke={KCAL_COLOR} strokeWidth={10} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 60 60)" />
+    <View accessible accessibilityLabel={'Planned ' + k + ' of ' + target + ' kcal'} style={{ width: S, height: S }}>
+      <Svg width={S} height={S} viewBox={'0 0 ' + S + ' ' + S}>
+        {Array.from({ length: N }, (_, i) => {
+          const a = (i / N) * 2 * Math.PI - Math.PI / 2;
+          const x1 = cx + (R - len) * Math.cos(a), y1 = cx + (R - len) * Math.sin(a);
+          const x2 = cx + R * Math.cos(a), y2 = cx + R * Math.sin(a);
+          return <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={i < lit ? KCAL_COLOR : c.surface3} strokeWidth={2.4} strokeLinecap="round" />;
+        })}
       </Svg>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: font.outfit600, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, color: c.ink }}>{k.toLocaleString()}</Text>
+        <Text style={{ fontFamily: font.outfit600, fontSize: 26, lineHeight: 32, letterSpacing: -0.5, color: c.ink }}>{k.toLocaleString()}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>{'of ' + target.toLocaleString()}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>kcal</Text>
       </View>
@@ -90,16 +94,24 @@ function Ring({ k, target }: { k: number; target: number }) {
   );
 }
 
-function Bar({ label, v, target, col }: { label: string; v: number; target: number; col: string }) {
-  const over = v > target * 1.1;
+// one macro: its icon and grams on top, then a grid of dots that fills from the bottom as the day reaches the target
+function DotColumn({ Icon, label, v, target, col }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; v: number; target: number; col: string }) {
+  const COLS = 5, ROWS = 6, total = COLS * ROWS;
+  const tone = col;
+  const lit = Math.round(Math.min(1, target ? v / target : 0) * total);
   return (
-    <View accessible accessibilityLabel={label + ' ' + v + ' of ' + target + ' grams'} style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.ink }}>{label}</Text>
-        <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: over ? c.amber : c.muted }}>{v + ' / ' + target + ' g'}</Text>
+    <View accessible accessibilityLabel={label + ' ' + v + ' of ' + target + ' grams'} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Icon size={12} color={tone} />
+        <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, color: tone }}>{v + 'g'}</Text>
       </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface3, overflow: 'hidden' }}>
-        <View style={{ width: Math.min(100, target ? (v / target) * 100 : 0) + '%', height: 6, borderRadius: 3, backgroundColor: col }} />
+      <View style={{ width: COLS * 8 - 3, flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
+        {Array.from({ length: total }, (_, i) => {
+          // dots are numbered from the bottom-left, so the fill rises
+          const row = Math.floor(i / COLS), colIx = i % COLS;
+          const fromBottom = (ROWS - 1 - row) * COLS + colIx;
+          return <View key={i} style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: tone, opacity: fromBottom < lit ? 1 : 0.2 }} />;
+        })}
       </View>
     </View>
   );
@@ -116,14 +128,23 @@ export function DaySummary({ day, kcalTarget, preset, onKcal, onPreset, readOnly
   );
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ borderRadius: 24, backgroundColor: c.card, paddingVertical: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 16, overflow: 'hidden' }}>
-        <Ring k={day.k} target={kcalTarget} />
-        <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
-          <Bar label="Protein" v={day.p} target={t.p} col={MACRO_COLOR.p} />
-          <Bar label="Carbs" v={day.c} target={t.c} col={MACRO_COLOR.c} />
-          <Bar label="Fat" v={day.f} target={t.f} col={MACRO_COLOR.f} />
+      <View style={{ paddingVertical: 8, paddingHorizontal: 2, gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Dial k={day.k} target={kcalTarget} />
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', minWidth: 0 }}>
+            <DotColumn Icon={Drumstick} label="Protein" v={day.p} target={t.p} col={MACRO_COLOR.p} />
+            <DotColumn Icon={Wheat} label="Carbs" v={day.c} target={t.c} col={MACRO_COLOR.c} />
+            <DotColumn Icon={Droplet} label="Fat" v={day.f} target={t.f} col={MACRO_COLOR.f} />
+          </View>
         </View>
-        <CardEdge radius={24} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14, rowGap: 2 }}>
+          {[['protein', day.p, t.p, MACRO_COLOR.p], ['carbs', day.c, t.c, MACRO_COLOR.c], ['fat', day.f, t.f, MACRO_COLOR.f]].map(([l, v, tg, col]) => (
+            <View key={l as string} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col as string }} />
+              <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>{l + ' ' + v + ' / ' + tg + ' g'}</Text>
+            </View>
+          ))}
+        </View>
       </View>
       {readOnly ? null : (
         <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14, overflow: 'hidden' }}>
