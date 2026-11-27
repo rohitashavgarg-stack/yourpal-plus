@@ -16,7 +16,12 @@ export function useShrinkOnScroll(yOut?: SharedValue<number>) {
   return useAnimatedScrollHandler({
     onScroll: (e) => {
       const y = e.contentOffset.y;
-      // The nav no longer shrinks while scrolling; only the scroll position is reported.
+      // Scrolling down shrinks the nav to its icons; scrolling back up, or being near the top, restores it. The plus button on Plans follows.
+      const dy = y - last.value;
+      if (hidden) {
+        if (y < 24 || dy < -6) hidden.value = withTiming(0, { duration: 220 });
+        else if (dy > 6) hidden.value = withTiming(1, { duration: 220 });
+      }
       last.value = y;
       if (yOut) yOut.value = y;
     },

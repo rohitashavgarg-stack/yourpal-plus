@@ -330,12 +330,14 @@ function floorScene(id: string) {
 
 // No box: the floor plan is open and runs to the edges of the screen, fading into the page at the left, right and bottom. The plan is fully visible in the
 // middle, and the words sit under it on the plain page, so nothing covers the drawing.
-export function FloorBanner({ tag, text, onPress }: { tag: string; text: string; onPress: () => void }) {
+// With bleed (the height of the header) it starts at the very top of the screen, behind the header, and is drawn larger so it merges with it.
+export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; text: string; onPress: () => void; bleed?: number }) {
   const id = 'fb' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const big = bleed > 0;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, alignItems: 'center' }}>
-      <View style={{ width: '100%', height: 160, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width="100%" height="100%" viewBox="0 0 400 132" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, marginTop: -bleed, alignItems: 'center' }}>
+      <View style={{ width: '100%', height: big ? bleed + 250 : 160, paddingTop: big ? bleed : 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <Svg width={big ? '150%' : '100%'} height={big ? 250 : '100%'} viewBox="0 0 400 132" preserveAspectRatio="xMidYMid slice" style={big ? { position: 'absolute', top: bleed - 6, left: '-25%' } : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
           <Defs>
             <SvgGrad id={id + 'f'} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={c.bg} stopOpacity="1" />

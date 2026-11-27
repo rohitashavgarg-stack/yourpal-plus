@@ -6,7 +6,8 @@ import { c } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
-import { CategoryTiles, FloorBanner, NewMembersDeck } from '@/components/memberCards';
+import { FloorBanner, NewMembersDeck } from '@/components/memberCards';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
@@ -17,6 +18,7 @@ export default function Dashboard() {
   const { dash, isEmpty, members, inProg } = useRepo();
   const fresh = members.filter((x) => x.footer.startsWith('Joined')).map((x) => x.id);
   const { programId, showToast, done } = useStore();
+  const ins = useSafeAreaInsets();
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const ys = useRef<Record<string, number>>({});
   const mark = (k: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => (ys.current[k] = e.nativeEvent.layout.y) });
@@ -39,21 +41,7 @@ export default function Dashboard() {
 
   return (
     <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
-      <View style={{ marginTop: 4 }}>
-        {!isEmpty ? (
-          <CategoryTiles
-            items={[
-              { key: 'replies', title: 'Replies', sub: dash.replies.length + ' unread', n: dash.replies.length, kind: 'chat', color: '#4C82F7', onPress: () => go('replies') },
-              { key: 'reassess', title: 'Reassess', sub: dash.reassessments.length + ' due', n: dash.reassessments.length, kind: 'bars', color: '#8C7DFF', onPress: () => go('reassess') },
-              { key: 'requests', title: 'Requests', sub: dash.requests.length + ' waiting', n: dash.requests.length, kind: 'swap', color: '#5AA8F5', onPress: () => go('requests') },
-              { key: 'sessions', title: 'Sessions', sub: sessions.length + ' to mark today', n: sessions.length, kind: 'dumbbell', color: '#3CCB9A', onPress: () => go('carried') },
-            ]}
-          />
-        ) : null}
-        <View style={{ marginTop: 24 }}>
-          <FloorBanner tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
-        </View>
-      </View>
+      <FloorBanner bleed={ins.top + 8 + 56 + 12} tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
 
       {isEmpty ? (
         <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>
