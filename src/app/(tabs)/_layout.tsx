@@ -22,7 +22,7 @@ const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: n
 const LABELS: Record<string, string> = { dashboard: 'Dashboard', members: 'Members', chat: 'Chat', plans: 'Plans' };
 const ORDER = ['dashboard', 'members', 'chat', 'plans'];
 
-const BAR_H = 72; // the height of the bar at rest; the selected pill fills it, so the icon and name inside have room
+const BAR_H = 64; // the height of the bar at rest
 const PAD = 5; // the small margin between the selected pill and the edge of the bar
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
 const PLUS_GAP = 8; // the space between the bar and the plus button, so they read as one group

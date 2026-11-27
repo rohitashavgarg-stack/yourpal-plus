@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Plus, Search } from 'lucide-react-native';
+import { Check, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { library } from '@/mock/data';
 import { EQUIPMENT, EXERCISES, MUSCLES, TYPES, addCustomExercise } from '@/mock/exercises';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { useStore } from '@/state/store';
 import { Button, Chip, Txt } from '@/ui/primitives';
-import { SheetTitle } from '@/ui/Overlays';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { BottomAction, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 
 // The exercise library as a full page (a cross page: it comes up from the bottom and the cross closes it).
@@ -23,6 +24,7 @@ export default function Library() {
   const noun = pickerKind === 'warm' ? 'warm-up' : pickerKind === 'cool' ? 'cool-down' : 'exercise';
   const main = pickerKind === 'main';
   const [creating, setCreating] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [, bump] = useState(0);
   // filters: Equipment, Muscle and Type; one open group at a time shows its choices under the chips
   const [fl, setFl] = useState<{ Equipment?: string; Muscle?: string; Type?: string }>({});
@@ -69,50 +71,43 @@ export default function Library() {
       </View>
     );
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: Math.max(ins.top, 0) + 12 }}>
-      <SheetTitle title={pickerKind === 'main' ? 'Add an exercise' : 'Add a ' + noun} onClose={closeSheet} />
-      <View style={{ paddingHorizontal: 16, gap: 12 }}>
-        <View style={{ height: 52, borderRadius: 26, backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
-          <Search size={18} color={c.muted} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Search exercises"
-            placeholderTextColor={c.muted}
-            accessibilityLabel="Search exercises"
-            style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 15 }}
-          />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 12, paddingHorizontal: 16, paddingBottom: 160, gap: 12 }}>
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
+            <Search size={18} color={c.muted} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder="Search exercises"
+              placeholderTextColor={c.muted}
+              accessibilityLabel="Search exercises"
+              style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 15 }}
+            />
+          </View>
+          {main ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={nf ? 'Filters, ' + nf + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: nf ? c.white : c.fill, borderWidth: 1, borderColor: nf ? c.white : c.line, alignItems: 'center', justifyContent: 'center' }}>
+              <SlidersHorizontal size={20} color={nf ? c.dark : c.ink} />
+              {nf ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.white }}>{nf}</Text></View> : null}
+            </Pressable>
+          ) : null}
         </View>
-        {main ? (
-          <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {groups.map((g) => {
-                const v = fl[g.key];
-                return <Chip key={g.key} label={v ? g.key + ': ' + v : g.key} active={!!v || openGroup === g.key} onPress={() => setOpenGroup(openGroup === g.key ? null : g.key)} />;
-              })}
-              {nf ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Clear filters" onPress={() => { setFl({}); setOpenGroup(null); }} style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.accent }}>Clear</Text>
-                </Pressable>
-              ) : null}
-            </ScrollView>
-            {openGroup ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-                {groups.find((g) => g.key === openGroup)!.options.map((o) => {
-                  const on = fl[openGroup] === o;
-                  return (
-                    <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={openGroup + ' ' + o} onPress={() => setFl((x) => ({ ...x, [openGroup]: on ? undefined : o }))} style={{ height: 36, minWidth: 44, paddingHorizontal: 14, borderRadius: 18, backgroundColor: on ? c.white : c.surface2, justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{o}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
-          </>
+        {main && nf ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+            {groups.filter((g) => fl[g.key]).map((g) => (
+              <Pressable key={g.key} accessibilityRole="button" accessibilityLabel={'Remove filter, ' + g.key + ' ' + fl[g.key]} onPress={() => setFl((x) => ({ ...x, [g.key]: undefined }))} hitSlop={6} style={{ height: 34, borderRadius: 17, paddingLeft: 14, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: c.ink }}>{fl[g.key]}</Text>
+                <X size={14} color={c.muted} />
+              </Pressable>
+            ))}
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear all filters" onPress={() => setFl({})} hitSlop={6} style={{ height: 34, paddingHorizontal: 6, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.accent }}>Clear all</Text>
+            </Pressable>
+          </View>
         ) : null}
         <Txt variant="caps" style={{ marginTop: 6 }}>{main ? (showRecent ? 'Recent' : list.length + (list.length === 1 ? ' exercise' : ' exercises')) : 'Exercise library'}</Txt>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }} showsVerticalScrollIndicator={false}>
         {[...recent, ...(showRecent ? [null] : []), ...rest].map((l, idx) => l === null ? (
           <Txt key="all" variant="caps" style={{ marginTop: 20, marginBottom: 4 }}>{'All exercises, ' + rest.length}</Txt>
         ) : (
@@ -133,16 +128,27 @@ export default function Library() {
             </View>
           </Pressable>
         ))}
-        {!list.length ? <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No exercises match. Clear a filter to see more.</Txt> : null}
+        {!list.length ? <Txt variant="sub" style={{ textAlign: 'center', paddingTop: 24 }}>No exercises match.</Txt> : null}
+        {main && needle ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={'Create ' + q.trim() + ' as your own exercise'} onPress={() => setCreating(true)} style={{ minHeight: 60, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, marginTop: 4 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Plus size={18} color={c.ink} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'Create “' + q.trim() + '”'}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Can’t find it? Add it as your own exercise.</Text>
+            </View>
+          </Pressable>
+        ) : null}
       </ScrollView>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(ins.bottom, 12) + 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <PageHeader title={pickerKind === 'main' ? 'Add an exercise' : 'Add a ' + noun} close onBack={closeSheet} />
+      <BottomAction>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* creating your own exercise is a small round button beside the main one, as on the plan page */}
         {main ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Create an exercise" onPress={() => setCreating(true)} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
             <Plus size={24} color={c.ink} />
           </Pressable>
         ) : null}
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, borderRadius: 28, backgroundColor: c.bg }}>
         <Button
           label={chosen.length ? `Add ${chosen.length} ${noun}${chosen.length > 1 ? 's' : ''}` : 'Pick a ' + noun}
           disabled={!chosen.length}
@@ -154,6 +160,31 @@ export default function Library() {
         />
         </View>
       </View>
+      </BottomAction>
+      <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
+        <SheetTitle title="Filter exercises" sub={list.length + (list.length === 1 ? ' exercise matches' : ' exercises match')} onClose={() => setFiltersOpen(false)} />
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 22, paddingBottom: 12 }}>
+          {groups.map((g) => (
+            <View key={g.key} style={{ gap: 10 }}>
+              <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{g.key}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {['Any', ...g.options].map((o) => {
+                  const on = (fl[g.key] ?? 'Any') === o;
+                  return (
+                    <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={g.key + ' ' + o} onPress={() => setFl((x) => ({ ...x, [g.key]: o === 'Any' ? undefined : o }))} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+                      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{o}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingTop: 8 }}>
+          <View style={{ flex: 1 }}><Button label="Clear" kind="dark" height={56} onPress={() => setFl({})} /></View>
+          <View style={{ flex: 1.6 }}><Button label={'Show ' + list.length + (list.length === 1 ? ' exercise' : ' exercises')} kind="white" height={56} onPress={() => setFiltersOpen(false)} /></View>
+        </View>
+      </Sheet>
     </View>
   );
 }

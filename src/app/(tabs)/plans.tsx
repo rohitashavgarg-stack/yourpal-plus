@@ -17,6 +17,8 @@ import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
 import { InPageBar, ScreenShell } from '@/ui/Shell';
 import { SearchRow } from '@/components/dashboardCards';
+import { PlansBanner } from '@/components/PlansBanner';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
@@ -335,9 +337,12 @@ export default function Plans() {
   return (
     <>
     <ScreenShell glowKey="plans" title="Plans" sticky={<Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} />} pinAfter={14}>
+      <Animated.View key={'banner' + kind} entering={FadeIn.duration(320)}>
+        <PlansBanner kind={diet ? 'diet' : 'workout'} bleed={ins.top + 8 + 56 + 12} />
+      </Animated.View>
       <View style={{ gap: 12 }}>
         <InPageBar><Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} /></InPageBar>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Animated.View key={'cta' + kind} entering={FadeIn.duration(240)} style={{ flexDirection: 'row', gap: 12 }}>
           <Pressable
             onPress={() => router.push(('/draft?kind=' + (diet ? 'diet' : 'workout')) as never)}
             accessibilityRole="button"
@@ -369,7 +374,7 @@ export default function Plans() {
             </View>
             <CardEdge radius={24} />
           </Pressable>
-        </View>
+        </Animated.View>
       </View>
       <View style={{ marginTop: 24, gap: 12 }}>
         <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} />
@@ -406,11 +411,11 @@ export default function Plans() {
           </View>
         ) : null}
       </View>
-      <View style={{ marginTop: 16 }}>
+      <Animated.View key={'list' + kind} entering={FadeIn.duration(260)} style={{ marginTop: 16 }}>
         {/* while a menu is open, a tap anywhere else on the list just closes it */}
         {menuFor ? <Pressable accessibilityLabel="Close menu" onPress={() => setMenuFor(null)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 }} /> : null}
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
-      </View>
+      </Animated.View>
     </ScreenShell>
     <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
       <SheetTitle title="Filter plans" sub="Show plans that suit this person." onClose={() => setFiltersOpen(false)} />

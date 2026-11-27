@@ -37,6 +37,7 @@ export default function RootLayout() {
             <Stack.Screen name="new-plan" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="library" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="food-detail" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="foods" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
           <Sheets />

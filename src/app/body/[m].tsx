@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Calendar } from 'lucide-react-native';
@@ -7,6 +7,7 @@ import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { Card } from '@/ui/primitives';
 import { BmiBar } from '@/ui/BmiBar';
+import { BodyFigure } from '@/ui/BodyFigure';
 import { PageHeader } from '@/ui/Shell';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 
@@ -46,7 +47,7 @@ export default function BodyPage() {
                 <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 30, color: c.ink }}>{m.weightKg.toFixed(1)}<Text style={{ fontSize: 14, color: c.muted }}> kg</Text></Text>
               </View>
             </View>
-            <Image source={require('../../../assets/anatomy.png')} resizeMode="contain" accessibilityElementsHidden style={{ width: 110, height: 280 }} />
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><BodyFigure width={110} height={280} /></View>
           </View>
         </Card>
         <Card pad={16}>

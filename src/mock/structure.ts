@@ -12,12 +12,12 @@ export const STRUCTURE: Record<string, Structure> = {
   dr1: { days: ['Push', 'Pull', '', 'Legs', 'Cardio', '', ''], sub: ['6 ex', '6 ex', '', '6 ex', '5 ex', '', ''], phases: [{ name: 'Foundation', weeks: 2 }, { name: 'Build', weeks: 3 }, { name: 'Burn', weeks: 3 }] },
 };
 
-export type FoodItem = { id: string; name: string; kcal: number };
+export type FoodItem = { id: string; name: string; kcal: number; p?: number; c?: number; f?: number; por?: number; mark?: 'veg' | 'egg' | 'non'; serving?: string }; // kcal and macros are for one serving; por is how many servings
 export type Meal = { id: string; name: string; time: string; items: FoodItem[] };
 
 export const defaultMeals = (): Meal[] => [
-  { id: 'b', name: 'Breakfast', time: '8:00 AM', items: [{ id: 'b1', name: 'Oats with banana', kcal: 320 }, { id: 'b2', name: 'Two boiled eggs', kcal: 150 }] },
-  { id: 'l', name: 'Lunch', time: '1:00 PM', items: [{ id: 'l1', name: 'Dal, rice and salad', kcal: 520 }] },
-  { id: 's', name: 'Snack', time: '5:00 PM', items: [{ id: 's1', name: 'Fruit and nuts', kcal: 200 }] },
-  { id: 'd', name: 'Dinner', time: '8:00 PM', items: [{ id: 'd1', name: 'Roti, paneer and vegetables', kcal: 480 }] },
+  { id: 'b', name: 'Breakfast', time: '8:00 AM', items: [{ id: 'b1', name: 'Oats', kcal: 215 }, { id: 'b2', name: 'Banana', kcal: 105 }, { id: 'b3', name: 'Boiled egg', kcal: 75, por: 2 }] },
+  { id: 'l', name: 'Lunch', time: '1:00 PM', items: [{ id: 'l1', name: 'Dal', kcal: 220 }, { id: 'l2', name: 'Steamed rice', kcal: 240 }, { id: 'l3', name: 'Green salad', kcal: 60 }] },
+  { id: 's', name: 'Snack', time: '5:00 PM', items: [{ id: 's1', name: 'Mixed fruit', kcal: 100 }, { id: 's2', name: 'Almonds', kcal: 100 }] },
+  { id: 'd', name: 'Dinner', time: '8:00 PM', items: [{ id: 'd1', name: 'Roti', kcal: 100, por: 2 }, { id: 'd2', name: 'Paneer curry', kcal: 200 }, { id: 'd3', name: 'Mixed vegetables', kcal: 80 }] },
 ];

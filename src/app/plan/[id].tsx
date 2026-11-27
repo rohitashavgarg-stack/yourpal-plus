@@ -11,6 +11,7 @@ import { EXERCISES } from '@/mock/exercises';
 import { GOAL_ICON } from '@/ui/goalIcons';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { ContextMenu, MenuItem } from '@/ui/ContextMenu';
+import { DaySummary, MacroSplit, MacroText, eff, sumOf, macrosOfLib } from '@/components/DietParts';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
@@ -190,8 +191,11 @@ export default function PlanEditor() {
   const slot = diet ? day : day * 2 + sess;
   const hasSecond = !diet && exDays[day * 2 + 1].length > 0;
   const exs = exDays[slot];
-  const target = plan && plan.id.endsWith('18') ? 1800 : 1800;
-  const dayKcal = mealDays[day].reduce((a, m) => a + m.items.reduce((b, f) => b + f.kcal, 0), 0);
+  const [kcalTarget, setKcalTarget] = useState(1800); // the calories a day this plan aims for
+  const [macroPreset, setMacroPreset] = useState('Balanced'); // how the calories split into protein, carbs and fat
+  const dayTotals = sumOf(mealDays[day].flatMap((m) => m.items));
+  const target = kcalTarget;
+  const dayKcal = dayTotals.k;
   const meals = mealDays[day];
   const setExs = (fn: (s: Exercise[]) => Exercise[]) => { onSaving(); setExDays((d) => d.map((x, i) => (i === slot ? fn(x) : x))); };
   const setMeals = (fn: (s: Meal[]) => Meal[]) => { onSaving(); setMealDays((d) => d.map((x, i) => (i === day ? fn(x) : x))); };
@@ -204,7 +208,7 @@ export default function PlanEditor() {
   const addReps = stepN * rp.reps;
   const showEx = exs.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x, w: e.type === 'Weighted' ? x.w + addKg : x.w, r: e.type === 'Timed' ? x.r : x.r + addReps })) }));
   const lockedMsg = () => showToast('Week 1 sets the plan. Open week 1 to change it.');
-  const dayTitle = diet ? (meals.length ? dn(day) + ', ' + meals.reduce((a, m) => a + m.items.reduce((b, f) => b + f.kcal, 0), 0).toLocaleString() + ' kcal' : dn(day) + ', nothing planned') : hasSecond ? dn(day) + ', 2 workouts' : exs.length ? dn(day) + (label ? ', ' + label + ' day' : '') : dn(day) + ', rest day';
+  const dayTitle = diet ? (meals.length ? dn(day) + ', ' + dayKcal.toLocaleString() + ' kcal' : dn(day) + ', nothing planned') : hasSecond ? dn(day) + ', 2 workouts' : exs.length ? dn(day) + (label ? ', ' + label + ' day' : '') : dn(day) + ', rest day';
 
   const addExercises = () => {
     if (locked) return lockedMsg();
@@ -237,7 +241,8 @@ export default function PlanEditor() {
     pickerCb.current = (ids, name) => {
       const items: FoodItem[] = ids.map((id) => {
         const x = foodLibrary.find((y) => y.id === id)!;
-        return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: x.kcal };
+        const m = macrosOfLib(x);
+        return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: x.kcal, p: m.p, c: m.c, f: m.f, mark: x.mark, serving: x.serving };
       });
       if (!items.length) return;
       if (meal === 'new') setMeals((m) => [...m, { id: 'm' + Math.random().toString(36).slice(2, 6), name: name || 'Meal', time: '', items }]);
@@ -399,32 +404,62 @@ export default function PlanEditor() {
     );
   };
 
+  const setPor = (mealId: string, foodId: string, por: number) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, items: x.items.map((i) => (i.id === foodId ? { ...i, por } : i)) } : x)));
+  // a meal: its name and time, calories, how they split, then every food with its own macros and servings
   const renderMeal = (m: Meal) => {
-    const kcal = m.items.reduce((a, f2) => a + f2.kcal, 0);
+    const tot = sumOf(m.items);
     const Ic = MEAL_ICON[m.name] ?? Apple;
+    const markCol = (k: string) => (k === 'non' ? '#E5484D' : k === 'egg' ? '#E5A93D' : '#1FB67A');
     return (
       <Card key={m.id} pad={0}>
-        <View style={{ padding: 16, gap: 12 }}>
+        <View style={{ padding: 16, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
-              <Ic size={24} color={c.good} />
+            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ic size={22} color={c.good} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{m.name}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{m.time ? m.time : 'No time set'}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{(m.time ? m.time : 'No time set') + ', ' + m.items.length + (m.items.length === 1 ? ' food' : ' foods')}</Text>
             </View>
-            <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{kcal}<Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}> kcal</Text></Text>
+            <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: c.ink }}>{tot.k}<Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}> kcal</Text></Text>
           </View>
           <View style={{ gap: 8 }}>
-            {m.items.map((f2) => (
-              <View key={f2.id} style={{ minHeight: 48, borderRadius: 14, backgroundColor: c.surface2, paddingLeft: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
-                <Text style={{ width: 40, textAlign: 'right', fontFamily: font.geist500, fontSize: 14, color: c.muted }}>{f2.kcal}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f2.name} onPress={() => setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== f2.id) } : x)).filter((x) => x.items.length > 0))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Trash2 size={16} color={c.muted} />
-                </Pressable>
-              </View>
-            ))}
+            <MacroSplit p={tot.p} c={tot.c} f={tot.f} />
+            <MacroText p={tot.p} c={tot.c} f={tot.f} size={13} />
+          </View>
+          <View style={{ gap: 8 }}>
+            {m.items.map((f2) => {
+              const e = eff(f2);
+              return (
+                <View key={f2.id} style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: markCol(e.mark), alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: markCol(e.mark) }} />
+                    </View>
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Details of ' + f2.name} onPress={() => router.push(('/food-detail?name=' + encodeURIComponent(f2.name) + '&kcal=' + f2.kcal + '&por=' + e.por) as never)} style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
+                    </Pressable>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{e.k}<Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}> kcal</Text></Text>
+                  </View>
+                  <MacroText p={e.p} c={e.c} f={e.f} size={12.5} plain />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 18, backgroundColor: c.surface3 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'Less of ' + f2.name} disabled={e.por <= 0.5} onPress={() => setPor(m.id, f2.id, Math.max(0.5, e.por - 0.5))} hitSlop={4} style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: e.por <= 0.5 ? 0.35 : 1 }}>
+                        <Minus size={16} color={c.ink} />
+                      </Pressable>
+                      <Text style={{ minWidth: 76, textAlign: 'center', fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{(e.por === 1 ? '' : e.por + ' x ') + e.serving}</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'More of ' + f2.name} disabled={e.por >= 6} onPress={() => setPor(m.id, f2.id, Math.min(6, e.por + 0.5))} hitSlop={4} style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: e.por >= 6 ? 0.35 : 1 }}>
+                        <Plus size={16} color={c.ink} />
+                      </Pressable>
+                    </View>
+                    <View style={{ flex: 1 }} />
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f2.name} onPress={() => setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== f2.id) } : x)).filter((x) => x.items.length > 0))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                      <Trash2 size={16} color={c.muted} />
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={'Add food to ' + m.name} onPress={() => openFoods(m.id)} style={{ height: 44, borderRadius: 22, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Plus size={16} color={c.ink} />
@@ -516,17 +551,7 @@ export default function PlanEditor() {
         ) : null}
 
 
-        {diet ? (
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, letterSpacing: 1.4, color: c.muted }}>CALORIES</Text>
-              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: dayKcal > target + 100 ? c.amber : c.muted }}>{dayKcal.toLocaleString()} of {target.toLocaleString()} kcal</Text>
-            </View>
-            <ProgressBar value={target ? dayKcal / target : 0} height={6} color={dayKcal > target + 100 ? c.amber : c.good} />
-          </View>
-        ) : (
-          null
-        )}
+        {diet ? <DaySummary day={dayTotals} kcalTarget={kcalTarget} preset={macroPreset} onKcal={setKcalTarget} onPreset={setMacroPreset} readOnly={locked} /> : null}
 
 
         {!diet ? (
