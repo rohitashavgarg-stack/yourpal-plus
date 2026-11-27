@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, Clock, Flame, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, Clock, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
@@ -76,6 +76,28 @@ const toExercise = (libId: string): Exercise => {
   return { id: l.id + '-' + Math.random().toString(36).slice(2, 6), name: l.name, muscles: l.muscles, type, sets: [1, 2, 3].map(() => ({ ...set })) };
 };
 
+// The grip on a food card. Press it and drag: the card follows the finger and the meal under it lights up; let go over a meal to move the food there.
+function DragHandle({ onStart, onMove, onEnd }: { onStart: (pageY: number) => void; onMove: (dy: number) => void; onEnd: (dy: number) => void }) {
+  const cb = useRef({ onStart, onMove, onEnd });
+  cb.current = { onStart, onMove, onEnd };
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => cb.current.onStart(e.nativeEvent.pageY),
+      onPanResponderMove: (_, g) => cb.current.onMove(g.dy),
+      onPanResponderRelease: (_, g) => cb.current.onEnd(g.dy),
+      onPanResponderTerminate: (_, g) => cb.current.onEnd(g.dy),
+    }),
+  ).current;
+  return (
+    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="Drag to another meal" style={{ width: 24, height: 32, marginLeft: -4, alignItems: 'center', justifyContent: 'center', cursor: 'grab', userSelect: 'none', touchAction: 'none' } as never}>
+      <GripVertical size={16} color={c.muted} />
+    </View>
+  );
+}
+
 export default function PlanEditor() {
   // a new plan made from the Plans list arrives with its name, goal, level and length already chosen
   const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam, food: foodParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string; food?: string }>();
@@ -131,6 +153,11 @@ export default function PlanEditor() {
   const [mealText, setMealText] = useState('');
   // the three dots of a food: its menu, the food being edited (a draft of its fields) and the food being copied to another meal
   const [foodMenu, setFoodMenu] = useState<null | string>(null); // "mealId:foodId"
+  // a food being dragged: where it came from, how far it has moved and which meal is under it
+  const [drag, setDrag] = useState<null | { mealId: string; foodId: string; dy: number; over: string | null }>(null);
+  const mealRefs = useRef<Record<string, { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null>>({});
+  const mealRects = useRef<Record<string, { y: number; h: number }>>({});
+  const dragStartY = useRef(0);
   const [editFood, setEditFood] = useState<null | { mealId: string; foodId: string }>(null);
   const [fd, setFd] = useState({ name: '', kcal: '', p: '', c: '', f: '', serving: '', mark: 'veg' as 'veg' | 'egg' | 'non' });
   const [copyFood, setCopyFood] = useState<null | { mealId: string; foodId: string }>(null);
@@ -439,6 +466,28 @@ export default function PlanEditor() {
     { label: 'Copy to other days', Icon: Copy, onPress: () => { setMealMenu(null); setCopyDays([]); setCopyFor(m.id); } },
     { label: 'Delete meal', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setMealMenu(null); setMeals((arr) => arr.filter((x) => x.id !== m.id)); showToast(m.name + ' deleted'); } },
   ];
+  const overMeal = (pointerY: number) => Object.entries(mealRects.current).find(([, r]) => pointerY >= r.y && pointerY <= r.y + r.h)?.[0] ?? null;
+  const startDrag = (mealId: string, foodId: string, pageY: number) => {
+    dragStartY.current = pageY;
+    mealRects.current = {};
+    Object.entries(mealRefs.current).forEach(([id, ref]) => ref?.measureInWindow((_x, y, _w, h) => { mealRects.current[id] = { y, h }; }));
+    setFoodMenu(null);
+    setMealMenu(null);
+    setDrag({ mealId, foodId, dy: 0, over: null });
+  };
+  const moveDrag = (dy: number) => setDrag((d) => (d ? { ...d, dy, over: overMeal(dragStartY.current + dy) } : d));
+  const endDrag = (dy: number) => {
+    const d = drag;
+    const to = overMeal(dragStartY.current + dy);
+    setDrag(null);
+    if (!d || !to || to === d.mealId) return;
+    const src = meals.find((x) => x.id === d.mealId);
+    const item = src?.items.find((i) => i.id === d.foodId);
+    const dest = meals.find((x) => x.id === to);
+    if (!item || !dest) return;
+    setMeals((arr) => arr.map((x) => (x.id === d.mealId ? { ...x, items: x.items.filter((i) => i.id !== d.foodId) } : x.id === to ? { ...x, items: [...x.items, item] } : x)));
+    showToast(item.name + ' moved to ' + dest.name);
+  };
   const patchFood = (mealId: string, foodId: string, patch: Partial<FoodItem>) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, items: x.items.map((i) => (i.id === foodId ? { ...i, ...patch } : i)) } : x)));
   const foodStamp = () => 'f' + Math.random().toString(36).slice(2, 6);
   const foodItems = (m: Meal, it: FoodItem): MenuItem[] => [
@@ -470,7 +519,7 @@ export default function PlanEditor() {
     const Ic = MEAL_ICON[m.name] ?? Apple;
     const markCol = (k: string) => (k === 'non' ? '#E5484D' : k === 'egg' ? '#E5A93D' : '#1FB67A');
     return (
-      <View key={m.id} style={{ zIndex: mealMenu === m.id || (foodMenu ?? '').startsWith(m.id + ':') ? 20 : 0 }}>
+      <View key={m.id} ref={(r) => { mealRefs.current[m.id] = r; }} style={{ zIndex: drag?.mealId === m.id ? 40 : mealMenu === m.id || (foodMenu ?? '').startsWith(m.id + ':') ? 20 : 0 }}>
       <View style={{ borderRadius: 24, backgroundColor: c.card }}>
         <View style={{ padding: 16, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -502,8 +551,9 @@ export default function PlanEditor() {
             {m.items.map((f2) => {
               const e = eff(f2);
               return (
-                <View key={f2.id} style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10, zIndex: foodMenu === m.id + ':' + f2.id ? 20 : 0 }}>
+                <View key={f2.id} style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10, zIndex: foodMenu === m.id + ':' + f2.id ? 20 : 0, ...(drag?.foodId === f2.id ? { zIndex: 50, transform: [{ translateY: drag.dy }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, borderWidth: 1, borderColor: c.accent } : null) }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <DragHandle onStart={(y) => startDrag(m.id, f2.id, y)} onMove={moveDrag} onEnd={endDrag} />
                     <View style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: markCol(e.mark), alignItems: 'center', justifyContent: 'center' }}>
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: markCol(e.mark) }} />
                     </View>
@@ -539,6 +589,7 @@ export default function PlanEditor() {
           </Pressable>
         </View>
       <CardEdge radius={24} />
+      {drag && drag.over === m.id && drag.mealId !== m.id ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 24, borderWidth: 2, borderColor: c.accent, backgroundColor: 'rgba(76,130,247,0.08)' }} /> : null}
       </View>
       {mealMenu === m.id ? <ContextMenu items={mealItems(m)} style={[{ right: 12 }, meals.length > 2 && meals.indexOf(m) >= meals.length - 1 ? { bottom: 60 } : { top: 60 }]} /> : null}
       </View>
@@ -604,7 +655,7 @@ export default function PlanEditor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="editor" />
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112, paddingHorizontal: 16, paddingBottom: 150, gap: 12 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112, paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
         {locked ? (
           <Card pad={16}>
             <View style={{ gap: 12 }}>
