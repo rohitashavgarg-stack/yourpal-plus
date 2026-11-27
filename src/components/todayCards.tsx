@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Flame, MessageCircle, Users } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -133,20 +134,48 @@ export function SlippingList({ rows, onNudge }: { rows: { id: string; memberId: 
   );
 }
 
-// The trainer's week in two numbers: how many members trained and how quickly replies went out.
+// The progress of today's sessions, drawn under the hero card rather than inside it: one segment per session, lit when it is marked.
+export function DayProgress({ cards, done }: { cards: PtCard[]; done: Record<string, boolean> }) {
+  const marked = cards.filter((p) => done[p.memberId]).length;
+  return (
+    <View style={{ gap: 8, paddingHorizontal: 4 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {cards.map((p) => <View key={p.memberId} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: done[p.memberId] ? c.good : c.surface3 }} />)}
+      </View>
+      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{marked + ' of ' + cards.length + ' marked today'}</Text>
+    </View>
+  );
+}
+
+// The trainer's week in two numbers: how many members trained and how quickly replies went out. Each tile has its own colour, a glow and an icon.
 export function WeekStrip({ trained, total, replied, streak }: { trained: number; total: number; replied: string; streak: number }) {
-  const T = ({ label, big, line }: { label: string; big: string; line: string }) => (
-    <View style={{ flex: 1, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 2, overflow: 'hidden' }}>
-      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{label}</Text>
+  const T = ({ label, big, line, from, glow, Icon, tint, bar, LineIcon, lineTint }: { label: string; big: string; line: string; from: string; glow: string; Icon: React.ComponentType<{ size?: number; color?: string }>; tint: string; bar?: number; LineIcon?: React.ComponentType<{ size?: number; color?: string }>; lineTint?: string }) => (
+    <View style={{ flex: 1, minHeight: 138, borderRadius: 22, padding: 14, gap: 2, overflow: 'hidden', backgroundColor: '#14171C' }}>
+      <LinearGradient pointerEvents="none" colors={[from, '#14171C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', right: -60, top: -70 }}>
+        <SoftGlow color={glow} size={190} opacity={0.4} />
+      </View>
+      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+        <Icon size={19} color={tint} />
+      </View>
+      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.7)' }}>{label}</Text>
       <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 32, letterSpacing: -0.5, color: c.ink }}>{big}</Text>
-      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{line}</Text>
-      <CardEdge radius={20} />
+      {bar !== undefined ? (
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.14)', marginTop: 4 }}>
+          <View style={{ width: Math.round(bar * 100) + '%', height: 4, borderRadius: 2, backgroundColor: tint }} />
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: bar !== undefined ? 4 : 2 }}>
+        {LineIcon ? <LineIcon size={14} color={lineTint} /> : null}
+        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.7)' }}>{line}</Text>
+      </View>
+      <CardEdge radius={22} />
     </View>
   );
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
-      <T label="Members who trained" big={trained + ' of ' + total} line="This week" />
-      <T label="Replied within a day" big={replied} line={streak + ' day streak'} />
+      <T label="Members who trained" big={trained + ' of ' + total} line="This week" from="#17463A" glow="#3CCB9A" Icon={Users} tint="#3CCB9A" bar={total ? trained / total : 0} />
+      <T label="Replied within a day" big={replied} line={streak + ' day streak'} from="#1B3358" glow="#4C82F7" Icon={MessageCircle} tint="#8FB2FF" LineIcon={Flame} lineTint="#FF9A4D" />
     </View>
   );
 }

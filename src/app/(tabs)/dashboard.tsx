@@ -7,7 +7,7 @@ import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
 import { NewMembersDeck } from '@/components/memberCards';
-import { SlippingList, TodayCard, TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
+import { DayProgress, SlippingList, TodayCard, TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { NoteField } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
@@ -18,7 +18,7 @@ import {
 export default function Dashboard() {
   const { dash, isEmpty, members, inProg } = useRepo();
   const fresh = members.filter((x) => x.footer.startsWith('Joined')).map((x) => x.id);
-  const { programId, showToast } = useStore();
+  const { programId, showToast, done } = useStore();
   const ys = React.useRef<Record<string, number>>({});
   const mark = (k: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => (ys.current[k] = e.nativeEvent.layout.y) });
   const [nudge, setNudge] = useState<string | null>(null);
@@ -49,6 +49,9 @@ export default function Dashboard() {
       {!isEmpty && sessions.length ? (
         <View style={{ marginTop: 4 }}>
           <TodayCard cards={sessions} />
+          <View style={{ marginTop: 12 }}>
+            <DayProgress cards={sessions} done={done} />
+          </View>
         </View>
       ) : null}
 
