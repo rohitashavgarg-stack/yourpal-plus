@@ -3,34 +3,72 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
-import { CardEdge } from '@/ui/Glass';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CardEdge, SoftGlow } from '@/ui/Glass';
+import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
 import type { PtCard } from '@/mock/data';
 
-// The top of the dashboard: who the trainer sees next and how many sessions are left to mark today.
+// The top of the dashboard: one card for the day. A glow and a solid dumbbell sit behind the big number, then who is next with the two things
+// a trainer does about it, then the rest of today's sessions as short rows. It replaces a separate Sessions to mark section.
 export function TodayCard({ cards }: { cards: PtCard[] }) {
   const first = cards[0];
   if (!first) return null;
   const m = memberById(first.memberId);
+  const rest = cards.slice(1);
   return (
-    <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14, overflow: 'hidden' }}>
-      <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Today, ' + cards.length + (cards.length === 1 ? ' session' : ' sessions')}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + m.name} onPress={() => router.push('/member/' + m.id as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Avatar name={m.name} size={52} />
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{'Next: ' + m.name}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{first.strip}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{first.week + ', ' + (m.left ?? 0) + ' sessions left'}</Text>
+    <View style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: '#14171C' }}>
+      <LinearGradient pointerEvents="none" colors={['#1D3556', '#172233', '#14171C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', right: -70, top: -90 }}>
+        <SoftGlow color="#3CCB9A" size={320} opacity={0.32} />
+      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', left: -90, bottom: -120 }}>
+        <SoftGlow color="#4C82F7" size={300} opacity={0.22} />
+      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', right: 10, top: 0 }}>
+        <Hero3D kind="plans" hue="green" size={100} />
+      </View>
+      <View style={{ padding: 18, gap: 16 }}>
+        <View style={{ minHeight: 84, justifyContent: 'center', paddingRight: 110 }}>
+          <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.62)' }}>Today</Text>
+          <Text style={{ fontFamily: font.geist400, fontSize: 34, lineHeight: 44, letterSpacing: -1.2, color: c.ink }}>{cards.length + (cards.length === 1 ? ' session' : ' sessions')}</Text>
+          <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.62)' }}>to mark today</Text>
         </View>
-      </Pressable>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button label="Mark session" kind="white" height={48} flex onPress={() => router.push(('/sessions/' + m.id + '?mark=done') as never)} />
-        <Button label="Message" kind="grey" height={48} onPress={() => router.push('/thread/' + m.id as never)} />
+        <View style={{ borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: 14, gap: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + m.name} onPress={() => router.push('/member/' + m.id as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Avatar name={m.name} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.accent }}>Next up</Text>
+              <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{m.name}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{first.week + ', ' + (m.left ?? 0) + ' sessions left'}</Text>
+            </View>
+          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button label="Mark session" kind="white" height={46} flex onPress={() => router.push(('/sessions/' + m.id + '?mark=done') as never)} />
+            <Button label="Message" kind="grey" height={46} onPress={() => router.push('/thread/' + m.id as never)} />
+          </View>
+        </View>
+        {rest.length ? (
+          <View style={{ gap: 4 }}>
+            {rest.map((p) => {
+              const r = memberById(p.memberId);
+              return (
+                <View key={p.memberId} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Avatar name={r.name} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.name}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{p.strip}</Text>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Mark session for ' + r.name} onPress={() => router.push(('/sessions/' + r.id + '?mark=done') as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.12)', justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.ink }}>Mark</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {cards.map((p, i) => <View key={p.memberId} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i === 0 ? c.accent : c.surface3 }} />)}
-      </View>
-      <CardEdge radius={24} />
+      <CardEdge radius={28} />
     </View>
   );
 }

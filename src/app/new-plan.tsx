@@ -8,6 +8,7 @@ import { c, font } from '@/theme/tokens';
 import { Button, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Segmented } from '@/ui/Segmented';
+const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 import { plans as libraryPlans } from '@/mock/data';
@@ -72,7 +73,7 @@ export default function NewPlan() {
   const who = editing ? memberById(memberParam as string) : null;
   const ins = useSafeAreaInsets();
   const GOALS = diet ? GOALS_DIET : GOALS_WORKOUT;
-  const steps = (diet ? ['basics', 'length'] : ['basics', 'level', 'schedule']) as readonly ('basics' | 'level' | 'schedule' | 'length')[];
+  const steps = (diet ? ['basics', 'about', 'length'] : ['basics', 'about', 'level', 'schedule']) as readonly ('basics' | 'about' | 'level' | 'schedule' | 'length')[];
   const [i, setI] = useState(0);
   const [goal, setGoal] = useState('Weight loss');
   const [weeksN, setWeeksN] = useState(8);
@@ -82,6 +83,12 @@ export default function NewPlan() {
   const [mins, setMins] = useState(45);
   const [prefs, setPrefs] = useState<string[]>([]);
   const [foodPref, setFoodPref] = useState<string[]>(['Veg']);
+  const [gender, setGender] = useState('Any');
+  const [ageR, setAgeR] = useState('25-30');
+  const [hMin, setHMin] = useState('');
+  const [hMax, setHMax] = useState('');
+  const [wMin, setWMin] = useState('');
+  const [wMax, setWMax] = useState('');
   const weeks = weeksN + ' weeks';
   const [name, setName] = useState('Weight loss, 8 weeks');
   const [touched, setTouched] = useState(false);
@@ -94,6 +101,7 @@ export default function NewPlan() {
     if (saved) {
       setName(saved.name); setTouched(true); setGoal(saved.goal); setWeeksN(saved.weeksN); setLevel(saved.level);
       setDays(saved.days); setTwice(saved.twice); setMins(saved.mins); setPrefs(saved.prefs); if (saved.foodPref) setFoodPref(saved.foodPref);
+      if (saved.gender) { setGender(saved.gender); setAgeR(saved.ageR); setHMin(saved.hMin ?? ''); setHMax(saved.hMax ?? ''); setWMin(saved.wMin ?? ''); setWMax(saved.wMax ?? ''); }
       return;
     }
     const lp = libraryPlans.find((p) => p.id === planParam);
@@ -113,12 +121,12 @@ export default function NewPlan() {
     const n = name.trim() || suggested;
     if (editing && who) {
       // the answers go to this member's copy of the plan; the exercises stay as they are
-      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, prefs, foodPref } });
+      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, days, twice, mins, prefs, foodPref, gender, ageR, hMin, hMax, wMin, wMax } });
       showToast('Plan updated for ' + who.name.split(' ')[0]);
       leave();
       return;
     }
-    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks) + (diet ? '&food=' + encodeURIComponent(foodPref.join(',')) : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
+    router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(weeks) + '&for=' + encodeURIComponent([gender, ageR + ' yrs', hMin && hMax ? hMin + ' to ' + hMax + ' cm' : '', wMin && wMax ? wMin + ' to ' + wMax + ' kg' : ''].filter(Boolean).join(', ')) + (diet ? '&food=' + encodeURIComponent(foodPref.join(',')) : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
   };
   const next = () => (last ? start() : setI(i + 1));
   const back = () => (i > 0 ? setI(i - 1) : leave());
@@ -147,6 +155,43 @@ export default function NewPlan() {
                       </Pressable>
                     );
                   })}
+                </View>
+              </View>
+            </>
+          ) : null}
+
+          {cur === 'about' ? (
+            <>
+              <Head title="Who is it for?" sub="Describe the people this plan suits. Skip what you do not know." />
+              <View>
+                <Label>Gender</Label>
+                <Segmented items={['Any', 'Male', 'Female']} value={gender} onChange={setGender} />
+              </View>
+              <View>
+                <Label>Age range</Label>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+                  {AGES.map((a) => {
+                    const on = ageR === a;
+                    return (
+                      <Pressable key={a} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a + ' years'} onPress={() => setAgeR(a)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                        <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{a + ' yrs'}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+              <View>
+                <Label value={hMin && hMax ? hMin + ' to ' + hMax + ' cm' : undefined}>Height range</Label>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flex: 1 }}><Field solid value={hMin} onChangeText={(v) => setHMin(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+                  <View style={{ flex: 1 }}><Field solid value={hMax} onChangeText={(v) => setHMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+                </View>
+              </View>
+              <View>
+                <Label value={wMin && wMax ? wMin + ' to ' + wMax + ' kg' : undefined}>Weight range</Label>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flex: 1 }}><Field solid value={wMin} onChangeText={(v) => setWMin(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 60" accessibilityLabel="Weight from, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} /></View>
+                  <View style={{ flex: 1 }}><Field solid value={wMax} onChangeText={(v) => setWMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 75" accessibilityLabel="Weight to, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} /></View>
                 </View>
               </View>
             </>

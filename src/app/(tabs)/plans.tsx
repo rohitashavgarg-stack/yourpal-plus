@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Sparkles, Target, Trash2, Utensils, X } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Send, Sparkles, Target, Trash2, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -191,7 +191,7 @@ function ActionRow({ Icon, label, tint = c.ink, onPress }: { Icon: React.Compone
 
 // The menu floats right under the three dots, like a context menu: pin, edit, duplicate, then delete set apart in red.
 // Near the bottom of the list it opens upward so it is not cut off.
-function PlanMenu({ p, pinned, up, onPin, onEdit, onDuplicate, onDelete }: { p: PlanTileT; pinned: boolean; up: boolean; onPin: () => void; onEdit: () => void; onDuplicate: () => void; onDelete: () => void }) {
+function PlanMenu({ p, pinned, up, onPin, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; pinned: boolean; up: boolean; onPin: () => void; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const Noun = p.kind === 'diet' ? 'Diet Plan' : 'Workout Plan';
   return (
     <View
@@ -204,6 +204,7 @@ function PlanMenu({ p, pinned, up, onPin, onEdit, onDuplicate, onDelete }: { p: 
     >
       <ActionRow Icon={Pin} label={(pinned ? 'Unpin ' : 'Pin ') + Noun} onPress={onPin} />
       <ActionRow Icon={Pencil} label={'Edit ' + Noun} onPress={onEdit} />
+      <ActionRow Icon={Send} label="Attach to members" onPress={onAttach} />
       <ActionRow Icon={Copy} label={'Duplicate ' + Noun} onPress={onDuplicate} />
       <View style={{ height: 1, marginVertical: 4, marginHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.1)' }} />
       <ActionRow Icon={Trash2} label={'Delete ' + Noun} tint={c.red} onPress={onDelete} />
@@ -279,6 +280,7 @@ export default function Plans() {
             up={main.length > 2 && i >= main.length - 2}
             onPin={() => { setPins((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id])); setMenuFor(null); }}
             onEdit={() => { setMenuFor(null); router.push('/plan/' + p.id); }}
+            onAttach={() => { setMenuFor(null); setAttachFor(p); }}
             onDuplicate={() => duplicate(p)}
             onDelete={() => { setMenuFor(null); setDeleteFor(p); }}
           />

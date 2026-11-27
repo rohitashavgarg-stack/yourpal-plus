@@ -17,15 +17,14 @@ import { Sparkle3D } from '@/ui/Sparkle3D';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { goBack } from '@/ui/nav';
 
-// Draft a plan with AI in six short screens, one idea each, with controls that show the result instead of walls of chips:
+// Draft a plan with AI in five short screens, one idea each, with controls that show the result instead of walls of chips:
 //   1 Goal:     what the plan is for
-//   2 Who:      a member (fills in the rest from their profile) or no one yet
-//   3 About:    gender, age, height, weight
-//   4 workout:  Schedule: the week (tap the days), once or twice a day, session length, plan length
+//   2 About:    gender, age, height range, weight range (filled in when it is opened from a member)
+//   3 workout:  Schedule: the week (tap the days), once or twice a day, session length, plan length
 //     diet:     Calories: activity slider, calories (stepper) with a macro preset
-//   5 workout:  Level: experience and activity sliders, focus, equipment
+//   4 workout:  Level: experience and activity sliders, focus, equipment
 //     diet:     Food: meals, duration, food and cuisine
-//   6 Health:   injuries or allergies, medical conditions and a note (can be skipped)
+//   5 Health:   injuries or allergies, medical conditions and a note (can be skipped)
 // Everything a member has told the app is filled in, so most of it is already right. Then the AI works, and the draft can be attached right there.
 
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
@@ -163,7 +162,7 @@ export default function Draft() {
   const diet = kindParam === 'diet';
   const wk = !diet;
   // six short screens, one idea each, so no screen is a long form
-  const steps = (wk ? ['goal', 'who', 'about', 'schedule', 'level', 'health'] : ['goal', 'who', 'about', 'calories', 'food', 'health']) as readonly ('goal' | 'who' | 'about' | 'schedule' | 'level' | 'calories' | 'food' | 'health')[];
+  const steps = (wk ? ['goal', 'about', 'schedule', 'level', 'health'] : ['goal', 'about', 'calories', 'food', 'health']) as readonly ('goal' | 'who' | 'about' | 'schedule' | 'level' | 'calories' | 'food' | 'health')[];
   const [stage, setStage] = useState<'steps' | 'working' | 'ready'>('steps');
   const [i, setI] = useState(0);
   const [memberId, setMemberId] = useState<string | null>((memberParam as string) ?? null);
@@ -176,7 +175,9 @@ export default function Draft() {
   const [gender, setGender] = useState('Male');
   const [ageR, setAgeR] = useState('25-30');
   const [heightCm, setHeightCm] = useState('');
+  const [heightMax, setHeightMax] = useState('');
   const [weightKg, setWeightKg] = useState('');
+  const [weightMax, setWeightMax] = useState('');
   const [actIdx, setActIdx] = useState(1);
   // workout
   const [trainDays, setTrainDays] = useState<boolean[]>(DAYS.map((_, d) => PATTERN[4].includes(d)));
@@ -211,8 +212,10 @@ export default function Draft() {
     if (!goalTouched) setGoal(goalOf(member.goal, diet));
     setGender(genderOf(member));
     setAgeR(ageRange(member.age));
-    setHeightCm(String(member.heightCm));
-    setWeightKg(String(Math.round(member.weightKg)));
+    setHeightCm(String(member.heightCm - 5));
+    setHeightMax(String(member.heightCm + 5));
+    setWeightKg(String(Math.round(member.weightKg) - 3));
+    setWeightMax(String(Math.round(member.weightKg) + 3));
     const said = threads.find((t) => t.memberId === member.id)?.last ?? '';
     setLimits(LIMITS.filter((l) => new RegExp(l.split(' ')[0], 'i').test(said)));
   }, [member?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -223,7 +226,7 @@ export default function Draft() {
     const saved = memberPlans[memberPlanKey(member.id, diet ? 'diet' : 'workout')]?.answers;
     setGoalTouched(true);
     if (saved) {
-      setGoal(saved.goal); setGender(saved.gender); setAgeR(saved.ageR); setHeightCm(saved.heightCm); setWeightKg(saved.weightKg);
+      setGoal(saved.goal); setGender(saved.gender); setAgeR(saved.ageR); setHeightCm(saved.heightCm); setWeightKg(saved.weightKg); setHeightMax(saved.heightMax ?? saved.heightCm); setWeightMax(saved.weightMax ?? saved.weightKg);
       setActIdx(saved.actIdx); setTrainDays(saved.trainDays); setMins(saved.mins); setTwice(saved.twice); setWeeksN(saved.weeksN);
       setLevelIdx(saved.levelIdx); setFocus(saved.focus); setEquip(saved.equip); setLimits(saved.limits); setKcal(saved.kcal);
       setKcalTouched(true); setMacro(saved.macro); setFoodPref(saved.foodPref); setCuisines(saved.cuisines); setMeals(saved.meals);
@@ -245,11 +248,13 @@ export default function Draft() {
   // calories follow the weight, goal and activity until you change them yourself
   useEffect(() => {
     if (kcalTouched) return;
-    const w = parseFloat(weightKg) || 70;
+    const lo = parseFloat(weightKg);
+    const hi = parseFloat(weightMax);
+    const w = lo && hi ? (lo + hi) / 2 : lo || hi || 70;
     const per = goal === 'Weight loss' ? 24 : goal === 'Muscle gain' || goal === 'Weight gain' ? 34 : 30;
     const mult = [0.95, 1, 1.05, 1.1, 1.15][actIdx];
     setKcal(Math.round((w * per * mult) / 50) * 50);
-  }, [weightKg, goal, actIdx, kcalTouched]);
+  }, [weightKg, weightMax, goal, actIdx, kcalTouched]);
 
   const split = MACROS[macro];
   const grams = { p: Math.round((kcal * split.p) / 100 / 4), cb: Math.round((kcal * split.cb) / 100 / 4), f: Math.round((kcal * split.f) / 100 / 9) };
@@ -332,7 +337,7 @@ export default function Draft() {
       saveMemberPlan(member.id, diet ? 'diet' : 'workout', {
         origin: 'ai',
         name: plan.name,
-        answers: { goal, gender, ageR, heightCm, weightKg, actIdx, trainDays, mins, twice, weeksN, levelIdx, focus, equip, limits, kcal, macro, foodPref, cuisines, meals, durDays, allergens, conditions, notes },
+        answers: { goal, gender, ageR, heightCm, heightMax, weightKg, weightMax, actIdx, trainDays, mins, twice, weeksN, levelIdx, focus, equip, limits, kcal, macro, foodPref, cuisines, meals, durDays, allergens, conditions, notes },
       });
       showToast('Plan updated for ' + first);
       leave();
@@ -352,7 +357,8 @@ export default function Draft() {
   const top = Math.max(ins.top, 0) + 8 + 56 + 8;
   const stub = { id: 'new-draft', type: 'WORKOUT' as const, kind: (wk ? 'workout' : 'diet') as 'workout' | 'diet', days: daysCount || 4, dots: [] as boolean[], name: plan.name, meta: '', status: 'Not given yet', pinned: false, ai: true };
   const GOALS = diet ? DIET_GOALS : WORKOUT_GOALS;
-  const profileLine = gender + ', ' + ageR + ' yrs, ' + (heightCm || '?') + ' cm, ' + (weightKg || '?') + ' kg';
+  const rng = (a: string, b: string) => (a && b && a !== b ? a + ' to ' + b : a || b || '?');
+  const profileLine = gender + ', ' + ageR + ' yrs, ' + rng(heightCm, heightMax) + ' cm, ' + rng(weightKg, weightMax) + ' kg';
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -379,25 +385,6 @@ export default function Draft() {
               </>
             ) : null}
 
-            {/* 2 who it is for: picking a member fills in the steps after this one */}
-            {cur === 'who' ? (
-              <>
-                <Head title="Who is it for?" sub="Pick a member and the next steps fill themselves from their profile. Or carry on without one." />
-                <View style={{ gap: 10 }}>
-                  {[{ id: null as string | null, name: 'No one yet' }, ...members.map((x) => ({ id: x.id as string | null, name: x.name }))].map((x) => {
-                    const on = (x.id ?? null) === memberId;
-                    return (
-                      <Pressable key={x.id ?? 'none'} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.name} onPress={() => setMemberId(x.id)} style={{ minHeight: 60, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                        {x.id ? <Avatar name={x.name} size={40} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: on ? 'rgba(0,0,0,0.08)' : c.surface2, alignItems: 'center', justifyContent: 'center' }}><PersonStanding size={20} color={on ? c.dark : c.muted} /></View>}
-                        <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: on ? c.dark : c.ink }}>{x.name}</Text>
-                        {on ? <Check size={18} color={c.dark} /> : null}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            ) : null}
-
             {/* 3 about them: gender, age, height and weight */}
             {cur === 'about' ? (
               <>
@@ -410,14 +397,26 @@ export default function Draft() {
                   <Label>Age range</Label>
                   <Chips items={AGES.map((a) => a + ' yrs')} on={[ageR + ' yrs']} onPick={(v) => setAgeR(v.replace(' yrs', ''))} />
                 </View>
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <Label>Height</Label>
-                    <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="170" accessibilityLabel="Height in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                <View>
+                  <Label value={heightCm && heightMax ? heightCm + ' to ' + heightMax + ' cm' : undefined}>Height range</Label>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Field solid value={heightMax} onChangeText={(v) => setHeightMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                    </View>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Label>Weight</Label>
-                    <Field solid value={weightKg} onChangeText={(v) => setWeightKg(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="70" accessibilityLabel="Weight in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} />
+                </View>
+                <View>
+                  <Label value={weightKg && weightMax ? weightKg + ' to ' + weightMax + ' kg' : undefined}>Weight range</Label>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Field solid value={weightKg} onChangeText={(v) => setWeightKg(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 60" accessibilityLabel="Weight from, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Field solid value={weightMax} onChangeText={(v) => setWeightMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 75" accessibilityLabel="Weight to, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} />
+                    </View>
                   </View>
                 </View>
               </>

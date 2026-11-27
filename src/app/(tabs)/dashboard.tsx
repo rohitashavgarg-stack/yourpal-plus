@@ -10,9 +10,9 @@ import { NewMembersDeck } from '@/components/memberCards';
 import { SlippingList, TodayCard, TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { NoteField } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
-import { Celebrate, FloorMats, SectionBand, SectionBanner } from '@/components/SectionBanner';
+import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  DateCard, GroupCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, SearchRow, ThreadRow, MemberRailCard,
+  DateCard, MilestoneCard, PaceRows, RequestCard, ThreadRow,
 } from '@/components/dashboardCards';
 
 export default function Dashboard() {
@@ -81,14 +81,6 @@ export default function Dashboard() {
         </Section>
       ) : null}
 
-      {sessions.length > 0 ? (
-        <View {...mark('carried')}>
-          <Section title="Sessions to mark">
-            <Rail snap={320}>{sessions.map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
-          </Section>
-        </View>
-      ) : null}
-
       {dash.requests.length ? (
         <View {...mark('requests')}>
           <SectionBand hue="blue">
@@ -140,18 +132,6 @@ export default function Dashboard() {
         </SectionBand>
       ) : null}
 
-      {dash.watch.length ? (
-        <Section title="Watching closely" sub="Members you pinned">
-          <Rail snap={232}>{dash.watch.map((id) => <MemberRailCard key={id} id={id} />)}</Rail>
-        </Section>
-      ) : null}
-
-      {dash.floor.length ? (
-        <SectionBand hue="blue" backdrop={<FloorMats />}>
-          <SectionBanner title="On your floor" sub="Members without a PT pack" hue="blue" onPress={() => router.navigate('/members')} />
-          <Rail snap={320}>{dash.floor.map((g) => <GroupCard key={g.id} g={g} />)}</Rail>
-        </SectionBand>
-      ) : null}
       <Sheet visible={nudge !== null} onClose={() => setNudge(null)}>
         <SheetTitle title={nudge ? 'Nudge ' + memberById(nudge).name.split(' ')[0] : 'Nudge'} sub="This goes to their chat. Edit it if you like." onClose={() => setNudge(null)} />
         <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
