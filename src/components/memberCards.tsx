@@ -434,8 +434,8 @@ export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; te
   if (big)
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, marginTop: -bleed }}>
-        <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: '100%', height: bleed + 250, paddingTop: bleed, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {w > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}><TallFloor w={w} h={bleed + 250} /></View> : null}
+        <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: '100%', height: bleed + 150, paddingTop: bleed, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {w > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}><TallFloor w={w} h={bleed + 150} /></View> : null}
           {label}
         </View>
       </Pressable>
