@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
@@ -6,21 +6,23 @@ import { c } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
-import { NewMembersDeck } from '@/components/memberCards';
-import { DayProgress, SlippingList, TodayCard, TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
+import { CategoryTiles, FloorBanner, NewMembersDeck } from '@/components/memberCards';
+import { SlippingList, TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { NoteField } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  DateCard, MilestoneCard, PaceRows, RequestCard, ThreadRow,
+  DateCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, ThreadRow,
 } from '@/components/dashboardCards';
 
 export default function Dashboard() {
   const { dash, isEmpty, members, inProg } = useRepo();
   const fresh = members.filter((x) => x.footer.startsWith('Joined')).map((x) => x.id);
   const { programId, showToast, done } = useStore();
-  const ys = React.useRef<Record<string, number>>({});
+  const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const ys = useRef<Record<string, number>>({});
   const mark = (k: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => (ys.current[k] = e.nativeEvent.layout.y) });
+  const go = (k: string) => scroll.current?.scrollTo({ y: (ys.current[k] ?? 0) + 120, animated: true });
   const [nudge, setNudge] = useState<string | null>(null);
   const [note, setNote] = useState('');
 
@@ -45,15 +47,22 @@ export default function Dashboard() {
   };
 
   return (
-    <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub}>
-      {!isEmpty && sessions.length ? (
-        <View style={{ marginTop: 4 }}>
-          <TodayCard cards={sessions} />
-          <View style={{ marginTop: 12 }}>
-            <DayProgress cards={sessions} done={done} />
-          </View>
+    <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
+      <View style={{ marginTop: 4 }}>
+        {!isEmpty ? (
+          <CategoryTiles
+            items={[
+              { key: 'replies', title: 'Replies', sub: dash.replies.length + ' unread', n: dash.replies.length, kind: 'chat', color: '#4C82F7', onPress: () => go('replies') },
+              { key: 'reassess', title: 'Reassess', sub: dash.reassessments.length + ' due', n: dash.reassessments.length, kind: 'bars', color: '#8C7DFF', onPress: () => go('reassess') },
+              { key: 'requests', title: 'Requests', sub: dash.requests.length + ' waiting', n: dash.requests.length, kind: 'swap', color: '#5AA8F5', onPress: () => go('requests') },
+              { key: 'sessions', title: 'Sessions', sub: sessions.length + ' to mark today', n: sessions.length, kind: 'dumbbell', color: '#3CCB9A', onPress: () => go('carried') },
+            ]}
+          />
+        ) : null}
+        <View style={{ marginTop: 24 }}>
+          <FloorBanner tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
         </View>
-      ) : null}
+      </View>
 
       {isEmpty ? (
         <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>
@@ -82,6 +91,14 @@ export default function Dashboard() {
         <Section title="Your week">
           <WeekStrip trained={Math.max(members.length - slipping.length - 1, 0)} total={members.length} replied="92%" streak={6} />
         </Section>
+      ) : null}
+
+      {sessions.length > 0 ? (
+        <View {...mark('carried')}>
+          <Section title="Sessions to mark">
+            <Rail snap={320}>{sessions.map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+          </Section>
+        </View>
       ) : null}
 
       {dash.requests.length ? (
