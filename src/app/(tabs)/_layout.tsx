@@ -22,8 +22,8 @@ const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: n
 const LABELS: Record<string, string> = { dashboard: 'Dashboard', members: 'Members', chat: 'Chat', plans: 'Plans' };
 const ORDER = ['dashboard', 'members', 'chat', 'plans'];
 
-const BAR_H = 68; // the height of the bar at rest
-const PAD = 10; // padding round the tabs at rest, so the selected pill has room all round
+const BAR_H = 72; // the height of the bar at rest; the selected pill fills it, so the icon and name inside have room
+const PAD = 5; // the small margin between the selected pill and the edge of the bar
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
 const PLUS_GAP = 8; // the space between the bar and the plus button, so they read as one group
 const PLUS_ROOM = BAR_H + PLUS_GAP; // the room the plus button takes beside the bar on Plans
@@ -106,7 +106,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const stretch = 1 + 0.22 * Math.min(Math.abs(tgt.value - idx.value), 1);
     const w = fullW.value - t * (fullW.value - compactW);
     const sg = Math.max(0, (w - 2 * pad - 2) / count); // one tab's width at this moment
-    return { left: pad + 3, width: Math.max(0, sg - 6), transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
+    return { left: pad, width: sg, transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
   });
   const pad = useAnimatedStyle(() => ({ padding: PAD - 2 * (hidden?.value ?? 0) }));
   // Same height and the same bottom edge as the bar, also while the bar shrinks.
