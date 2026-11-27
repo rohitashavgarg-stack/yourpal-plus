@@ -8,6 +8,7 @@ import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
 import { EXERCISES } from '@/mock/exercises';
+import { GOAL_ICON } from '@/ui/goalIcons';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
@@ -746,8 +747,9 @@ export default function PlanEditor() {
                 {GOALS.map((g) => {
                   const on = planGoal === g;
                   return (
-                    <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPlanGoal(g); if (!nameTouched) setPlanName(g + ', ' + planWeeks); }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                      <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
+                    <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPlanGoal(g); if (!nameTouched) setPlanName(g + ', ' + planWeeks); }} style={{ height: 48, borderRadius: 24, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                      {(() => { const I = GOAL_ICON[g]; return I ? <I size={18} color={on ? c.dark : c.accent} /> : null; })()}
+                      <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.dark : c.ink }}>{g}</Text>
                     </Pressable>
                   );
                 })}
@@ -787,8 +789,9 @@ export default function PlanEditor() {
               {GOALS.map((g) => {
                 const on = planGoal === g;
                 return (
-                  <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPlanGoal(g); if (!nameTouched) setPlanName(g + ', ' + planWeeks); }} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                    <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
+                  <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPlanGoal(g); if (!nameTouched) setPlanName(g + ', ' + planWeeks); }} style={{ height: 48, borderRadius: 24, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                    {(() => { const I = GOAL_ICON[g]; return I ? <I size={18} color={on ? c.dark : c.accent} /> : null; })()}
+                    <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.dark : c.ink }}>{g}</Text>
                   </Pressable>
                 );
               })}

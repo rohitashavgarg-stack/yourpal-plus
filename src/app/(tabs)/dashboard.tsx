@@ -7,9 +7,7 @@ import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
 import { CategoryTiles, FloorBanner, NewMembersDeck } from '@/components/memberCards';
-import { SlippingList, TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
-import { NoteField } from '@/ui/Field';
-import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
   DateCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, ThreadRow,
@@ -23,8 +21,6 @@ export default function Dashboard() {
   const ys = useRef<Record<string, number>>({});
   const mark = (k: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => (ys.current[k] = e.nativeEvent.layout.y) });
   const go = (k: string) => scroll.current?.scrollTo({ y: (ys.current[k] ?? 0) + 120, animated: true });
-  const [nudge, setNudge] = useState<string | null>(null);
-  const [note, setNote] = useState('');
 
   const sessions = [...dash.carried, ...dash.today];
   const sub = isEmpty
@@ -40,11 +36,6 @@ export default function Dashboard() {
     ...members.filter((m) => !m.plan).map((m) => ({ id: 'np' + m.id, title: 'Give a plan', sub: m.name + ', ' + lower(m.footer), memberId: m.id, route: '/draft?m=' + m.id, action: 'Draft', type: 'plan' as TodoRow['type'] })),
     ...dash.reassessments.filter((r) => r.kind === 'First assessment').map((r) => ({ id: 'fa' + r.id, title: 'First assessment', sub: memberById(r.memberId).name + ', none done yet', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Schedule', type: 'assess' as TodoRow['type'] })),
   ];
-  const slipping = dash.atRisk.map((r) => ({ id: r.id, memberId: r.memberId, line: r.chips[0] }));
-  const openNudge = (id: string) => {
-    setNote('Hi ' + memberById(id).name.split(' ')[0] + ', I have not seen you at the gym this week. Want to pick a slot for tomorrow? Coach Vikram');
-    setNudge(id);
-  };
 
   return (
     <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
@@ -81,15 +72,9 @@ export default function Dashboard() {
         </Section>
       ) : null}
 
-      {slipping.length ? (
-        <Section title="Slipping" sub="No workout in 7 days. A nudge sends a short note you can edit.">
-          <SlippingList rows={slipping} onNudge={openNudge} />
-        </Section>
-      ) : null}
-
       {!isEmpty ? (
         <Section title="Your week">
-          <WeekStrip trained={Math.max(members.length - slipping.length - 1, 0)} total={members.length} replied="92%" streak={6} />
+          <WeekStrip trained={Math.max(members.length - dash.atRisk.length - 1, 0)} total={members.length} replied="92%" streak={6} />
         </Section>
       ) : null}
 
@@ -152,13 +137,6 @@ export default function Dashboard() {
         </SectionBand>
       ) : null}
 
-      <Sheet visible={nudge !== null} onClose={() => setNudge(null)}>
-        <SheetTitle title={nudge ? 'Nudge ' + memberById(nudge).name.split(' ')[0] : 'Nudge'} sub="This goes to their chat. Edit it if you like." onClose={() => setNudge(null)} />
-        <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }}>
-          <NoteField value={note} onChangeText={setNote} accessibilityLabel="Nudge message" minHeight={120} />
-          <Button label="Send nudge" kind="white" height={56} disabled={!note.trim()} onPress={() => { const n = nudge ? memberById(nudge).name.split(' ')[0] : ''; setNudge(null); showToast('Nudge sent to ' + n); }} />
-        </View>
-      </Sheet>
     </ScreenShell>
   );
 }

@@ -8,6 +8,7 @@ import { c, font } from '@/theme/tokens';
 import { Button, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Segmented } from '@/ui/Segmented';
+import { GOAL_ICON } from '@/ui/goalIcons';
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
@@ -150,8 +151,9 @@ export default function NewPlan() {
                   {GOALS.map((g) => {
                     const on = goal === g;
                     return (
-                      <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setGoal(g); if (!touched) setName(g + ', ' + weeks); }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                        <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{g}</Text>
+                      <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setGoal(g); if (!touched) setName(g + ', ' + weeks); }} style={{ height: 48, borderRadius: 24, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                        {(() => { const I = GOAL_ICON[g]; return I ? <I size={18} color={on ? c.dark : c.accent} /> : null; })()}
+                        <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.dark : c.ink }}>{g}</Text>
                       </Pressable>
                     );
                   })}
