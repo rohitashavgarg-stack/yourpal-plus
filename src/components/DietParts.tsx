@@ -18,7 +18,9 @@ export const targetsFor = (kcal: number, preset: string) => {
   const m = MACRO_PRESETS[preset] ?? MACRO_PRESETS.Balanced;
   return { p: Math.round((kcal * m.p) / 100 / 4), c: Math.round((kcal * m.c) / 100 / 4), f: Math.round((kcal * m.f) / 100 / 9) };
 };
-export const MACRO_COLOR = { p: c.accent, c: c.good, f: c.amber };
+// protein blue, carbs green, fat yellow, and calories orange, so no two are alike
+export const MACRO_COLOR = { p: c.accent, c: c.good, f: '#F5C542' };
+export const KCAL_COLOR = '#FF9A4D';
 
 const FAT_SHARE: Record<string, number> = { Breakfast: 0.24, Mains: 0.28, Protein: 0.3, Snacks: 0.35, Fruit: 0.05, Drinks: 0.2 };
 // protein, carbs and fat of one food as it stands in the library: protein is known, fat is a share of the calories for its group, carbs are what is left
@@ -44,7 +46,7 @@ export function MacroText({ p, c: cb, f, size = 12.5, plain }: { p: number; c: n
   // plain: one quiet line with the full names, no colours (on a food card). Otherwise the three letters keep their colours (on a meal).
   const T = ({ l, full, v, col }: { l: string; full: string; v: number; col: string }) => (
     <Text style={{ fontFamily: font.geist500, fontSize: size, lineHeight: size + 6, color: c.muted }}>
-      {plain ? full + ' ' : <Text style={{ color: col, fontFamily: font.geist600 }}>{l + ' '}</Text>}{v + ' g'}
+      {plain ? l + ' ' : <Text style={{ color: col, fontFamily: font.geist600 }}>{l + ' '}</Text>}{v + ' g'}
     </Text>
   );
   return (
@@ -77,7 +79,7 @@ function Ring({ k, target }: { k: number; target: number }) {
     <View accessible accessibilityLabel={'Planned ' + k + ' of ' + target + ' kcal'} style={{ width: 120, height: 120 }}>
       <Svg width={120} height={120} viewBox="0 0 120 120">
         <Circle cx={60} cy={60} r={R} fill="none" stroke={c.surface2} strokeWidth={10} />
-        <Circle cx={60} cy={60} r={R} fill="none" stroke={over ? c.amber : '#FF9A4D'} strokeWidth={10} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 60 60)" />
+        <Circle cx={60} cy={60} r={R} fill="none" stroke={KCAL_COLOR} strokeWidth={10} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 60 60)" />
       </Svg>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: font.outfit600, fontSize: 28, lineHeight: 34, letterSpacing: -0.5, color: c.ink }}>{k.toLocaleString()}</Text>
@@ -97,7 +99,7 @@ function Bar({ label, v, target, col }: { label: string; v: number; target: numb
         <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: over ? c.amber : c.muted }}>{v + ' / ' + target + ' g'}</Text>
       </View>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface3, overflow: 'hidden' }}>
-        <View style={{ width: Math.min(100, target ? (v / target) * 100 : 0) + '%', height: 6, borderRadius: 3, backgroundColor: over ? c.amber : col }} />
+        <View style={{ width: Math.min(100, target ? (v / target) * 100 : 0) + '%', height: 6, borderRadius: 3, backgroundColor: col }} />
       </View>
     </View>
   );

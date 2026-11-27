@@ -17,7 +17,7 @@ import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
 import { InPageBar, ScreenShell } from '@/ui/Shell';
 import { SearchRow } from '@/components/dashboardCards';
-import { PlansBanner } from '@/components/PlansBanner';
+import { PlansBackdrop } from '@/components/PlansBackdrop';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 
@@ -336,10 +336,7 @@ export default function Plans() {
   ];
   return (
     <>
-    <ScreenShell glowKey="plans" title="Plans" sticky={<Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} />} pinAfter={14}>
-      <Animated.View key={'banner' + kind} entering={FadeIn.duration(320)}>
-        <PlansBanner kind={diet ? 'diet' : 'workout'} bleed={ins.top + 8 + 56 + 12} />
-      </Animated.View>
+    <ScreenShell glowKey="plans" backdrop={<Animated.View key={'bg' + kind} entering={FadeIn.duration(400)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} pointerEvents="none"><PlansBackdrop kind={diet ? 'diet' : 'workout'} /></Animated.View>} title="Plans" sticky={<Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} />} pinAfter={14}>
       <View style={{ gap: 12 }}>
         <InPageBar><Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} /></InPageBar>
         <Animated.View key={'cta' + kind} entering={FadeIn.duration(240)} style={{ flexDirection: 'row', gap: 12 }}>

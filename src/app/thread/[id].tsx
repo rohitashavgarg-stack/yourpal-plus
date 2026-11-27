@@ -11,46 +11,45 @@ import { GlassBtn } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { GlassBackdrop } from '@/ui/Glass';
 
+const PAGE = '#FFFFFF'; // the chat page is white
+const SOFT = '#F0F2F5'; // light grey for the field, the buttons and the member's bubbles
+const DARK = '#14171C';
+const GREY = '#6B7280';
 const lift = { shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 } as const;
 
 // The message bar of the member app's chat (ChatBar): a glass round button, a glass pill with the field, and a glass send button inside it.
 function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset }: { value: string; onChangeText: (t: string) => void; placeholder: string; onSend: () => void; onLeft: () => void; bottomInset: number }) {
   const canSend = !!value.trim();
   return (
-    <View style={{ paddingTop: 10, paddingHorizontal: 12, paddingBottom: bottomInset + 10, backgroundColor: c.bg }}>
+    <View style={{ paddingTop: 10, paddingHorizontal: 12, paddingBottom: bottomInset + 10, backgroundColor: PAGE }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Attach"
           onPress={onLeft}
-          style={[{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, lift]}
+          style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: SOFT }}
         >
-          <GlassBackdrop radius={23} />
-          <View style={{ zIndex: 2 }}>
-            <Plus size={22} color={c.ink} />
-          </View>
+          <Plus size={22} color={DARK} />
         </Pressable>
-        <View style={[{ flex: 1, minWidth: 0, borderRadius: radii.card, overflow: 'hidden' }, lift]}>
-          <GlassBackdrop radius={24} />
+        <View style={{ flex: 1, minWidth: 0, borderRadius: radii.card, overflow: 'hidden', backgroundColor: SOFT }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingLeft: 16, paddingRight: 4, zIndex: 2 }}>
             <TextInput
               value={value}
               onChangeText={onChangeText}
               placeholder={placeholder}
-              placeholderTextColor="#B4BBC8"
+              placeholderTextColor="#9AA3B2"
               accessibilityLabel={placeholder}
               returnKeyType="send"
               onSubmitEditing={onSend}
-              style={{ flex: 1, minWidth: 0, minHeight: 46, paddingTop: Platform.OS === 'ios' ? 12 : 11, paddingBottom: 11, paddingHorizontal: 4, fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink, outlineStyle: 'none' } as never}
+              style={{ flex: 1, minWidth: 0, minHeight: 46, paddingTop: Platform.OS === 'ios' ? 12 : 11, paddingBottom: 11, paddingHorizontal: 4, fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: DARK, outlineStyle: 'none' } as never}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Send"
               disabled={!canSend}
               onPress={onSend}
-              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden', opacity: canSend ? 1 : 0.5 }}
+              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden', backgroundColor: canSend ? c.btn : '#DCE5FB' }}
             >
-              <GlassBackdrop radius={19} tint={canSend ? `${c.btn}CC` : `${c.btn}26`} />
               <View style={{ zIndex: 2 }}>
                 <ArrowUp size={20} strokeWidth={2.4} color={canSend ? c.white : c.accent} />
               </View>
@@ -80,27 +79,26 @@ export default function Thread() {
   };
   const data = [...msgs].reverse();
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: PAGE }}>
       <View style={{ paddingTop: ins.top + 8, paddingBottom: 10, alignItems: 'center' }}>
         <View accessibilityLabel={m.name} style={{ alignItems: 'center' }}>
-          <View style={{ borderRadius: 32, borderWidth: 2, borderColor: c.card }}>
+          <View style={{ borderRadius: 32, borderWidth: 2, borderColor: PAGE }}>
             <Avatar name={m.name} size={58} />
           </View>
-          <View style={{ marginTop: -12, height: 30, paddingHorizontal: 14, borderRadius: 15, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <GlassBackdrop radius={15} tint="rgba(26,31,40,0.7)" />
-            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: fontSizes.md, lineHeight: 20, color: c.ink, zIndex: 2 }}>{m.name}</Text>
+          <View style={{ marginTop: -12, height: 30, paddingHorizontal: 14, borderRadius: 15, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: SOFT }}>
+            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: fontSizes.md, lineHeight: 20, color: DARK }}>{m.name}</Text>
           </View>
         </View>
-        <Text style={{ marginTop: 4, fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{m.pt ? 'PT member' : 'Floor member'}</Text>
+        <Text style={{ marginTop: 4, fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: GREY }}>{m.pt ? 'PT member' : 'Floor member'}</Text>
         <View style={{ position: 'absolute', left: 16, top: ins.top + 8 }}>
-          <GlassBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}>
-            <ChevronLeft size={20} color={c.ink} />
-          </GlassBtn>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' }}>
+            <ChevronLeft size={20} color={DARK} />
+          </Pressable>
         </View>
         <View style={{ position: 'absolute', right: 16, top: ins.top + 8 }}>
-          <GlassBtn label="Chat options" onPress={() => setOptions(true)}>
-            <Ellipsis size={20} color={c.ink} />
-          </GlassBtn>
+          <Pressable accessibilityRole="button" accessibilityLabel="Chat options" onPress={() => setOptions(true)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' }}>
+            <Ellipsis size={20} color={DARK} />
+          </Pressable>
         </View>
       </View>
       <FlatList
@@ -112,7 +110,7 @@ export default function Thread() {
         ListFooterComponent={<View style={{ height: 8 }} />}
         renderItem={({ item, index }) =>
           item.from === 'system' ? (
-            <Txt variant="sub" style={{ textAlign: 'center', fontSize: fontSizes.sm, lineHeight: 19, paddingVertical: 6 }}>{item.text}</Txt>
+            <Text style={{ textAlign: 'center', fontFamily: font.geist400, fontSize: fontSizes.sm, lineHeight: 19, paddingVertical: 6, color: GREY }}>{item.text}</Text>
           ) : (
             <View style={{ alignSelf: item.from === 'trainer' ? 'flex-end' : 'flex-start', maxWidth: '86%', flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
               {item.from === 'member' ? (
@@ -124,7 +122,7 @@ export default function Thread() {
               <View
                 style={{
                   flexShrink: 1,
-                  backgroundColor: item.from === 'trainer' ? c.btn : c.card,
+                  backgroundColor: item.from === 'trainer' ? c.btn : SOFT,
                   borderRadius: radii.lg,
                   borderBottomRightRadius: item.from === 'trainer' ? 4 : radii.lg,
                   borderBottomLeftRadius: item.from === 'member' ? 4 : radii.lg,
@@ -132,7 +130,7 @@ export default function Thread() {
                   paddingHorizontal: 14,
                 }}
               >
-                <Text style={{ fontFamily: font.geist400, fontSize: fontSizes.base, lineHeight: 23, color: item.from === 'trainer' ? c.white : c.ink }}>{item.text}</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: fontSizes.base, lineHeight: 23, color: item.from === 'trainer' ? c.white : DARK }}>{item.text}</Text>
               </View>
             </View>
           )
@@ -154,10 +152,10 @@ export default function Thread() {
         </View>
       </Sheet>
       {disabled ? (
-        <View style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 0) + 12, backgroundColor: c.bg, gap: 10, alignItems: 'center' }}>
-          <Txt variant="sub" style={{ textAlign: 'center' }}>Chat is disabled. You and {first} can’t send messages until you enable it.</Txt>
-          <Pressable accessibilityRole="button" accessibilityLabel="Enable chat" onPress={() => { setDisabled(false); showToast('Chat enabled'); }} style={{ height: 48, alignSelf: 'stretch', borderRadius: 24, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Enable chat</Text>
+        <View style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 0) + 12, backgroundColor: PAGE, gap: 10, alignItems: 'center' }}>
+          <Txt variant="sub" style={{ textAlign: 'center', color: GREY }}>Chat is disabled. You and {first} can’t send messages until you enable it.</Txt>
+          <Pressable accessibilityRole="button" accessibilityLabel="Enable chat" onPress={() => { setDisabled(false); showToast('Chat enabled'); }} style={{ height: 48, alignSelf: 'stretch', borderRadius: 24, backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 15, color: DARK }}>Enable chat</Text>
           </Pressable>
         </View>
       ) : (

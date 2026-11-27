@@ -119,6 +119,8 @@ export default function PlanEditor() {
   const [picked, setPicked] = useState<string[]>([]);
   const [menuFor, setMenuFor] = useState<null | string>(null); // an exercise's menu
   const [editFor, setEditFor] = useState<null | string>(null); // the exercise being edited
+  const [mealAsk, setMealAsk] = useState(false); // the small question that asks for a new meal's name
+  const [newMealName, setNewMealName] = useState('');
   const [warmDays, setWarmDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
   const [coolDays, setCoolDays] = useState<Light[][]>(() => Array.from({ length: 14 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('c1')), mk(fromLib('c2'))] : [])));
   const [pageMenu, setPageMenu] = useState(false);
@@ -235,6 +237,15 @@ export default function PlanEditor() {
     setCoolDays((d) => d.map((x, i) => (i === day * 2 + 1 ? [] : x)));
     setSess(0);
     showToast('Second workout removed from ' + dn(day));
+  };
+  // Adding a meal only asks for its name, with a suggestion (the next of Breakfast, Lunch, Snack, Dinner that is not there yet). Foods are added to it after.
+  const suggestMeal = () => ['Breakfast', 'Lunch', 'Snack', 'Dinner'].find((n) => !mealDays[day].some((m) => m.name === n)) ?? 'Meal ' + (mealDays[day].length + 1);
+  const askMeal = () => { if (locked) return lockedMsg(); setNewMealName(suggestMeal()); setMealAsk(true); };
+  const addMeal = () => {
+    const name = newMealName.trim() || suggestMeal();
+    setMeals((arr) => [...arr, { id: 'm' + Math.random().toString(36).slice(2, 6), name, time: '', items: [] }]);
+    setMealAsk(false);
+    showToast(name + ' added');
   };
   // The food library is its own page. It hands back the foods picked, and for a new meal the meal's name.
   const openFoods = (meal: string) => {
@@ -439,7 +450,9 @@ export default function PlanEditor() {
                     <Pressable accessibilityRole="button" accessibilityLabel={'Details of ' + f2.name} onPress={() => router.push(('/food-detail?name=' + encodeURIComponent(f2.name) + '&kcal=' + f2.kcal + '&por=' + e.por) as never)} style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
                     </Pressable>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{e.k}<Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}> kcal</Text></Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f2.name} onPress={() => setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== f2.id) } : x)).filter((x) => x.items.length > 0))} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                      <Trash2 size={16} color={c.muted} />
+                    </Pressable>
                   </View>
                   <MacroText p={e.p} c={e.c} f={e.f} size={12.5} plain />
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -453,9 +466,7 @@ export default function PlanEditor() {
                       </Pressable>
                     </View>
                     <View style={{ flex: 1 }} />
-                    <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f2.name} onPress={() => setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== f2.id) } : x)).filter((x) => x.items.length > 0))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Trash2 size={16} color={c.muted} />
-                    </Pressable>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{e.k}<Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}> kcal</Text></Text>
                   </View>
                 </View>
               );
@@ -584,7 +595,7 @@ export default function PlanEditor() {
               <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{diet ? 'No meals on ' + dn(day) : sess === 1 ? 'No second workout yet on ' + dn(day) : dn(day) + ' is a rest day'}</Text>
               <Txt variant="sub" style={{ textAlign: 'center' }}>{diet ? 'Add the meals for this day by hand, or copy another day.' : sess === 1 ? 'Add the exercises for the second workout of the day.' : 'Add exercises by hand to make it a training day, or copy another day.'}</Txt>
               <View style={{ alignSelf: 'stretch', gap: 8 }}>
-                <Button label={diet ? 'Add a meal' : 'Add exercises'} height={52} icon={<Plus size={18} color="#fff" />} onPress={diet ? () => openFoods('new') : addExercises} />
+                <Button label={diet ? 'Add a meal' : 'Add exercises'} height={52} icon={<Plus size={18} color="#fff" />} onPress={diet ? () => askMeal() : addExercises} />
                 {!memberMode && plan ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>This is a library plan. Changing it does not change the plans already given to members.</Text> : null}
           <Button label="Copy from another day" kind="dark" height={52} icon={<Copy size={18} color={c.ink} />} onPress={copyFrom} />
               </View>
@@ -605,7 +616,7 @@ export default function PlanEditor() {
           ? lockedView
           : !diet
           ? [menuFor ? <Pressable key="menu-scrim" accessibilityLabel="Close menu" onPress={() => setMenuFor(null)} style={{ position: 'absolute', top: -3000, bottom: -3000, left: -16, right: -16, zIndex: 10 }} /> : null, ...exs.map(renderEx), exs.length ? addBar('Add exercise', addExercises) : null]
-          : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => openFoods('new')) : null]}
+          : [...meals.map(renderMeal), meals.length ? addBar('Add meal', () => askMeal()) : null]}
 
         {!diet && exs.length ? renderLight('cool') : null}
 
@@ -711,6 +722,14 @@ export default function PlanEditor() {
           <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.dark }}>Done</Text>
         </Pressable>
       </View>
+
+      <Sheet visible={mealAsk} onClose={() => setMealAsk(false)}>
+        <SheetTitle title="Add a meal" sub="Name it. You add the foods to it next." onClose={() => setMealAsk(false)} />
+        <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
+          <Field solid value={newMealName} onChangeText={setNewMealName} placeholder={suggestMeal()} accessibilityLabel="Meal name" onSubmitEditing={addMeal} returnKeyType="done" autoFocus />
+          <Button label="Add meal" kind="white" height={56} onPress={addMeal} />
+        </View>
+      </Sheet>
 
       <Sheet visible={editFor !== null} onClose={() => setEditFor(null)}>
         <SheetTitle title="Edit exercise" sub="Sets, reps and weight are edited on the card." onClose={() => setEditFor(null)} />

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChefHat, ChevronDown, Info, Leaf, MessageCircle, Zap } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { foodDetail } from '@/mock/foodDetail';
-import { MACRO_COLOR, MacroSplit, targetsFor } from '@/components/DietParts';
+import { KCAL_COLOR, MACRO_COLOR, MacroSplit, targetsFor } from '@/components/DietParts';
 import { PageHeader } from '@/ui/Shell';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 
@@ -67,7 +67,7 @@ export default function FoodDetailPage() {
         <Cap>Nutrition</Cap>
         <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 18, gap: 16, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,154,77,0.16)', alignItems: 'center', justifyContent: 'center' }}><Zap size={20} color="#FF9A4D" /></View>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,154,77,0.18)', alignItems: 'center', justifyContent: 'center' }}><Zap size={20} color={KCAL_COLOR} /></View>
             <Text style={{ fontFamily: font.outfit600, fontSize: 34, lineHeight: 40, letterSpacing: -0.8, color: c.ink }}>{k}</Text>
             <Text style={{ fontFamily: font.geist400, fontSize: 14, color: c.muted }}>kcal</Text>
             <View style={{ flex: 1 }} />

@@ -416,7 +416,7 @@ function TallFloor({ w, h, header }: { w: number; h: number; header: number }) {
 
 // The floor strip. Without bleed it is the flat strip. With bleed (the height of the header) it starts at the very top of the screen, behind the header, and the
 // header sits on the drawing, so the two read as one picture.
-export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; text: string; onPress: () => void; bleed?: number }) {
+export function FloorBanner({ tag, text, sub, onPress, bleed = 0 }: { tag: string; text: string; sub?: string; onPress?: () => void; bleed?: number }) {
   const id = 'fb' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const [w, setW] = React.useState(0);
   const big = bleed > 0;
@@ -426,14 +426,15 @@ export function FloorBanner({ tag, text, onPress, bleed = 0 }: { tag: string; te
         <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 16, color: c.white }}>{tag}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ fontFamily: font.geist500, fontSize: 19, lineHeight: 26, color: c.ink, textShadowColor: 'rgba(14,17,22,0.9)', textShadowRadius: 8 }}>{text}</Text>
-        <ArrowRight size={20} color={c.ink} />
+        <Text style={{ fontFamily: font.geist500, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: c.ink, textShadowColor: 'rgba(14,17,22,0.9)', textShadowRadius: 8 }}>{text}</Text>
+        {onPress ? <ArrowRight size={20} color={c.ink} /> : null}
       </View>
+      {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.ink, opacity: 0.8, textShadowColor: 'rgba(14,17,22,0.9)', textShadowRadius: 8 }}>{sub}</Text> : null}
     </View>
   );
   if (big)
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tag + ', ' + text} style={{ marginHorizontal: -16, marginTop: -bleed }}>
+      <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : 'header'} accessibilityLabel={tag + ', ' + text + (sub ? ', ' + sub : '')} style={{ marginHorizontal: -16, marginTop: -bleed }}>
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: '100%', height: bleed + 150, paddingTop: bleed, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {w > 0 ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}><TallFloor w={w} h={bleed + 150} header={bleed} /></View> : null}
           {label}
