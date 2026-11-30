@@ -2,7 +2,8 @@ import type { LibItem } from '@/mock/data';
 
 // The trainer's exercise library: about 110 exercises, each with a main muscle group, the equipment it needs and a type.
 export type ExType = 'Strength' | 'Bodyweight' | 'Cardio' | 'Core' | 'Mobility';
-export type LibEx = LibItem & { group: string; type: ExType; custom?: boolean; timed?: boolean };
+export type SetRow = { a: string; kg: string; rest: number }; // a: reps, or seconds in a duration-based exercise; rest in seconds
+export type LibEx = LibItem & { group: string; type: ExType; custom?: boolean; timed?: boolean; secondary?: string[]; calories?: number; sets?: SetRow[] };
 
 export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes', 'Core', 'Full body'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Band', 'Cardio machine'];
@@ -175,3 +176,28 @@ export const EXERCISES: LibEx[] = RAW.map(([name, group, equipment, type, more],
   equipment,
   kind: 'main' as const,
 }));
+
+/** The muscles an exercise also works, as the Create exercise page offers them. */
+export const SECONDARY = ['Abs', 'Back', 'Chest', 'Legs', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Calves', 'Core'];
+
+export type NewExercise = { name: string; group: string; secondary: string[]; calories?: number; mode: 'reps' | 'time'; sets: SetRow[] };
+/** An exercise made on the Create exercise page. It joins the library and shows first, marked as the trainer's own. */
+export function createExercise(v: NewExercise): LibEx {
+  const weighted = v.mode === 'reps' && v.sets.some((s) => (parseFloat(s.kg) || 0) > 0);
+  const ex: LibEx = {
+    id: 'cx' + (EXERCISES.length + 1) + Math.random().toString(36).slice(2, 5),
+    name: v.name,
+    group: v.group,
+    type: weighted ? 'Strength' : v.mode === 'time' ? 'Core' : 'Bodyweight',
+    muscles: [v.group, ...v.secondary].join(', '),
+    equipment: '',
+    kind: 'main',
+    custom: true,
+    timed: v.mode === 'time',
+    secondary: v.secondary,
+    calories: v.calories,
+    sets: v.sets,
+  };
+  EXERCISES.unshift(ex);
+  return ex;
+}

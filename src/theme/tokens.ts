@@ -27,6 +27,7 @@ export const c = {
   fill: 'rgba(255,255,255,0.07)',
   track: 'rgba(255,255,255,0.10)',
   goodFill: 'rgba(60,203,154,0.14)',
+  amberFill: 'rgba(242,179,91,0.14)',
   warnFill: 'rgba(242,179,91,0.12)',
   accentFill: 'rgba(76,130,247,0.18)',
   muteFill: 'rgba(255,255,255,0.06)',

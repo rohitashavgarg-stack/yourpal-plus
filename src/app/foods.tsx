@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Info, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { Check, Info, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { FOOD_CATS, FoodCat, addCustomFood, foodLibrary } from '@/mock/foods';
+import { FOOD_CATS, FoodCat, foodLibrary } from '@/mock/foods';
+import { created } from '@/mock/created';
 import { MacroText, macrosOfLib } from '@/components/DietParts';
 import { useStore } from '@/state/store';
 import { Button, Chip } from '@/ui/primitives';
@@ -35,7 +36,6 @@ export default function Foods() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<FoodCat | 'All'>('All');
   const [picked, setPicked] = useState<string[]>([]);
-  const [creating, setCreating] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [ff, setFf] = useState<FoodFilters>(NO_FOOD_FILTERS);
   const markOn = ff.mark !== 'any';
@@ -43,69 +43,22 @@ export default function Foods() {
   const protOn = ff.protein[0] > 0 || ff.protein[1] < P_MAX;
   const nff = [markOn, kcalOn, protOn].filter(Boolean).length;
   const [, bump] = useState(0);
-  const [name, setName] = useState('');
-  const [kcal, setKcal] = useState('');
-  const [protein, setProtein] = useState('');
-  const [mark, setMark] = useState<'veg' | 'egg' | 'non'>('veg');
-  const [newCat, setNewCat] = useState<FoodCat>('Mains');
+  // a food made on the Create food page comes back picked
+  useFocusEffect(useCallback(() => {
+    const id = created.food;
+    if (!id) return;
+    created.food = null;
+    setPicked((p) => (p.includes(id) ? p : [...p, id]));
+    setCat('All');
+    setQ('');
+    bump((n) => n + 1);
+  }, []));
+  const createOwn = () => router.push(('/food-new?name=' + encodeURIComponent(q.trim()) + (cat !== 'All' ? '&cat=' + encodeURIComponent(cat) : '')) as never);
 
   const done = () => {
     goBack('/plans');
     if (pickerCb.current) pickerCb.current(picked, mealName);
   };
-
-  if (creating)
-    return (
-      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: Math.max(ins.top, 0) + 12 }}>
-        <SheetTitle title="Add your own food" sub="It joins your food library and is picked for this plan." onClose={() => setCreating(false)} />
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 16, paddingBottom: Math.max(ins.bottom, 12) + 24 }}>
-          <Field solid value={name} onChangeText={setName} placeholder="Food, for example Paneer bhurji" accessibilityLabel="Food name" />
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Field solid value={kcal} onChangeText={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="Calories" accessibilityLabel="Calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kcal</Text>} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field solid value={protein} onChangeText={(v) => setProtein(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="Protein" accessibilityLabel="Protein in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} />
-            </View>
-          </View>
-          <View style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Type</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {MARKS.map((m) => {
-                const on = mark === m.k;
-                return (
-                  <Pressable key={m.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={m.label} onPress={() => setMark(m.k)} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: on ? c.white : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{m.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          <View style={{ gap: 8 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Group</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {FOOD_CATS.map((k) => <Chip key={k} label={k} active={newCat === k} onPress={() => setNewCat(k)} />)}
-            </ScrollView>
-          </View>
-          <Button
-            label="Add and pick it"
-            height={56}
-            disabled={!name.trim() || !kcal}
-            onPress={() => {
-              const f = addCustomFood({ name: name.trim(), kcal: Math.min(parseInt(kcal, 10), 3000), protein: parseInt(protein || '0', 10), mark, cat: newCat });
-              setPicked((p) => [...p, f.id]);
-              setName('');
-              setKcal('');
-              setProtein('');
-              setCreating(false);
-              setCat('All');
-              bump((n) => n + 1);
-              showToast(f.name + ' added to your library');
-            }}
-          />
-        </ScrollView>
-      </View>
-    );
 
   const list = foodLibrary.filter((x) => (cat === 'All' || x.cat === cat) && x.name.toLowerCase().includes(q.trim().toLowerCase()) && (ff.mark === 'any' || x.mark === ff.mark) && x.kcal >= ff.kcal[0] && x.kcal <= ff.kcal[1] && x.protein >= ff.protein[0] && x.protein <= ff.protein[1]);
   return (
@@ -170,15 +123,15 @@ export default function Foods() {
                 {on ? <Check size={14} color={c.dark} strokeWidth={3} /> : null}
               </View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Details of ' + x.name} onPress={() => router.push(('/food-detail?name=' + encodeURIComponent(x.name)) as never)} style={{ width: 44, height: 44, marginRight: 4, alignItems: 'center', justifyContent: 'center' }}>
-              <Info size={18} color={c.muted} />
+            <Pressable accessibilityRole="button" accessibilityLabel={(x.custom ? 'Edit ' : 'Details of ') + x.name} onPress={() => router.push((x.custom ? '/food-new?id=' + x.id : '/food-detail?name=' + encodeURIComponent(x.name)) as never)} style={{ width: 44, height: 44, marginRight: 4, alignItems: 'center', justifyContent: 'center' }}>
+              {x.custom ? <Pencil size={18} color={c.muted} /> : <Info size={18} color={c.muted} />}
             </Pressable>
             </View>
           );
         })}
         {!list.length ? <Text style={{ textAlign: 'center', paddingTop: 24, fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>No food matches.</Text> : null}
         {q.trim() ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={'Add ' + q.trim() + ' as your own food'} onPress={() => { setName(q.trim()); setCreating(true); }} style={{ minHeight: 64, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, marginTop: 4 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Add ' + q.trim() + ' as your own food'} onPress={() => createOwn()} style={{ minHeight: 64, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, marginTop: 4 }}>
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Plus size={18} color={c.ink} /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'Add “' + q.trim() + '”'}</Text>
@@ -191,7 +144,7 @@ export default function Foods() {
       <BottomAction>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* adding your own food is a small round button beside the main one */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Add your own food" onPress={() => { setName(q.trim()); setCreating(true); }} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Add your own food" onPress={() => createOwn()} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
           <Plus size={24} color={c.ink} />
         </Pressable>
         <View style={{ flex: 1, borderRadius: 28, backgroundColor: c.bg }}>

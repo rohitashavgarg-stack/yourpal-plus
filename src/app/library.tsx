@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { library } from '@/mock/data';
-import { EQUIPMENT, EXERCISES, MUSCLES, TYPES, addCustomExercise } from '@/mock/exercises';
-import { ExerciseForm } from '@/components/ExerciseForm';
+import { EQUIPMENT, EXERCISES, MUSCLES, TYPES } from '@/mock/exercises';
+import { created } from '@/mock/created';
 import { useStore } from '@/state/store';
 import { Button, Chip, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
@@ -23,9 +23,18 @@ export default function Library() {
   const toggle = (id: string) => setChosen((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const noun = pickerKind === 'warm' ? 'warm-up' : pickerKind === 'cool' ? 'cool-down' : 'exercise';
   const main = pickerKind === 'main';
-  const [creating, setCreating] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [, bump] = useState(0);
+  // an exercise made on the Create exercise page comes back picked
+  useFocusEffect(useCallback(() => {
+    const id = created.exercise;
+    if (!id) return;
+    created.exercise = null;
+    setChosen((x) => (x.includes(id) ? x : [...x, id]));
+    setQ('');
+    bump((n) => n + 1);
+  }, []));
+  const createOwn = () => router.push(('/exercise-new?name=' + encodeURIComponent(q.trim())) as never);
   // filters: Equipment, Muscle and Type; one open group at a time shows its choices under the chips
   const [fl, setFl] = useState<{ Equipment?: string; Muscle?: string; Type?: string }>({});
   const [openGroup, setOpenGroup] = useState<null | 'Equipment' | 'Muscle' | 'Type'>(null);
@@ -50,26 +59,6 @@ export default function Library() {
   const showRecent = main && !needle && nf === 0;
   const recent = showRecent ? RECENT.map((n) => list.find((l) => l.name === n)).filter(Boolean) as typeof list : [];
   const rest = showRecent ? list.filter((l) => !RECENT.includes(l.name)) : list;
-  if (creating)
-    return (
-      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: Math.max(ins.top, 0) + 12 }}>
-        <SheetTitle title="Create an exercise" sub="It joins your library and is added to this day." onClose={() => setCreating(false)} />
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 12) + 24 }} showsVerticalScrollIndicator={false}>
-          <ExerciseForm
-            initial={{ name: q.trim(), muscle: fl.Muscle ?? 'Chest', equipment: fl.Equipment ?? 'Dumbbell', kind: 'Weights' }}
-            withEquipment
-            cta="Create and pick it"
-            onSave={(v) => {
-              const ex = addCustomExercise(v);
-              setChosen((s) => [...s, ex.id]);
-              setCreating(false);
-              setQ('');
-              bump((n) => n + 1);
-            }}
-          />
-        </ScrollView>
-      </View>
-    );
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 12, paddingHorizontal: 16, paddingBottom: 160, gap: 12 }}>
@@ -130,7 +119,7 @@ export default function Library() {
         ))}
         {!list.length ? <Txt variant="sub" style={{ textAlign: 'center', paddingTop: 24 }}>No exercises match.</Txt> : null}
         {main && needle ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={'Create ' + q.trim() + ' as your own exercise'} onPress={() => setCreating(true)} style={{ minHeight: 60, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, marginTop: 4 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Create ' + q.trim() + ' as your own exercise'} onPress={() => createOwn()} style={{ minHeight: 60, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, marginTop: 4 }}>
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Plus size={18} color={c.ink} /></View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'Create “' + q.trim() + '”'}</Text>
@@ -144,7 +133,7 @@ export default function Library() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* creating your own exercise is a small round button beside the main one, as on the plan page */}
         {main ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Create an exercise" onPress={() => setCreating(true)} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Create an exercise" onPress={() => createOwn()} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
             <Plus size={24} color={c.ink} />
           </Pressable>
         ) : null}

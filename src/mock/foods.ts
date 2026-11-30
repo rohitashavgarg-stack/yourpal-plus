@@ -1,6 +1,8 @@
 // The food library the trainer picks from when building a diet plan (sample data).
 export type FoodCat = 'Breakfast' | 'Mains' | 'Protein' | 'Snacks' | 'Fruit' | 'Drinks';
-export type LibFood = { id: string; name: string; serving: string; kcal: number; protein: number; cat: FoodCat; mark: 'veg' | 'egg' | 'non' };
+export type Ingredient = { id: string; name: string; qty: string; unit: string; kcal: number };
+export type Micro = { id: string; name: string; amount: string; unit: string };
+export type LibFood = { id: string; name: string; serving: string; kcal: number; protein: number; cat: FoodCat; mark: 'veg' | 'egg' | 'non'; vegan?: boolean; qty?: string; unit?: string; fat?: number; carbs?: number; fiber?: number; ingredients?: Ingredient[]; micros?: Micro[]; photo?: string; custom?: boolean };
 
 export const FOOD_CATS: FoodCat[] = ['Breakfast', 'Mains', 'Protein', 'Snacks', 'Fruit', 'Drinks'];
 
@@ -50,3 +52,20 @@ export const foodLibrary: LibFood[] = [
   { id: 'fl29', name: 'Milk, toned', serving: '1 glass', kcal: 120, protein: 6, cat: 'Drinks', mark: 'veg' },
   { id: 'fl30', name: 'Black coffee', serving: '1 cup', kcal: 5, protein: 0, cat: 'Drinks', mark: 'veg' },
 ];
+
+export const FOOD_UNITS = ['Pieces', 'Grams', 'Cups', 'Bowls', 'Teaspoons', 'Tablespoons', 'Millilitres'];
+export type DietType = 'veg' | 'egg' | 'non' | 'vegan';
+export type NewFood = { name: string; qty: string; unit: string; diet: DietType; kcal: number; protein: number; fat: number; carbs: number; fiber: number; ingredients: Ingredient[]; micros: Micro[]; photo?: string; cat: FoodCat };
+const patchOf = (v: NewFood): Omit<LibFood, 'id'> => ({ name: v.name, serving: v.qty + ' ' + (v.qty.trim() === '1' ? v.unit.toLowerCase().replace(/s$/, '') : v.unit.toLowerCase()), qty: v.qty, unit: v.unit, kcal: v.kcal, protein: v.protein, fat: v.fat, carbs: v.carbs, fiber: v.fiber, cat: v.cat, mark: v.diet === 'vegan' ? 'veg' : v.diet, vegan: v.diet === 'vegan', ingredients: v.ingredients, micros: v.micros, photo: v.photo, custom: true });
+/** A food made on the Create food page. It joins the library and shows first. */
+export function createFood(v: NewFood): LibFood {
+  const food: LibFood = { id: 'cf' + (foodLibrary.length + 1) + Math.random().toString(36).slice(2, 5), ...patchOf(v) };
+  foodLibrary.unshift(food);
+  return food;
+}
+/** Saves the changes to a food the trainer made. */
+export function updateFood(id: string, v: NewFood) {
+  const i = foodLibrary.findIndex((x) => x.id === id);
+  if (i >= 0) foodLibrary[i] = { ...foodLibrary[i], ...patchOf(v) };
+}
+export const dietOf = (f: LibFood): DietType => (f.vegan ? 'vegan' : f.mark);

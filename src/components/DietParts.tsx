@@ -25,7 +25,9 @@ export const KCAL_COLOR = '#FF9A4D';
 
 const FAT_SHARE: Record<string, number> = { Breakfast: 0.24, Mains: 0.28, Protein: 0.3, Snacks: 0.35, Fruit: 0.05, Drinks: 0.2 };
 // protein, carbs and fat of one food as it stands in the library: protein is known, fat is a share of the calories for its group, carbs are what is left
-export function macrosOfLib(x: { kcal: number; protein: number; cat: string }) {
+export function macrosOfLib(x: { kcal: number; protein: number; cat: string; fat?: number; carbs?: number }) {
+  // a food the trainer made carries its own fats and carbs
+  if (x.fat !== undefined && x.carbs !== undefined) return { p: x.protein, c: x.carbs, f: x.fat };
   const f = Math.round((x.kcal * (FAT_SHARE[x.cat] ?? 0.28)) / 9);
   const cb = Math.max(0, Math.round((x.kcal - x.protein * 4 - f * 9) / 4));
   return { p: x.protein, c: cb, f };

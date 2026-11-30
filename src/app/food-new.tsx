@@ -1,0 +1,236 @@
+import React, { useState } from 'react';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
+import { Camera, Pencil, Plus, Trash2 } from 'lucide-react-native';
+import { c, font } from '@/theme/tokens';
+import { DietType, FOOD_CATS, FOOD_UNITS, FoodCat, Ingredient, Micro, createFood, dietOf, foodLibrary, updateFood } from '@/mock/foods';
+import { created } from '@/mock/created';
+import { Button } from '@/ui/primitives';
+import { Field } from '@/ui/Field';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
+import { goBack } from '@/ui/nav';
+import { Label, NumberUnit, UnitDropdown } from '@/components/PlanFormParts';
+import { useStore } from '@/state/store';
+
+// Create or edit a food on a page of its own: photo, name, serving, diet type, calories and macros, micros and ingredients.
+// A new food joins the food library and comes back picked. Editing opens one the trainer made.
+
+const DIETS: { k: DietType; label: string }[] = [
+  { k: 'veg', label: 'Veg' },
+  { k: 'egg', label: 'Eggetarian' },
+  { k: 'non', label: 'Non-veg' },
+  { k: 'vegan', label: 'Vegan' },
+];
+const MICRO_UNITS = ['mg', 'µg', 'g'];
+const rid = () => Math.random().toString(36).slice(2, 8);
+const num = (v: string) => parseFloat(v) || 0;
+
+function MacroRow({ label, value, onChange, unit }: { label: string; value: string; onChange: (v: string) => void; unit: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}>
+      <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{label}</Text>
+      <View style={{ width: 150 }}>
+        <Field solid value={value} onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, '').slice(0, 6))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel={label} trailing={<Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>{unit}</Text>} />
+      </View>
+    </View>
+  );
+}
+
+export default function FoodNew() {
+  const ins = useSafeAreaInsets();
+  const { id, name: nameParam, cat: catParam } = useLocalSearchParams<{ id?: string; name?: string; cat?: string }>();
+  const { showToast } = useStore();
+  const editing = id ? foodLibrary.find((x) => x.id === id) : undefined;
+  const [name, setName] = useState(editing?.name ?? (nameParam as string) ?? '');
+  const [qty, setQty] = useState(editing?.qty ?? '1');
+  const [unit, setUnit] = useState(editing?.unit ?? 'Pieces');
+  const [diet, setDiet] = useState<DietType>(editing ? dietOf(editing) : 'veg');
+  const [kcal, setKcal] = useState(editing ? String(editing.kcal) : '');
+  const [protein, setProtein] = useState(editing ? String(editing.protein) : '');
+  const [fat, setFat] = useState(editing?.fat !== undefined ? String(editing.fat) : '');
+  const [carbs, setCarbs] = useState(editing?.carbs !== undefined ? String(editing.carbs) : '');
+  const [fiber, setFiber] = useState(editing?.fiber !== undefined ? String(editing.fiber) : '');
+  const [micros, setMicros] = useState<Micro[]>(editing?.micros ?? []);
+  const [ings, setIngs] = useState<Ingredient[]>(editing?.ingredients ?? []);
+  const [photo, setPhoto] = useState<string | undefined>(editing?.photo);
+  const [ingOpen, setIngOpen] = useState<null | Ingredient>(null);
+  const [micOpen, setMicOpen] = useState(false);
+  const cat: FoodCat = editing?.cat ?? ((FOOD_CATS as string[]).includes(catParam as string) ? (catParam as FoodCat) : 'Mains');
+  const ok = name.trim().length > 1 && num(qty) > 0 && num(kcal) > 0;
+  // the weight of the ingredients that are measured in grams
+  const netG = ings.filter((i) => i.unit === 'Grams').reduce((a, i) => a + num(i.qty), 0);
+  const top = Math.max(ins.top, 0) + 8 + 56 + 12;
+
+  const takePhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      const res = perm.granted ? await ImagePicker.launchCameraAsync({ quality: 0.7 }) : await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
+      if (!res.canceled && res.assets[0]) setPhoto(res.assets[0].uri);
+    } catch {
+      showToast('The camera could not open');
+    }
+  };
+  const save = () => {
+    const v = { name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: num(fiber), ingredients: ings, micros, photo, cat };
+    if (editing) { updateFood(editing.id, v); showToast(v.name + ' updated'); }
+    else { created.food = createFood(v).id; showToast(v.name + ' added to your library'); }
+    goBack('/foods');
+  };
+  const leave = () => goBack('/foods');
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Glow k="plans" />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 12, paddingHorizontal: 16, paddingBottom: 220, gap: 28 }}>
+        <Animated.View entering={FadeIn.duration(180)} style={{ gap: 28 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake the food photo' : 'Take a photo of the food'} onPress={takePhoto} style={{ height: 190, borderRadius: 24, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+            {photo ? <Image source={{ uri: photo }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+            <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: photo ? 'rgba(11,14,20,0.7)' : c.surface3 }}>
+              <Camera size={18} color={c.ink} />
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{photo ? 'Retake' : 'Take photo'}</Text>
+            </View>
+          </Pressable>
+
+          <View>
+            <Label>Food name</Label>
+            <Field solid value={name} onChangeText={setName} placeholder="Enter food name" accessibilityLabel="Food name" />
+          </View>
+
+          <NumberUnit label="Serving quantity" value={qty} onChange={setQty} unit={unit} onUnit={setUnit} options={FOOD_UNITS} placeholder="1" z={40} />
+
+          <View>
+            <Label>Dietary type</Label>
+            <View accessibilityLabel="Dietary type" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {DIETS.map((d) => {
+                const on = diet === d.k;
+                return (
+                  <Pressable key={d.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.label} onPress={() => setDiet(d.k)} style={{ height: 44, paddingHorizontal: 18, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                    <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{d.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={{ gap: 12 }}>
+            <Label>Macronutrients</Label>
+            <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink, marginBottom: 6 }}>Calories</Text>
+                  <Field solid value={kcal} onChangeText={(v) => setKcal(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Cal</Text>} />
+                </View>
+                {netG > 0 ? (
+                  <View accessible accessibilityLabel={'Net weight ' + netG + ' grams'} style={{ height: 34, borderRadius: 17, paddingHorizontal: 14, backgroundColor: c.surface3, justifyContent: 'center', marginTop: 26 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{'Net wt: ' + netG.toFixed(1) + ' g'}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={{ height: 1, backgroundColor: c.line, marginVertical: 8 }} />
+              <MacroRow label="Proteins" value={protein} onChange={setProtein} unit="g" />
+              <MacroRow label="Fats" value={fat} onChange={setFat} unit="g" />
+              <MacroRow label="Carbs" value={carbs} onChange={setCarbs} unit="g" />
+              <MacroRow label="Fiber" value={fiber} onChange={setFiber} unit="g" />
+              {micros.length ? (
+                <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: c.line }}>
+                  {micros.map((m) => (
+                    <View key={m.id} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{m.name}</Text>
+                      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{m.amount + ' ' + m.unit}</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + m.name} hitSlop={6} onPress={() => setMicros((x) => x.filter((y) => y.id !== m.id))} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={18} color={c.muted} /></Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              <Pressable accessibilityRole="button" accessibilityLabel="Add micros" onPress={() => setMicOpen(true)} style={{ marginTop: 8, height: 48, borderRadius: 24, alignSelf: 'center', paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface2 }}>
+                <Plus size={18} color={c.ink} />
+                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Add micros</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={{ gap: 12 }}>
+            <Label>Ingredients</Label>
+            <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 4 }}>
+              {ings.map((g, i) => (
+                <View key={g.id} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: i === ings.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{g.name}</Text>
+                    <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{g.qty + ' ' + g.unit.toLowerCase() + ', ' + g.kcal + ' cal'}</Text>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Edit ' + g.name} hitSlop={4} onPress={() => setIngOpen(g)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Pencil size={19} color={c.muted} /></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + g.name} hitSlop={4} onPress={() => setIngs((x) => x.filter((y) => y.id !== g.id))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={19} color={c.muted} /></Pressable>
+                </View>
+              ))}
+              {!ings.length ? <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 21, color: c.muted, paddingVertical: 8 }}>No ingredients yet. Add what the food is made of.</Text> : null}
+              <Pressable accessibilityRole="button" accessibilityLabel="Add an ingredient" onPress={() => setIngOpen({ id: '', name: '', qty: '', unit: 'Grams', kcal: 0 })} style={{ marginTop: 8, height: 48, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Plus size={18} color={c.accent} />
+                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.accent }}>Add ingredient</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Animated.View>
+      </ScrollView>
+
+      <PageHeader title={editing ? 'Edit food' : 'Create food'} sub="Your food library" close onBack={leave} />
+      <BottomAction>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Button label="Cancel" kind="dark" height={56} flex onPress={leave} />
+          <Button label={editing ? 'Update' : 'Save'} kind="white" height={56} flex style={{ flex: 1.5 }} disabled={!ok} onPress={save} />
+        </View>
+      </BottomAction>
+
+      <IngredientSheet value={ingOpen} onClose={() => setIngOpen(null)} onSave={(g) => { setIngs((x) => (g.id ? x.map((y) => (y.id === g.id ? g : y)) : [...x, { ...g, id: rid() }])); setIngOpen(null); }} />
+      <MicroSheet visible={micOpen} onClose={() => setMicOpen(false)} onSave={(m) => { setMicros((x) => [...x, { ...m, id: rid() }]); setMicOpen(false); }} />
+    </View>
+  );
+}
+
+function IngredientSheet({ value, onClose, onSave }: { value: Ingredient | null; onClose: () => void; onSave: (g: Ingredient) => void }) {
+  return (
+    <Sheet visible={!!value} onClose={onClose}>
+      {value ? <IngredientForm key={value.id || 'new'} value={value} onClose={onClose} onSave={onSave} /> : null}
+    </Sheet>
+  );
+}
+function IngredientForm({ value, onClose, onSave }: { value: Ingredient; onClose: () => void; onSave: (g: Ingredient) => void }) {
+  const [g, setG] = useState(value);
+  const ok = g.name.trim().length > 0 && num(g.qty) > 0;
+  return (
+    <>
+      <SheetTitle title={value.id ? 'Edit ingredient' : 'Add ingredient'} onClose={onClose} />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <View><Label>Name</Label><Field solid value={g.name} onChangeText={(v) => setG((x) => ({ ...x, name: v }))} placeholder="For example, Flour" accessibilityLabel="Ingredient name" /></View>
+        <NumberUnit label="Quantity" value={g.qty} onChange={(v) => setG((x) => ({ ...x, qty: v }))} unit={g.unit} onUnit={(u) => setG((x) => ({ ...x, unit: u }))} options={FOOD_UNITS} placeholder="1" z={40} />
+        <View><Label>Calories</Label><Field solid value={g.kcal ? String(g.kcal) : ''} onChangeText={(v) => setG((x) => ({ ...x, kcal: parseInt(v.replace(/\D/g, '') || '0', 10) }))} keyboardType="number-pad" placeholder="0" accessibilityLabel="Ingredient calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>cal</Text>} /></View>
+        <Button label={value.id ? 'Save ingredient' : 'Add ingredient'} kind="white" height={56} disabled={!ok} onPress={() => onSave({ ...g, name: g.name.trim() })} />
+      </View>
+    </>
+  );
+}
+function MicroSheet({ visible, onClose, onSave }: { visible: boolean; onClose: () => void; onSave: (m: Micro) => void }) {
+  const [name, setName] = useState('');
+  const [amount, setAmount] = useState('');
+  const [unit, setUnit] = useState('mg');
+  const ok = name.trim().length > 0 && num(amount) > 0;
+  return (
+    <Sheet visible={visible} onClose={onClose}>
+      <SheetTitle title="Add micro" sub="For example, Iron or Vitamin C." onClose={onClose} />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <View><Label>Name</Label><Field solid value={name} onChangeText={setName} placeholder="Micronutrient" accessibilityLabel="Micronutrient name" /></View>
+        <View style={{ zIndex: 40 }}>
+          <Label>Amount</Label>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field solid value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, '').slice(0, 6))} keyboardType="decimal-pad" placeholder="0" accessibilityLabel="Amount" /></View>
+            <UnitDropdown label="Unit" value={unit} options={MICRO_UNITS} onChange={setUnit} />
+          </View>
+        </View>
+        <Button label="Add micro" kind="white" height={56} disabled={!ok} onPress={() => { onSave({ id: '', name: name.trim(), amount, unit }); setName(''); setAmount(''); }} />
+      </View>
+    </Sheet>
+  );
+}
