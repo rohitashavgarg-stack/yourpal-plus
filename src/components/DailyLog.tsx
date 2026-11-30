@@ -159,7 +159,7 @@ function Workout({ log, first }: { log: DayLog; first: string }) {
   }
   const note = {
     missed: { Icon: Dumbbell, tone: 'amber' as const, title: 'Workout not logged', body: 'It was planned for this day, but nothing was logged.' },
-    rest: { Icon: Moon, tone: 'blue' as const, title: 'Rest day', body: 'Recovery is part of the plan. Nothing was planned for ' + first + ' on this day.' },
+    rest: { Icon: Moon, tone: 'blue' as const, title: 'Rest day', body: 'Recovery is part of the plan. Nothing ' + (log.back < 0 ? 'is' : 'was') + ' planned for ' + first + ' on this day.' },
     later: { Icon: Dumbbell, tone: 'muted' as const, title: 'Workout planned', body: 'It has not started yet. It shows here once ' + first + ' logs it.' },
     none: { Icon: Dumbbell, tone: 'muted' as const, title: 'No workout plan', body: first + ' has no workout plan yet, so there is nothing to log.' },
   }[w.state as 'missed' | 'rest' | 'later' | 'none'];
@@ -178,14 +178,14 @@ const RING = '#FF9A4D'; // the orange of calories in the member app
 function MealsSummary({ log }: { log: DayLog }) {
   const all = log.meals.flatMap((m) => m.foods);
   const sum = (k: 'protein' | 'carbs' | 'fat') => all.reduce((a, f) => a + f[k], 0);
-  const R = 38, C = 2 * Math.PI * R, share = Math.min(1, log.kcal / TARGET.kcal);
+  const R = 46, C = 2 * Math.PI * R, share = Math.min(1, log.kcal / TARGET.kcal);
   const macros = [{ l: 'Protein', v: sum('protein'), t: TARGET.p, col: c.btn }, { l: 'Carbs', v: sum('carbs'), t: TARGET.c, col: c.good }, { l: 'Fat', v: sum('fat'), t: TARGET.f, col: c.amber }];
   return (
     <View accessible accessibilityLabel={log.kcal + ' of ' + TARGET.kcal + ' kilocalories'} style={{ borderRadius: 24, backgroundColor: c.surface2, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-      <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg width={92} height={92} viewBox="0 0 92 92" style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-          <Circle cx={46} cy={46} r={R} stroke={c.surface3} strokeWidth={7} fill="none" />
-          <Circle cx={46} cy={46} r={R} stroke={RING} strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - share)} />
+      <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={108} height={108} viewBox="0 0 108 108" style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+          <Circle cx={54} cy={54} r={R} stroke={c.surface3} strokeWidth={8} fill="none" />
+          {share > 0 ? <Circle cx={54} cy={54} r={R} stroke={RING} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - share)} /> : null}
         </Svg>
         <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 28, color: c.ink }}>{log.kcal.toLocaleString('en-IN')}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 11.5, lineHeight: 15, color: c.muted }}>of 1,800 kcal</Text>
@@ -251,7 +251,7 @@ function Meal({ ml }: { ml: LoggedMeal }) {
 
 // The days of the plan so far as a strip that scrolls sideways, with "Week 3 of 8" and two arrows that move a week at a time. A day shows a green dot when its workout is
 // logged, blue when it is part logged, and an amber ring when it was planned and not logged. A day still to come has no dot.
-const PILL = 54, GAP = 6, MONTH = 40;
+const PILL = 54, GAP = 6, MONTH = 44, MONTH_SPACE = 6; // the month pill has a little more room on both sides than the days
 // a month starts where the day before is in another month (and at the first day): a narrow pill with the month written upwards
 const startsMonth = (days: DayLog[], i: number) => i === 0 || days[i - 1].mon !== days[i].mon;
 function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext }: { days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
@@ -259,7 +259,7 @@ function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext 
   const [w, setW] = useState(0);
   const idx = Math.max(0, days.findIndex((x) => x.back === sel));
   // where the day picked starts along the strip: the days before it, and the month pills before it
-  const x0 = idx * (PILL + GAP) + days.slice(0, idx + 1).filter((_, i) => startsMonth(days, i)).length * (MONTH + GAP);
+  const x0 = idx * (PILL + GAP) + days.slice(0, idx + 1).filter((_, i) => startsMonth(days, i)).length * (MONTH + GAP + 2 * MONTH_SPACE);
   // keep the day picked in the middle of the strip
   useEffect(() => { if (w) ref.current?.scrollTo({ x: Math.max(0, x0 - (w - PILL) / 2), animated: true }); }, [x0, w]);
   const arrow = (dir: 'prev' | 'next', on: boolean, press: () => void) => (
@@ -281,8 +281,10 @@ function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext 
           return (
             <React.Fragment key={x.back}>
             {startsMonth(days, i) ? (
-              <View accessible accessibilityLabel={x.mon} style={{ width: MONTH, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill, overflow: 'hidden' }}>
-                <Text style={{ width: 72, textAlign: 'center', transform: [{ rotate: '-90deg' }], fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.muted }}>{x.mon.toUpperCase()}</Text>
+              <View accessible accessibilityLabel={x.mon} style={{ width: MONTH, height: 72, marginHorizontal: MONTH_SPACE, borderRadius: 18, backgroundColor: c.surface3, overflow: 'hidden' }}>
+                <View style={{ position: 'absolute', left: (MONTH - 72) / 2, top: (72 - MONTH) / 2, width: 72, height: MONTH, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-90deg' }] }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.ink }}>{x.mon.toUpperCase()}</Text>
+                </View>
               </View>
             ) : null}
             <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ' ' + x.mon + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ width: PILL, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.white : c.surface2, borderWidth: 1, borderColor: on ? c.white : c.line }}>
@@ -323,16 +325,16 @@ export function ActivityDayPage({ kind, m, first, week, weeks }: { kind: 'workou
   // the workout page opens on the latest day with a workout logged; the meals page on today
   const first0 = (() => { if (kind !== 'workout') return 0; for (let b = 0; b < 21; b++) { const st = dayLogFor(m, b).workout.state; if (st === 'done' || st === 'part') return b; } return 0; })();
   const [sel, setSel] = useState(first0);
-  // every day from the Monday of the plan's first week to the Sunday of this week
+  // every day of the plan: from the Monday of its first week to the Sunday of its last, so the days still to come can be opened too
   const oldest = wd + 7 * Math.max(0, week - 1);
-  const newest = wd - 6;
+  const newest = wd - 6 - 7 * Math.max(0, weeks - week);
   const days = Array.from({ length: oldest - newest + 1 }, (_, i) => dayLogFor(m, oldest - i));
   const cur = days.find((x) => x.back === sel) ?? dayLogFor(m, sel);
-  const wk = sel <= wd ? 0 : Math.ceil((sel - wd) / 7); // how many weeks back the day picked is
+  const wk = sel > wd ? Math.ceil((sel - wd) / 7) : sel >= wd - 6 ? 0 : -Math.ceil((wd - 6 - sel) / 7); // how many weeks back the day picked is (below 0 for weeks to come)
   const step = (d: number) => setSel((v) => Math.max(newest, Math.min(oldest, v + d)));
   return (
     <View style={{ gap: 24 }}>
-      <WeekStrip days={days} sel={cur.back} onPick={setSel} title={'Week ' + Math.max(1, week - wk) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
+      <WeekStrip days={days} sel={cur.back} onPick={setSel} title={'Week ' + Math.min(weeks, Math.max(1, week - wk)) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
       {kind === 'workout' && cur.hasPlan && cur.workout.exercises.length ? (
         <View style={{ flexDirection: 'row' }}>
           <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: c.white }}><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.dark }}>{cur.workout.title}</Text></View>
