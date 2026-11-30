@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeftRight, ChevronDown, ChevronUp, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, ChevronDown, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -79,30 +79,17 @@ export type TodoRow = { id: string; title: string; sub: string; what: string; me
 const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', request: 'Requests' };
 const CHIP_ICON = { all: ListChecks, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
-// The tab that hangs under the To do card: even, with rounded bottom corners, joined to the card on top. Tap it or pull it down to show every job, tap it or pull it up to show fewer.
-// The arrow beside the text nudges the way the list will move.
-const PULL = 46;
-function PullTab({ open, count, onChange }: { open: boolean; count: number; onChange: (v: boolean) => void }) {
-  const pan = React.useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderRelease: (_e, g) => {
-      if (Math.abs(g.dy) < 8) onChangeRef.current(!openRef.current);
-      else onChangeRef.current(g.dy > 0);
-    },
-  })).current;
-  const nudge = useSharedValue(0);
-  React.useEffect(() => { nudge.value = withRepeat(withSequence(withTiming(4, { duration: 650 }), withTiming(0, { duration: 650 })), -1, false); }, [nudge]);
-  const arrow = useAnimatedStyle(() => ({ transform: [{ translateY: (open ? -1 : 1) * nudge.value }] }));
-  const openRef = React.useRef(open); openRef.current = open;
-  const onChangeRef = React.useRef(onChange); onChangeRef.current = onChange;
+// The last row of the To do card: it says how many jobs there are, and opens or closes the rest of the list. It is part of the card, so it never hides behind anything.
+// The arrow turns over smoothly as the list opens, and the rows fade in and out while the card grows or shrinks (a plain short fade, no bounce).
+function MoreRow({ open, count, hidden, onPress }: { open: boolean; count: number; hidden: number; onPress: () => void }) {
+  const turn = useSharedValue(open ? 1 : 0);
+  React.useEffect(() => { turn.value = withTiming(open ? 1 : 0, { duration: 240, easing: Easing.out(Easing.cubic) }); }, [open, turn]);
+  const arrow = useAnimatedStyle(() => ({ transform: [{ rotate: turn.value * 180 + 'deg' }] }));
   return (
-    <View style={{ alignItems: 'center', marginTop: -13 }}>
-      <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={open ? 'Show fewer jobs' : 'Show all ' + count + ' jobs'}
-        style={{ width: 232, height: PULL, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.surface, borderWidth: 1, borderTopWidth: 0, borderColor: 'rgba(255,255,255,0.14)', borderBottomLeftRadius: 24, borderBottomRightRadius: 24, paddingTop: 2 }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{open ? 'Show fewer' : 'Show all ' + count}</Text>
-        <Animated.View style={arrow}>{open ? <ChevronUp size={18} color={c.ink} strokeWidth={2.4} /> : <ChevronDown size={18} color={c.ink} strokeWidth={2.4} />}</Animated.View>
-      </View>
-    </View>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Show fewer jobs' : 'Show all ' + count + ' jobs'} onPress={onPress} style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: pressed ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.045)' })}>
+      <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{open ? 'Show fewer' : hidden > 0 ? 'Show ' + hidden + ' more' : 'Show all ' + count}</Text>
+      <Animated.View style={arrow}><ChevronDown size={20} color={c.ink} strokeWidth={2.4} /></Animated.View>
+    </Pressable>
   );
 }
 
@@ -147,13 +134,14 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
           );
         })}
       </ScrollView>
+      <Animated.View layout={LinearTransition.duration(260)} style={{ overflow: 'hidden', borderRadius: 24 }}>
       <Card pad={0}>
         {items.map((it, i) => {
           const last = i === items.length - 1;
           if (it.kind === 'requests') {
             const names = it.rows.map((r) => memberById(r.memberId).name.split(' ')[0]);
             return (
-              <View key="rq" style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+              <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} key="rq" style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
                 <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
                   <ArrowLeftRight size={20} color={c.amber} />
                 </View>
@@ -167,13 +155,13 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
                 <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + it.rows.length + ' plan change requests'} onPress={() => setF('request')} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>Open</Text>
                 </Pressable>
-              </View>
+              </Animated.View>
             );
           }
           if (it.kind === 'member') {
             const m = memberById(it.memberId);
             return (
-              <View key={'m' + it.memberId} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+              <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} key={'m' + it.memberId} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
                 <Avatar name={m.name} size={44} />
                 <View style={{ flex: 1, gap: 1 }}>
                   <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{m.name.split(' ')[0] + ' needs ' + it.rows.length + ' things'}</Text>
@@ -182,13 +170,13 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
                 <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + m.name + ', ' + it.rows.length + ' things to do'} onPress={() => router.push('/member/' + it.memberId as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>Open</Text>
                 </Pressable>
-              </View>
+              </Animated.View>
             );
           }
           const r = it.row;
           const T = typeLook(r);
           return (
-            <View key={r.id} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+            <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} key={r.id} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
                 <T.Icon size={20} color={T.color} />
               </View>
@@ -199,11 +187,12 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
               <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.title + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
               </Pressable>
-            </View>
+            </Animated.View>
           );
         })}
+        {canExpand ? <MoreRow open={all} count={rows.length} hidden={Math.max(0, rows.length - items.reduce((n, it) => n + (it.kind === 'job' ? 1 : it.rows.length), 0))} onPress={() => setAll((v) => !v)} /> : null}
       </Card>
-      {canExpand ? <PullTab open={all} count={rows.length} onChange={setAll} /> : null}
+      </Animated.View>
     </View>
   );
 }

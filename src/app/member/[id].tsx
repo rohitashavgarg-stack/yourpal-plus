@@ -81,13 +81,14 @@ function HangingRow({ items, cardW, sway }: { items: { pose: string; date: strin
   for (let x = 6; x <= total; x += 6) d += ' L' + x + ' ' + threadY(x).toFixed(1);
   return (
     <View style={{ width: total, height: 34 + imgH + 24 + 10 + 44 + 16 }}>
-      <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none">
-        <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
-      </Svg>
       {items.map((it, i) => {
         const left = pad + i * (cardW + gap);
         return <HangCard key={i} it={it} left={left} top={threadY(left + cardW / 2) - 9.5} cardW={cardW} imgH={imgH} tilt={TILT[i % TILT.length]} k={0.8 + (i % 3) * 0.25} sway={sway} />;
       })}
+      {/* the thread runs in front of the cards, through each hole, so it is one unbroken line from end to end */}
+      <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0, zIndex: 5 }} pointerEvents="none">
+        <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+      </Svg>
     </View>
   );
 }
