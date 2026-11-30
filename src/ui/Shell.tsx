@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { c, font, fontSizes, glow, GlowKey } from '@/theme/tokens';
 import { programs } from '@/mock/data';
 import { useStore } from '@/state/store';
+import { useNotifs } from '@/mock/notifications';
 import { ProfileAvatar } from '@/ui/ProfileAvatar';
 import { PROGRAM_COLOR } from '@/ui/programColor';
 import { CardEdge, GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from './Glass';
@@ -103,6 +104,7 @@ export function AppHeader() {
   const { programId, openSheet } = useStore();
   const p = programs.find((x) => x.id === programId);
   const many = programs.length > 1;
+  const { unread } = useNotifs();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Pressable
@@ -127,10 +129,10 @@ export function AppHeader() {
       </Pressable>
       <View style={{ flex: 1 }} />
       <View style={{ width: 44, height: 44 }}>
-        <GlassBtn label="Notifications, 1 unread" size={44}>
+        <GlassBtn label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} size={44} onPress={() => router.push('/notifications' as never)}>
           <Bell size={19} color={c.ink} />
         </GlassBtn>
-        <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" />
+        {unread ? <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" /> : null}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} onPress={() => router.push('/profile' as never)}>
         <ProfileAvatar initials="VR" size={44} online />
