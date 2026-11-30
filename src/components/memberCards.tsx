@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useId } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -13,6 +13,8 @@ import { Avatar, Button, PinButton, Txt } from '@/ui/primitives';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Icon3D, Icon3DKind } from '@/ui/Icon3D';
 import { activityFor, genderOf } from '@/mock/activity';
+import { sharedPhotos } from '@/mock/photos';
+import { PhotoViewer } from '@/components/PhotoViewer';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const trainingDays = (m: Member) => (m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]) : []);
@@ -21,6 +23,8 @@ const trainingDays = (m: Member) => (m.plan ? (m.plan.includes('3') ? [0, 2, 4] 
 // a hairline, then one line of what matters and a small overlapped stack with a chevron.
 export function MemberListCard({ m }: { m: Member }) {
   const [pinned, setPinned] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const shots = m.plan ? sharedPhotos(m.name) : [];
   const days = trainingDays(m);
   const act = activityFor(m);
   const line = m.pt && m.left != null ? `${m.left} sessions left` : m.plan ? 'Floor member with a plan' : 'No plan yet';
@@ -63,18 +67,20 @@ export function MemberListCard({ m }: { m: Member }) {
             <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink }}>{line}</Text>
             <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: m.status.tone === 'warn' ? c.amber : m.status.tone === 'good' ? c.good : c.muted }}>{act.checkedIn && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label}</Text>
           </View>
-          <View style={{ flexDirection: 'row' }}>
-            {days.slice(0, 4).map((d, i) => (
-              <View key={i} style={{ width: 28, height: 36, marginLeft: i ? -8 : 0, borderRadius: 7, backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.accent }}>{DAYS[d]}</Text>
-              </View>
-            ))}
-          </View>
+          <View style={{ width: 84, height: 44 }} />
           <ChevronRight size={18} color={c.muted} />
         </View>
         <CardEdge radius={24} />
       </Pressable>
       <PinButton pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
+      <View style={{ position: 'absolute', right: 48, bottom: 8, height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {shots.map((u, i) => (
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => setOpen(u)} style={{ width: 38, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: c.surface2 }}>
+            <Image source={{ uri: u }} style={{ width: 38, height: 44 }} />
+          </Pressable>
+        ))}
+      </View>
+      <PhotoViewer uri={open} onClose={() => setOpen(null)} />
     </View>
   );
 }

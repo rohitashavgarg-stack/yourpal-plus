@@ -77,11 +77,16 @@ function Empty({ title, line, buttons = [] }: { title: string; line: string; but
   );
 }
 
-function Action({ Icon, label, onPress }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; onPress: () => void }) {
+function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; onPress: () => void; count?: number }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ flex: 1, height: 72, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label + (count ? ', ' + count + ' unread' : '')} style={{ flex: 1, height: 72, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
       <Icon size={20} color={c.accent} />
       <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.ink }}>{label}</Text>
+      {count ? (
+        <View style={{ position: 'absolute', top: 8, right: 10, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: c.white }}>{count}</Text>
+        </View>
+      ) : null}
       <CardEdge radius={20} />
     </Pressable>
   );
@@ -163,7 +168,7 @@ export default function MemberPage() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
-          <Action Icon={MessageSquare} label="Message" onPress={() => router.push('/thread/' + m.id)} />
+          <Action Icon={MessageSquare} label="Message" count={thread?.unread} onPress={() => router.push('/thread/' + m.id)} />
           <Action Icon={Phone} label="Call" onPress={() => showToast('Calling ' + m.name)} />
           <Action Icon={ClipboardList} label="Plan" onPress={() => router.push(m.plan ? '/plan/fat4' : '/plan/new')} />
         </View>
