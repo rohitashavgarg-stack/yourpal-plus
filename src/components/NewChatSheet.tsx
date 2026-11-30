@@ -1,50 +1,62 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { MessageSquarePlus, Search } from 'lucide-react-native';
+import { Search, X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { useRepo } from '@/state/store';
 import { Avatar } from '@/ui/primitives';
 import { Sheet } from '@/ui/Overlays';
 
-// "Start a conversation": a bottom drawer with the trainer's members. One that already has a chat shows an Open chat tag; tapping a member opens their chat.
+const Round = ({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+    {children}
+  </Pressable>
+);
+
+// "Start Chat": a bottom sheet with a round close button, a centred title and a round search button. Search turns the title into a search field.
+// Below it, the trainer's members as flat rows: a photo, the name (with a time pill when a chat is open) and a quiet line.
 export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { members, threads } = useRepo();
   const [q, setQ] = useState('');
+  const [searching, setSearching] = useState(false);
   const n = q.trim().toLowerCase();
   const list = n ? members.filter((m) => m.name.toLowerCase().includes(n)) : members;
-  const close = () => { setQ(''); onClose(); };
+  const close = () => { setQ(''); setSearching(false); onClose(); };
   return (
     <Sheet visible={visible} onClose={close} expandable>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-          <MessageSquarePlus size={26} color={c.accent} />
+      {searching ? (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10 }}>
+            <Search size={20} color={c.muted} />
+            <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Search members" placeholderTextColor={c.muted} accessibilityLabel="Search members" style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, outlineStyle: 'none' } as never} />
+          </View>
+          <Round label="Close search" onPress={() => { setQ(''); setSearching(false); }}><X size={20} color={c.ink} /></Round>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 27, color: c.ink }}>Start a conversation</Text>
-          <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>Choose a member to start chatting</Text>
+      ) : (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Round label="Close" onPress={close}><X size={20} color={c.ink} /></Round>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 25, color: c.ink }}>Start Chat</Text>
+          <Round label="Search members" onPress={() => setSearching(true)}><Search size={20} color={c.ink} /></Round>
         </View>
-      </View>
-      <View style={{ marginHorizontal: 16, height: 52, borderRadius: 26, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
-        <Search size={20} color={c.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search members" placeholderTextColor="#B4BBC8" accessibilityLabel="Search members" style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, outlineStyle: 'none' } as never} />
-      </View>
-      <Text style={{ marginHorizontal: 16, marginTop: 16, marginBottom: 10, fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Your assigned members</Text>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 10 }}>
+      )}
+      <Text accessibilityRole="header" style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 6, fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.muted }}>Suggested</Text>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
         {list.map((m) => {
-          const has = threads.some((t) => t.memberId === m.id);
+          const t = threads.find((x) => x.memberId === m.id);
           return (
-            <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={(has ? 'Open chat with ' : 'Start a chat with ') + m.name} onPress={() => { close(); router.push(('/thread/' + m.id) as never); }} style={{ minHeight: 68, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={(t ? 'Open chat with ' : 'Start a chat with ') + m.name} onPress={() => { close(); router.push(('/thread/' + m.id) as never); }} style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Avatar name={m.name} size={44} />
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{m.name}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
+                  {t ? (
+                    <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 8, backgroundColor: c.surface2, justifyContent: 'center' }}>
+                      <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 16, color: c.muted }}>{t.time}</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{m.goal}</Text>
               </View>
-              {has ? (
-                <View style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, backgroundColor: c.surface2, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.accent }}>Open chat</Text>
-                </View>
-              ) : null}
             </Pressable>
           );
         })}

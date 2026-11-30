@@ -347,12 +347,12 @@ export function WatchCard({ ids }: { ids: string[] }) {
   );
 }
 
-export function GroupCard({ g }: { g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] } }) {
+export function GroupCard({ g, to = '/members', tint }: { g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string }) {
   // The District "offers" card: a coloured title with a chevron, one line under it, then rows of a 64 px tile, the name, a quiet line and a coloured tag line.
   return (
     <View style={{ width: 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={g.title} onPress={() => router.navigate('/members')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: c.accent }}>{g.title}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={g.title} onPress={() => router.navigate(to as never)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: tint ?? c.accent }}>{g.title}</Text>
         <ChevronRight size={22} color={c.ink} />
       </Pressable>
       <Txt variant="sub" style={{ fontSize: 15, lineHeight: 21, color: c.ink, marginBottom: 8 }}>{g.sub}</Txt>

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ClipboardList, Flame, Gauge, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, ClipboardList, Flame, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -74,20 +74,20 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
   );
 }
 
-export type TodoRow = { id: string; title: string; sub: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'assess' };
-const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', assess: 'Assessments' };
+export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' };
+const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', request: 'Requests' };
 
 // The icon and colour that say what kind of job a row is (the first thing a trainer scans for).
 function typeLook(r: TodoRow) {
   if (r.type === 'goal') return { Icon: Target, color: c.good };
-  if (r.type === 'assess') return { Icon: Gauge, color: c.amber };
+  if (r.type === 'request') return { Icon: ArrowLeftRight, color: c.amber };
   return { Icon: r.title.toLowerCase().includes('diet') ? Utensils : ClipboardList, color: c.accent };
 }
 
 // Everything waiting on the trainer, filtered by kind. Each row has one plain action button that opens the place where the job is done.
 export function TodoList({ rows }: { rows: TodoRow[] }) {
   const [f, setF] = useState<'all' | TodoRow['type']>('all');
-  const types = (['plan', 'goal', 'assess'] as const).filter((t) => rows.some((r) => r.type === t));
+  const types = (['plan', 'goal', 'request'] as const).filter((t) => rows.some((r) => r.type === t));
   const shown = rows.filter((r) => f === 'all' || r.type === f);
   // In the All view a member with several open jobs is one row (a new member's checklist); a filtered view keeps one row per job.
   const items: ({ kind: 'job'; row: TodoRow } | { kind: 'member'; memberId: string; rows: TodoRow[] })[] = [];
@@ -98,7 +98,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
   }
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
         {[{ k: 'all' as const, label: 'All ' + rows.length }, ...types.map((t) => ({ k: t, label: TYPE_LABEL[t] + ' ' + rows.filter((r) => r.type === t).length }))].map((x) => {
           const on = f === x.k;
           return (
@@ -107,7 +107,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
       <Card pad={0}>
         {items.map((it, i) => {
           const last = i === items.length - 1;
@@ -117,8 +117,8 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
               <View key={'m' + it.memberId} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
                 <Avatar name={m.name} size={44} />
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{m.name}</Text>
-                  <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{it.rows.length + ' jobs, ' + it.rows.map((r) => r.title.toLowerCase()).join(', ')}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{m.name.split(' ')[0] + ' needs ' + it.rows.length + ' things'}</Text>
+                  <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{(() => { const w = it.rows.map((r) => r.what).join(', '); return w.charAt(0).toUpperCase() + w.slice(1); })()}</Text>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + m.name + ', ' + it.rows.length + ' things to do'} onPress={() => router.push('/member/' + it.memberId as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>Open</Text>
@@ -135,10 +135,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Avatar name={memberById(r.memberId).name} size={18} />
-                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.sub}</Text>
-                </View>
+                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.sub}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.title + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
