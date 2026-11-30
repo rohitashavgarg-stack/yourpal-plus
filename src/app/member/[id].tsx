@@ -277,7 +277,6 @@ export default function MemberPage() {
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
           <Action Icon={MessageSquare} label="Message" count={thread?.unread} onPress={() => router.push('/thread/' + m.id)} />
           <Action Icon={Phone} label="Call" onPress={() => showToast('Calling ' + m.name)} />
-          <Action Icon={ClipboardList} label="Plan" onPress={() => router.push(m.plan ? '/plan/fat4' : '/plan/new')} />
         </View>
 
         {/* What needs the trainer, as cards of one size you swipe through: the reassessment, each plan change asked for, and an unread message. */}
