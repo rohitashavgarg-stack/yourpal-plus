@@ -12,6 +12,7 @@ import { GOAL_ICON } from '@/ui/goalIcons';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { ContextMenu, MenuItem } from '@/ui/ContextMenu';
 import { CardEdge } from '@/ui/Glass';
+import { StateCard } from '@/ui/StateCard';
 import { DaySummary, MacroSplit, MacroText, eff, sumOf, macrosOfLib } from '@/components/DietParts';
 import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
@@ -902,17 +903,7 @@ export default function PlanEditor() {
 
 
         {dayFlags[day] ? (
-          <View accessibilityRole="summary" style={{ marginTop: 8, borderRadius: 28, backgroundColor: c.card, paddingVertical: 28, paddingHorizontal: 24, alignItems: 'center', gap: 10, overflow: 'hidden' }}>
-            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: dayFlags[day] === 'rest' ? c.accentFill : c.amberFill, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
-              {dayFlags[day] === 'rest' ? <Moon size={28} color={c.accent} strokeWidth={1.8} /> : <Cookie size={28} color={c.amber} strokeWidth={1.8} />}
-            </View>
-            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.3, color: c.ink, textAlign: 'center' }}>{dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'}</Text>
-            <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.muted, textAlign: 'center', maxWidth: 280 }}>{dayFlags[day] === 'rest' ? 'Recovery is part of the plan. No workout is planned, and a walk or a stretch still counts toward the week.' : 'A break from the strict plan. The member can eat what they like today, and the meals here are only a guide.'}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'} onPress={() => setDayFlags((fl) => ({ ...fl, [day]: undefined }))} style={{ marginTop: 10, height: 44, borderRadius: 22, paddingHorizontal: 20, backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'}</Text>
-            </Pressable>
-            <CardEdge radius={28} />
-          </View>
+          <StateCard minHeight={420} Icon={dayFlags[day] === 'rest' ? Moon : Cookie} tone={dayFlags[day] === 'rest' ? 'blue' : 'amber'} title={dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'} body={dayFlags[day] === 'rest' ? 'Recovery is part of the plan. No workout is planned, and a walk or a stretch still counts toward the week.' : 'A break from the strict plan. The member can eat what they like today, and the meals here are only a guide.'} action={{ label: dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day', onPress: () => setDayFlags((fl) => ({ ...fl, [day]: undefined })) }} />
         ) : (
         <>
         {diet ? <DaySummary day={dayTotals} kcalTarget={kcalTarget} preset={macroPreset} onKcal={setKcalTarget} onPreset={setMacroPreset} readOnly={locked || viewing} /> : null}

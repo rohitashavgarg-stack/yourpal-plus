@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Check, ChevronLeft, ChevronRight, Clock, Droplet, Dumbbell, Footprints, Utensils } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Clock, Droplet, Dumbbell, Footprints, Moon, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
+import { StateCard } from '@/ui/StateCard';
 import { MuscleBody, MuscleName } from '@/ui/MuscleBody';
 import { DayLog, LoggedEx, LoggedMeal, dayLogFor } from '@/mock/dayLogs';
 
@@ -156,16 +157,13 @@ function Workout({ log, first }: { log: DayLog; first: string }) {
       </View>
     );
   }
-  const line = STATE_LINE[w.state];
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={19} color={line.warn ? c.amber : c.muted} /></View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{line.title}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: line.warn ? c.amber : c.muted }}>{line.sub}</Text>
-      </View>
-    </View>
-  );
+  const note = {
+    missed: { Icon: Dumbbell, tone: 'amber' as const, title: 'Workout not logged', body: 'It was planned for this day, but nothing was logged.' },
+    rest: { Icon: Moon, tone: 'blue' as const, title: 'Rest day', body: 'Recovery is part of the plan. Nothing was planned for ' + first + ' on this day.' },
+    later: { Icon: Dumbbell, tone: 'muted' as const, title: 'Workout planned', body: 'It has not started yet. It shows here once ' + first + ' logs it.' },
+    none: { Icon: Dumbbell, tone: 'muted' as const, title: 'No workout plan', body: first + ' has no workout plan yet, so there is nothing to log.' },
+  }[w.state as 'missed' | 'rest' | 'later' | 'none'];
+  return <StateCard minHeight={360} Icon={note.Icon} tone={note.tone} title={note.title} body={note.body} />;
 }
 
 // A veg, egg or non-veg mark: a small square with a dot.
@@ -306,7 +304,7 @@ function MealsDay({ log, first }: { log: DayLog; first: string }) {
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={19} color={log.mealsDone >= 3 ? c.good : c.muted} /></View>
+        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={19} color={c.good} /></View>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{'Meals, ' + log.mealsDone + ' of 4 logged'}</Text>
           <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{log.kcal ? log.kcal.toLocaleString('en-IN') + ' of 1,800 kcal' : 'Nothing logged yet'}</Text>
@@ -373,7 +371,7 @@ export function ActivityCards({ m, first, onOpen }: { m: { id: string; plan?: st
   const card = (kind: 'workout' | 'meals', Icon: typeof Dumbbell, title: string, line: string, sub: string, foot: string, mark: (l: DayLog) => { on: boolean; warn?: boolean }) => (
     <Pressable key={kind} accessibilityRole="button" accessibilityLabel={title + ', ' + line + ', open'} onPress={() => onOpen(kind)} style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon size={21} color={c.accent} /></View>
+        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: kind === 'meals' ? c.goodFill : c.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon size={21} color={kind === 'meals' ? c.good : c.accent} /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{title}</Text>
           <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{line}</Text>
