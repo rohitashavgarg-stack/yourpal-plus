@@ -147,6 +147,22 @@ function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ s
   );
 }
 
+// The four tabs of the page: they share the width, so none is cut off.
+function TabPills({ items, active, onPick }: { items: { key: string; label: string }[]; active: string; onPick: (k: string) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
+      {items.map((x) => {
+        const on = x.key === active;
+        return (
+          <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onPick(x.key)} style={{ flexGrow: 1, flexShrink: 0, flexBasis: 'auto', height: 44, borderRadius: 22, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: on ? c.dark : c.ink }}>{x.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 // The popup the phone button turns into: it opens from the button's corner, so the button and the menu read as one thing.
 function ContactPopup({ top, items }: { top: number; items: React.ComponentProps<typeof ContextMenu>['items'] }) {
   const p = useSharedValue(0);
@@ -312,8 +328,8 @@ export default function MemberPage() {
           return <AlertCards cards={cards} />;
         })()}
 
-        <View onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)} style={{ opacity: stuck ? 0 : 1, marginTop: 20, marginHorizontal: -16 }}>
-          <ChipRow items={sections} active={tab} onPick={pick} />
+        <View onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)} style={{ opacity: stuck ? 0 : 1, marginTop: 20 }}>
+          <TabPills items={sections} active={tab} onPick={pick} />
         </View>
 
         <View style={show('overview')}>
@@ -748,7 +764,7 @@ export default function MemberPage() {
       {stuck ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>
-            <ChipRow items={sections} active={tab} onPick={pick} />
+            <TabPills items={sections} active={tab} onPick={pick} />
           </View>
         </View>
       ) : null}
