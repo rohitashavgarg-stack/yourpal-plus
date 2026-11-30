@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeftRight, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, Cake, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, Mars, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils, Venus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
@@ -271,8 +271,8 @@ export default function MemberPage() {
               <Avatar name={m.name} size={104} />
             </View>
             {pt ? (
-              <View accessible accessibilityLabel="PT member" style={{ position: 'absolute', bottom: -10, alignSelf: 'center', height: 24, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.btn, borderWidth: 2, borderColor: c.bg }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: c.white }}>PT member</Text>
+              <View accessible accessibilityLabel="PT member" style={{ position: 'absolute', bottom: -10, alignSelf: 'center', height: 24, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.amber, borderWidth: 2, borderColor: c.bg }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: c.dark }}>PT member</Text>
               </View>
             ) : null}
           </View>
@@ -285,7 +285,17 @@ export default function MemberPage() {
             )}
             <Pill label={act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label} tone={m.status.tone} />
           </View>
-          <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 8 }}>{genderOf(m) + ', ' + m.age + ' yr, ' + m.goal}</Text>
+          <View accessible accessibilityLabel={genderOf(m) + ', ' + m.age + ' years old'} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {genderOf(m) === 'Female' ? <Venus size={16} color={c.muted} /> : <Mars size={16} color={c.muted} />}
+              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{genderOf(m)}</Text>
+            </View>
+            <View style={{ width: 1, height: 16, backgroundColor: c.chipLine }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Cake size={16} color={c.muted} />
+              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{m.age + ' yr'}</Text>
+            </View>
+          </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
