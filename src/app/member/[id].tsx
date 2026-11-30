@@ -157,7 +157,7 @@ function AlertCards({ cards }: { cards: { key: string; tint: string; edge: strin
       {w ? (
         <ScrollView horizontal scrollEnabled={many} showsHorizontalScrollIndicator={false} snapToInterval={cw + 12} decelerationRate="fast" scrollEventThrottle={32} onScroll={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / (cw + 12)))} contentContainerStyle={{ gap: 12 }}>
           {cards.map((x) => (
-            <View key={x.key} style={{ width: cw, height: 142, borderRadius: 22, backgroundColor: x.tint, overflow: 'hidden', padding: 14, justifyContent: 'space-between' }}>
+            <View key={x.key} style={{ width: cw, height: 72, borderRadius: 22, backgroundColor: x.tint, overflow: 'hidden', paddingVertical: 12, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               {x.node}
               <CardEdge radius={22} from={x.edge} to={x.edge} fromOpacity={0.9} toOpacity={0.12} width={1.5} />
             </View>
@@ -270,36 +270,26 @@ export default function MemberPage() {
           const cards: { key: string; tint: string; edge: string; node: React.ReactNode }[] = [];
           if (due) cards.push({ key: 'due', tint: 'rgba(242,153,74,0.1)', edge: '#F2994A', node: (
             <>
-              <View style={{ gap: 12 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(242,153,74,0.18)', alignItems: 'center', justifyContent: 'center' }}><ClipboardList size={19} color="#F2994A" /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{'Reassessment due ' + due.day + ' ' + due.month}</Text>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{due.status}</Text>
-                  </View>
-                </View>
+              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(242,153,74,0.18)', alignItems: 'center', justifyContent: 'center' }}><ClipboardList size={19} color="#F2994A" /></View>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{'Reassessment due ' + due.day + ' ' + due.month}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{due.status}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 44, borderRadius: 22, backgroundColor: '#F2994A', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 15, color: '#1A1208' }}>Reassess</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#1A1208' }}>Reassess</Text>
               </Pressable>
             </>
           ) });
           reqs.forEach((req) => cards.push({ key: req.id, tint: 'rgba(76,130,247,0.1)', edge: '#4C82F7', node: (
             <>
-              <View style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(76,130,247,0.2)', alignItems: 'center', justifyContent: 'center' }}>{req.tag === 'Diet plan' ? <Utensils size={19} color={c.accent} /> : <Dumbbell size={19} color={c.accent} />}</View>
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{req.tag === 'Diet plan' ? 'Diet plan change requested' : 'Workout plan change requested'}</Text>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{first + ' asked ' + req.time + ' ago'}</Text>
-                  </View>
-                </View>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{'“' + req.quote + '”'}</Text>
+              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(76,130,247,0.2)', alignItems: 'center', justifyContent: 'center' }}>{req.tag === 'Diet plan' ? <Utensils size={19} color={c.accent} /> : <Dumbbell size={19} color={c.accent} />}</View>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{req.tag === 'Diet plan' ? 'Diet plan change asked' : 'Workout plan change asked'}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{first + ' asked ' + req.time + ' ago'}</Text>
               </View>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <Button label="Change the plan" height={44} flex onPress={() => setChangeFor(req.tag === 'Diet plan' ? 'diet' : 'workout')} />
-                <Button label="Reply" kind="dark" height={44} flex onPress={() => router.push('/thread/' + m.id)} />
-              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="Review" onPress={() => setChangeFor(req.tag === 'Diet plan' ? 'diet' : 'workout')} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#4C82F7', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#FFFFFF' }}>Review</Text>
+              </Pressable>
             </>
           ) }));
           return <AlertCards cards={cards} />;
@@ -761,10 +751,7 @@ export default function MemberPage() {
       </Sheet>
 
       <PageHeader
-        title={scrolled ? m.name : undefined}
-        person={scrolled ? { name: m.name } : undefined}
         extra={scrolled ? 64 : 0}
-        onMore={scrolled ? undefined : () => showToast('More options are next')}
         right={scrolled ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <GlassBtn label={'Message ' + first} onPress={() => router.push('/thread/' + m.id)}><MessageSquare size={20} color={c.ink} /></GlassBtn>
