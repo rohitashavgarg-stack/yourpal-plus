@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient as SvgGrad, Path, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
@@ -78,6 +79,45 @@ export type TodoRow = { id: string; title: string; sub: string; what: string; me
 const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', request: 'Requests' };
 const CHIP_ICON = { all: ListChecks, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
+// The tab that hangs under the To do card: a curved rectangle with a gradient edge. Pull it down (or tap it) to open the whole list, pull it up to close it.
+const PULL = 36;
+function PullTab({ open, count, onChange }: { open: boolean; count: number; onChange: (v: boolean) => void }) {
+  const [w, setW] = useState(240);
+  const id = React.useId().replace(/:/g, '');
+  const r = 20;
+  const pan = React.useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderRelease: (_e, g) => {
+      if (Math.abs(g.dy) < 8) onChangeRef.current(!openRef.current);
+      else onChangeRef.current(g.dy > 0);
+    },
+  })).current;
+  const openRef = React.useRef(open); openRef.current = open;
+  const onChangeRef = React.useRef(onChange); onChangeRef.current = onChange;
+  return (
+    <View style={{ alignItems: 'center', marginTop: -13 }}>
+      <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={open ? 'Pull up to show fewer jobs' : 'Pull down to view all ' + count + ' jobs'} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: 250, height: PULL, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingTop: 2 }}>
+        <Svg width={w} height={PULL} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+          <Defs>
+            <SvgGrad id={id} x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#4C82F7" stopOpacity={0.05} />
+              <Stop offset="0.5" stopColor="#4C82F7" stopOpacity={0.3} />
+              <Stop offset="1" stopColor="#4C82F7" stopOpacity={0.05} />
+            </SvgGrad>
+            <SvgGrad id={id + 'f'} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.09} />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.03} />
+            </SvgGrad>
+          </Defs>
+          <Path d={'M0 0 C' + r * 0.6 + ' 0 ' + r * 0.4 + ' ' + (PULL - 1) + ' ' + r + ' ' + (PULL - 1) + ' L' + (w - r) + ' ' + (PULL - 1) + ' C' + (w - r * 0.4) + ' ' + (PULL - 1) + ' ' + (w - r * 0.6) + ' 0 ' + w + ' 0 Z'} fill={'url(#' + id + 'f)'} stroke={'url(#' + id + ')'} strokeWidth={1.6} />
+        </Svg>
+        <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.ink }}>{open ? 'Pull up to show fewer' : 'Pull to view all ' + count}</Text>
+        <ChevronRight size={15} color={c.muted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} />
+      </View>
+    </View>
+  );
+}
+
 // The icon and colour that say what kind of job a row is (the first thing a trainer scans for).
 function typeLook(r: TodoRow) {
   if (r.type === 'goal') return { Icon: Target, color: c.good };
@@ -112,7 +152,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
           return (
             <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 36, paddingHorizontal: 11, borderRadius: 18, backgroundColor: on ? c.white : c.surface2, justifyContent: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                {React.createElement(CHIP_ICON[x.k], { size: 14, color: on ? c.dark : c.muted })}
+                {x.k === 'all' ? null : React.createElement(CHIP_ICON[x.k], { size: 14, color: on ? c.dark : c.muted })}
                 <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: on ? c.dark : c.ink }}>{x.label}</Text>
               </View>
             </Pressable>
@@ -175,12 +215,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
           );
         })}
       </Card>
-      {canExpand ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={all ? 'Show fewer jobs' : 'View all ' + rows.length + ' jobs'} onPress={() => setAll((v) => !v)} style={{ height: 46, borderRadius: 16, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{all ? 'Show fewer' : 'View all ' + rows.length}</Text>
-          <ChevronRight size={16} color={c.muted} style={{ transform: [{ rotate: all ? '-90deg' : '0deg' }] }} />
-        </Pressable>
-      ) : null}
+      {canExpand ? <PullTab open={all} count={rows.length} onChange={setAll} /> : null}
     </View>
   );
 }
