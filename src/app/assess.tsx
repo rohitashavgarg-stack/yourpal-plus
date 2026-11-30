@@ -15,6 +15,7 @@ import { WaterStep } from '@/features/assess/SleepWater';
 import { SleepStep, sleepMinutes } from '@/features/assess/SleepClock';
 import * as M from '@/features/assess/MoreSteps';
 import * as T from '@/features/assess/TestSteps';
+import { BodyCompStep } from '@/features/assess/BodyCompStep';
 import { ReviewStep, reviewGroups } from '@/features/assess/ReviewStep';
 import { CompletedStep } from '@/features/assess/CompletedStep';
 import { genderOf } from '@/mock/activity';
@@ -51,7 +52,7 @@ export default function Assess() {
   const px = { name: first, x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
   const MORE: Partial<Record<StepKey, React.ReactNode>> = {
     sleep: <SleepStep name={first} bed={a.x.bed ?? 1380} wake={a.x.wake ?? 420} onChange={(b, w) => setA((o) => ({ ...o, x: { ...o.x, bed: b, wake: w, sleep: Math.round(sleepMinutes(b, w) / 6) / 10 } }))} />, water: <WaterStep name={first} litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
-    bca: <M.BcaStep {...px} />, cardio: <T.CardioStep {...px} />, strength: <T.StrengthStep {...px} />, flex: <T.FlexStep {...px} />, breath: <T.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
+    bca: <BodyCompStep {...px} />, cardio: <T.CardioStep {...px} />, strength: <T.StrengthStep {...px} />, flex: <T.FlexStep {...px} />, breath: <T.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
   };
   const more = MORE[step];
 

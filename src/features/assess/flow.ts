@@ -11,7 +11,7 @@ export const isWeightGoal = (g: string) => g === 'Weight loss' || g === 'Weight 
 // Fewer steps: the target weight and the duration are two screens (the target only for a weight goal), blood pressure and glucose are one (Vitals), and what a client eats and avoids is one (Food).
 const ALL: Record<Kind, StepKey[]> = {
   workout: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'sleep', 'water', 'activity', 'frequency', 'level', 'bca', 'cardio', 'strength', 'flex', 'breath', 'injury', 'vitals', 'next', 'summary'],
-  diet: ['goal', 'target', 'days', 'weight', 'height', 'bodyfat', 'sleep', 'water', 'activity', 'frequency', 'food', 'habits', 'injury', 'vitals', 'next', 'summary'],
+  diet: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'bca', 'sleep', 'water', 'activity', 'frequency', 'food', 'habits', 'injury', 'vitals', 'next', 'summary'],
 };
 
 /** The steps for this programme. */
