@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Check, Dumbbell, Utensils } from 'lucide-react-native';
+import { Check, Droplet, Dumbbell, Footprints, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
+import { MuscleBody, MuscleName } from '@/ui/MuscleBody';
 import { DayLog, LoggedEx, LoggedMeal, dayLogFor } from '@/mock/dayLogs';
 
 // Day by day, what the member logged, drawn the way the member sees it in their own app: a logged workout (a green check, the name,
@@ -119,9 +120,14 @@ function MuscleGroups({ ex }: { ex: LoggedEx[] }) {
   ex.forEach((e) => { const g = muscleOf(e.name); if (g && e.sets.length) sets[g] = (sets[g] ?? 0) + e.sets.length; });
   const names = Object.keys(sets);
   if (!names.length) return null;
+  const lit = Object.fromEntries(names.map((g) => [g, 1])) as Partial<Record<MuscleName, number>>;
   return (
     <View style={{ gap: 14 }}>
       <Heading title="Muscle groups" sub="Hard sets per muscle against the weekly target" />
+      <View accessible accessibilityLabel={'Muscles worked: ' + names.join(', ')} style={{ flexDirection: 'row', justifyContent: 'center', gap: 28, paddingVertical: 8 }}>
+        <MuscleBody side="front" width={140} lit={lit} tone="good" />
+        <MuscleBody side="back" width={140} lit={lit} tone="good" />
+      </View>
       {names.map((g) => {
         const t = WEEK_TARGET[g] ?? sets[g];
         const n = Math.min(12, t);
@@ -233,11 +239,33 @@ function Meal({ ml }: { ml: LoggedMeal }) {
   );
 }
 
+// The day at a glance, as the Figma Activity screen has it: food against the target, the workout, water and steps. Amber only when it needs a look.
+function DaySummary({ log }: { log: DayLog }) {
+  const w = log.workout;
+  const diff = log.kcal - TARGET.kcal;
+  const logged = log.mealsDone > 0;
+  const diet = !logged ? { v: 'Nothing yet', sub: log.back === 0 ? 'Meals are still to come' : 'No meals logged', warn: log.back !== 0 } : diff > TARGET.kcal * 0.1 ? { v: log.kcal.toLocaleString('en-IN') + ' kcal', sub: 'Over the target by ' + diff + ' kcal', warn: true } : log.back === 0 || Math.abs(diff) <= TARGET.kcal * 0.1 ? { v: log.kcal.toLocaleString('en-IN') + ' kcal', sub: log.back === 0 ? 'So far today' : 'On target', warn: false } : { v: log.kcal.toLocaleString('en-IN') + ' kcal', sub: 'Under the target by ' + -diff + ' kcal', warn: true };
+  const wk = w.minutes ? { v: w.minutes + ' of 60 min', sub: w.burned + ' kcal burned', warn: w.state === 'part' } : w.state === 'missed' ? { v: 'Not logged', sub: 'Planned, nothing logged', warn: true } : { v: w.state === 'rest' ? 'Rest day' : w.state === 'later' ? 'Planned' : 'No plan', sub: w.state === 'later' ? 'Not started yet' : 'Nothing planned', warn: false };
+  const tiles = [{ Icon: Utensils, l: 'Food', ...diet }, { Icon: Dumbbell, l: 'Workout', ...wk }, { Icon: Droplet, l: 'Water', v: log.water + ' of 3 L', sub: Number(log.water) >= 3 ? 'Target reached' : 'Of the daily target', warn: false }, { Icon: Footprints, l: 'Steps', v: log.steps.toLocaleString('en-IN'), sub: 'Of 8,000', warn: false }];
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      {tiles.map((t) => (
+        <View key={t.l} accessible accessibilityLabel={t.l + ', ' + t.v + ', ' + t.sub} style={{ width: '48%', flexGrow: 1, borderRadius: 18, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><t.Icon size={14} color={t.warn ? c.amber : c.muted} /><Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.l}</Text></View>
+          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.v}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: t.warn ? c.amber : c.muted }}>{t.sub}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function DayDetail({ log, first }: { log: DayLog; first: string }) {
   return (
     <View style={{ padding: 16, gap: 24 }}>
       {log.hasPlan ? (
         <>
+          <DaySummary log={log} />
           <Workout log={log} first={first} />
           <View style={{ gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -253,10 +281,12 @@ function DayDetail({ log, first }: { log: DayLog; first: string }) {
           </View>
         </>
       ) : <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>}
+      {log.hasPlan ? null : (
       <View style={{ flexDirection: 'row', gap: 16 }}>
         <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Water ' + log.water + ' of 3 L'}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Steps ' + log.steps.toLocaleString('en-IN')}</Text>
       </View>
+      )}
     </View>
   );
 }
