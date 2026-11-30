@@ -8,8 +8,9 @@ import { memberById } from '@/state/store';
 import { Button } from '@/ui/primitives';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
-import { Answers, FLOW, Kind, StepKey, TITLE } from '@/features/assess/flow';
+import { Answers, Kind, StepKey, TITLE, stepsFor } from '@/features/assess/flow';
 import { HeightStep } from '@/features/assess/HeightStep';
+import { DaysStep, GoalStep, WeightStep } from '@/features/assess/GoalSteps';
 
 // The first assessment, one flow for diet and workout: the screens the trainer sees depend on the programme. Close on top, a progress bar, the screen, Back and Continue at the bottom.
 // Screens we have not designed yet show a placeholder; each is replaced as its design is agreed.
@@ -18,17 +19,32 @@ export default function Assess() {
   const id = (mid as string) ?? 'aarav';
   const m = memberById(id);
   const kind: Kind = kindParam === 'diet' ? 'diet' : 'workout';
-  const steps = FLOW[kind];
   const ins = useSafeAreaInsets();
   const [i, setI] = useState(0);
-  const [a, setA] = useState<Answers>({ heightCm: m.heightCm, weightKg: m.weightKg });
+  // the goal starts from what the member already has on file, and the target from the kilos in it
+  const [a, setA] = useState<Answers>(() => {
+    const goal = /lose/i.test(m.goal) ? 'Weight loss' : /gain/i.test(m.goal) ? (/muscle/i.test(m.goal) ? 'Muscle gain' : 'Weight gain') : /strength/i.test(m.goal) ? 'Strength' : 'General fitness';
+    const kg = parseFloat((/(d+(?:.d+)?)s*kg/.exec(m.goal) ?? [])[1] ?? '5');
+    return { goal, targetKg: Math.round((m.weightKg + (goal === 'Weight gain' ? kg : -kg)) * 10) / 10, days: 90, heightCm: m.heightCm, weightKg: m.weightKg };
+  });
+  const steps = stepsFor(kind, a.goal);
   const step: StepKey = steps[i];
   const last = i === steps.length - 1;
   const top = Math.max(ins.top, 0) + 8 + 56 + 12;
   const next = () => (last ? goBack('/member/' + id) : setI((v) => v + 1));
   const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
 
-  const body = step === 'height' ? (
+  const diff = Math.round((a.targetKg - m.weightKg) * 10) / 10;
+  const body = step === 'goal' ? (
+    <GoalStep goal={a.goal} onChange={(g) => setA((x) => ({ ...x, goal: g }))} />
+  ) : step === 'target' ? (
+    <WeightStep title="What is the target weight?" sub="The weight your client wants to reach." label="Target weight" kg={a.targetKg} onChange={(v) => setA((x) => ({ ...x, targetKg: v }))}
+      chip={<Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: (a.goal === 'Weight loss' && diff > 0) || (a.goal === 'Weight gain' && diff < 0) ? c.amber : c.muted }}>{diff === 0 ? 'Same as the weight on file, ' + m.weightKg + ' kg' : Math.abs(diff) + ' kg to ' + (diff < 0 ? 'lose' : 'gain') + ' from ' + m.weightKg + ' kg on file'}</Text>} />
+  ) : step === 'days' ? (
+    <DaysStep days={a.days} onChange={(v) => setA((x) => ({ ...x, days: v }))} />
+  ) : step === 'weight' ? (
+    <WeightStep title="What is the weight today?" sub="Step on the scale and enter it." label="Weight" kg={a.weightKg} onChange={(v) => setA((x) => ({ ...x, weightKg: v }))} />
+  ) : step === 'height' ? (
     <HeightStep cm={a.heightCm} onChange={(v) => setA((x) => ({ ...x, heightCm: v }))} />
   ) : (
     <View style={{ gap: 8, paddingTop: 40, alignItems: 'center' }}>

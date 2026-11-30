@@ -33,9 +33,9 @@ export function BigNumber({ title, big, unit, hint, size = 76, align = 'center',
 }
 
 /** A compact switch between two units, such as cm and ft + in. */
-export function UnitPill<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+export function UnitPill<T extends string>({ options, value, onChange, label, center }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; center?: boolean }) {
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', alignSelf: 'flex-start', padding: 4, borderRadius: 26, backgroundColor: c.surface2 }}>
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', alignSelf: center ? 'center' : 'flex-start', padding: 4, borderRadius: 26, backgroundColor: c.surface2 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
