@@ -11,10 +11,10 @@ import { GlassBtn } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { GlassBackdrop } from '@/ui/Glass';
 
-const PAGE = '#FFFFFF'; // the chat page is white
-const SOFT = '#F0F2F5'; // light grey for the field, the buttons and the member's bubbles
-const DARK = '#14171C';
-const GREY = '#6B7280';
+const PAGE = c.bg; // the chat page follows the app (dark)
+const SOFT = c.surface2; // the field, the buttons and the member's bubbles
+const DARK = c.ink;
+const GREY = c.muted;
 const lift = { shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 } as const;
 
 // The message bar of the member app's chat (ChatBar): a glass round button, a glass pill with the field, and a glass send button inside it.
@@ -37,7 +37,7 @@ function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset
               value={value}
               onChangeText={onChangeText}
               placeholder={placeholder}
-              placeholderTextColor="#9AA3B2"
+              placeholderTextColor={c.muted}
               accessibilityLabel={placeholder}
               returnKeyType="send"
               onSubmitEditing={onSend}
@@ -48,7 +48,7 @@ function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset
               accessibilityLabel="Send"
               disabled={!canSend}
               onPress={onSend}
-              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden', backgroundColor: canSend ? c.btn : '#DCE5FB' }}
+              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden', backgroundColor: canSend ? c.btn : c.accentFill }}
             >
               <View style={{ zIndex: 2 }}>
                 <ArrowUp size={20} strokeWidth={2.4} color={canSend ? c.white : c.accent} />

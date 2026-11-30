@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Flame, MessageCircle, Users } from 'lucide-react-native';
+import { ClipboardList, Flame, Gauge, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -77,11 +77,25 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
 export type TodoRow = { id: string; title: string; sub: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'assess' };
 const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', assess: 'Assessments' };
 
+// The icon and colour that say what kind of job a row is (the first thing a trainer scans for).
+function typeLook(r: TodoRow) {
+  if (r.type === 'goal') return { Icon: Target, color: c.good };
+  if (r.type === 'assess') return { Icon: Gauge, color: c.amber };
+  return { Icon: r.title.toLowerCase().includes('diet') ? Utensils : ClipboardList, color: c.accent };
+}
+
 // Everything waiting on the trainer, filtered by kind. Each row has one plain action button that opens the place where the job is done.
 export function TodoList({ rows }: { rows: TodoRow[] }) {
   const [f, setF] = useState<'all' | TodoRow['type']>('all');
   const types = (['plan', 'goal', 'assess'] as const).filter((t) => rows.some((r) => r.type === t));
   const shown = rows.filter((r) => f === 'all' || r.type === f);
+  // In the All view a member with several open jobs is one row (a new member's checklist); a filtered view keeps one row per job.
+  const items: ({ kind: 'job'; row: TodoRow } | { kind: 'member'; memberId: string; rows: TodoRow[] })[] = [];
+  const seen: Record<string, boolean> = {};
+  for (const r of shown) {
+    const same = shown.filter((x) => x.memberId === r.memberId);
+    if (f === 'all' && same.length > 1) { if (!seen[r.memberId]) { seen[r.memberId] = true; items.push({ kind: 'member', memberId: r.memberId, rows: same }); } } else items.push({ kind: 'job', row: r });
+  }
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -95,18 +109,43 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
         })}
       </View>
       <Card pad={0}>
-        {shown.map((r, i) => (
-          <View key={r.id} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i < shown.length - 1 ? 1 : 0, borderBottomColor: c.line }}>
-            <Avatar name={memberById(r.memberId).name} size={44} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.sub}</Text>
+        {items.map((it, i) => {
+          const last = i === items.length - 1;
+          if (it.kind === 'member') {
+            const m = memberById(it.memberId);
+            return (
+              <View key={'m' + it.memberId} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+                <Avatar name={m.name} size={44} />
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{m.name}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{it.rows.length + ' jobs, ' + it.rows.map((r) => r.title.toLowerCase()).join(', ')}</Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + m.name + ', ' + it.rows.length + ' things to do'} onPress={() => router.push('/member/' + it.memberId as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>Open</Text>
+                </Pressable>
+              </View>
+            );
+          }
+          const r = it.row;
+          const T = typeLook(r);
+          return (
+            <View key={r.id} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                <T.Icon size={20} color={T.color} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Avatar name={memberById(r.memberId).name} size={18} />
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.sub}</Text>
+                </View>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.title + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
+              </Pressable>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.title + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
-            </Pressable>
-          </View>
-        ))}
+          );
+        })}
       </Card>
     </View>
   );

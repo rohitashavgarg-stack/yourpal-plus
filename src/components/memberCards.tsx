@@ -31,7 +31,7 @@ function SharedPair({ shots, name, onLift, onTap }: { shots: string[]; name: str
     .onFinalize(() => { const t = { duration: 220, easing: Easing.out(Easing.quad) }; tx.value = withTiming(0, t); ty.value = withTiming(0, t); p.value = withTiming(0, t, (done) => { if (done) runOnJS(onLift)(false); }); });
   const tap = Gesture.Tap().maxDistance(6).onEnd(() => { runOnJS(onTap)(); });
   const box = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: 1 + p.value * 2.6 }] }));
-  const edge = (q: number) => ({ borderWidth: 2 * (1 - q), borderRadius: 11 - 8 * q });
+  const edge = (q: number) => { 'worklet'; return { borderWidth: 2 * (1 - q), borderRadius: 11 - 8 * q }; };
   const one = useAnimatedStyle(() => ({ left: p.value * -2, ...edge(p.value), transform: [{ rotate: -8 * (1 - p.value) + 'deg' }] }));
   const two = useAnimatedStyle(() => ({ left: 22 + p.value * 24, ...edge(p.value), transform: [{ rotate: 7 * (1 - p.value) + 'deg' }] }));
   const styles = [one, two];
