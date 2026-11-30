@@ -11,7 +11,7 @@ import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
 import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
-import { DailyLog } from '@/components/DailyLog';
+import { ActivityCards } from '@/components/DailyLog';
 import { AssessmentHistoryBody } from '@/components/AssessmentHistory';
 import { packSessions } from '@/mock/packSessions';
 import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from '@/ui/primitives';
@@ -391,9 +391,9 @@ export default function MemberPage() {
           </View>
         ) : null}
         <View style={show('activity')}>
-          <H>Daily log</H>
-          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'Every workout and meal ' + first + ' logged, day by day'}</Text>
-          <DailyLog m={m} first={first} />
+          <H>Activity</H>
+          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'What ' + first + ' logged, open a card to go through it day by day'}</Text>
+          <ActivityCards m={m} first={first} onOpen={(k) => router.push(('/activity/' + k + '?m=' + m.id) as never)} />
         </View>
 
         <View style={show('overview')}>

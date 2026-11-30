@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Check, Droplet, Dumbbell, Footprints, Utensils } from 'lucide-react-native';
+import { Check, ChevronRight, Droplet, Dumbbell, Footprints, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
@@ -239,89 +239,128 @@ function Meal({ ml }: { ml: LoggedMeal }) {
   );
 }
 
-// The day at a glance, as the Figma Activity screen has it: food against the target, the workout, water and steps. Amber only when it needs a look.
-function DaySummary({ log }: { log: DayLog }) {
-  const w = log.workout;
-  const diff = log.kcal - TARGET.kcal;
-  const logged = log.mealsDone > 0;
-  const diet = !logged ? { v: 'Nothing yet', sub: log.back === 0 ? 'Meals are still to come' : 'No meals logged', warn: log.back !== 0 } : diff > TARGET.kcal * 0.1 ? { v: log.kcal.toLocaleString('en-IN') + ' kcal', sub: 'Over the target by ' + diff + ' kcal', warn: true } : log.back === 0 || Math.abs(diff) <= TARGET.kcal * 0.1 ? { v: log.kcal.toLocaleString('en-IN') + ' kcal', sub: log.back === 0 ? 'So far today' : 'On target', warn: false } : { v: log.kcal.toLocaleString('en-IN') + ' kcal', sub: 'Under the target by ' + -diff + ' kcal', warn: true };
-  const wk = w.minutes ? { v: w.minutes + ' of 60 min', sub: w.burned + ' kcal burned', warn: w.state === 'part' } : w.state === 'missed' ? { v: 'Not logged', sub: 'Planned, nothing logged', warn: true } : { v: w.state === 'rest' ? 'Rest day' : w.state === 'later' ? 'Planned' : 'No plan', sub: w.state === 'later' ? 'Not started yet' : 'Nothing planned', warn: false };
-  const tiles = [{ Icon: Utensils, l: 'Food', ...diet }, { Icon: Dumbbell, l: 'Workout', ...wk }, { Icon: Droplet, l: 'Water', v: log.water + ' of 3 L', sub: Number(log.water) >= 3 ? 'Target reached' : 'Of the daily target', warn: false }, { Icon: Footprints, l: 'Steps', v: log.steps.toLocaleString('en-IN'), sub: 'Of 8,000', warn: false }];
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      {tiles.map((t) => (
-        <View key={t.l} accessible accessibilityLabel={t.l + ', ' + t.v + ', ' + t.sub} style={{ width: '48%', flexGrow: 1, borderRadius: 18, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><t.Icon size={14} color={t.warn ? c.amber : c.muted} /><Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.l}</Text></View>
-          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.v}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: t.warn ? c.amber : c.muted }}>{t.sub}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function DayDetail({ log, first }: { log: DayLog; first: string }) {
-  return (
-    <View style={{ padding: 16, gap: 24 }}>
-      {log.hasPlan ? (
-        <>
-          <DaySummary log={log} />
-          <Workout log={log} first={first} />
-          <View style={{ gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={19} color={log.mealsDone >= 3 ? c.good : c.muted} /></View>
-              <View style={{ flex: 1 }}>
-                <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{'Meals, ' + log.mealsDone + ' of 4 logged'}</Text>
-                <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{log.kcal ? log.kcal.toLocaleString('en-IN') + ' of 1,800 kcal' : 'Nothing logged yet'}</Text>
-              </View>
-            </View>
-            <MealsSummary log={log} />
-            <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 4 }}>{(['veg', 'egg', 'non'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Mark type={k} /><Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{k === 'non' ? 'Non-veg' : k === 'egg' ? 'Egg' : 'Veg'}</Text></View>)}</View>
-            {log.meals.map((ml) => <Meal key={ml.name} ml={ml} />)}
-          </View>
-        </>
-      ) : <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>}
-      {log.hasPlan ? null : (
-      <View style={{ flexDirection: 'row', gap: 16 }}>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Water ' + log.water + ' of 3 L'}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Steps ' + log.steps.toLocaleString('en-IN')}</Text>
-      </View>
-      )}
-    </View>
-  );
-}
-
-/** The daily log of a member: a week of days (this week or the one before), and the workout and meals of the day picked. */
-export function DailyLog({ m, first }: { m: { id: string; plan?: string | null }; first: string }) {
-  const [sel, setSel] = useState(0);
-  const [prev, setPrev] = useState(false);
-  const start = prev ? 13 : 6;
-  const logs = Array.from({ length: 7 }, (_, i) => dayLogFor(m, start - i));
-  const cur = logs.find((x) => x.back === sel) ?? dayLogFor(m, sel);
+// The days of the week to pick from, as a strip: the workout as a dot, the meals as four small dots. A button goes to the week before.
+function DayStrip({ logs, sel, onPick, prev, onFlip }: { logs: DayLog[]; sel: number; onPick: (b: number) => void; prev: boolean; onFlip: () => void }) {
   const tone = (s: string) => (s === 'done' ? c.good : s === 'part' ? c.accent : c.muted);
-  const flip = (p: boolean) => { setPrev(p); setSel(p ? 7 : 0); };
   return (
     <Card pad={0}>
       <View style={{ flexDirection: 'row', paddingHorizontal: 10, paddingTop: 14, gap: 4 }}>
         {logs.map((x) => {
           const on = x.back === sel;
-          const s = x.workout.state;
+          const st = x.workout.state;
           return (
-            <Pressable key={x.back} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ', workout ' + s + ', meals ' + x.mealsDone + ' of 4'} onPress={() => setSel(x.back)} style={{ flex: 1, minHeight: 44, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? c.surface2 : 'transparent' }}>
+            <Pressable key={x.back} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ flex: 1, minHeight: 44, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? c.surface2 : 'transparent' }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 16, color: c.muted }}>{x.label.slice(0, 3)}</Text>
               <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.day}</Text>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: s === 'done' || s === 'part' ? tone(s) : 'transparent', borderWidth: s === 'missed' ? 1.5 : s === 'done' || s === 'part' ? 0 : 1, borderStyle: s === 'missed' ? 'dashed' : 'solid', borderColor: s === 'missed' ? c.amber : c.chipLine }} />
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: st === 'done' || st === 'part' ? tone(st) : 'transparent', borderWidth: st === 'missed' ? 1.5 : st === 'done' || st === 'part' ? 0 : 1, borderStyle: st === 'missed' ? 'dashed' : 'solid', borderColor: st === 'missed' ? c.amber : c.chipLine }} />
               <View style={{ flexDirection: 'row', gap: 2 }}>{[0, 1, 2, 3].map((k) => <View key={k} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: k < x.mealsDone ? c.good : c.surface3 }} />)}</View>
             </Pressable>
           );
         })}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={prev ? 'Show this week' : 'Show the week before'} onPress={() => flip(!prev)} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={prev ? 'Show this week' : 'Show the week before'} onPress={onFlip} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
         <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.accent }}>{prev ? 'Back to this week' : 'Week before'}</Text>
       </Pressable>
-      <View style={{ height: 1, backgroundColor: c.line }} />
-      <DayDetail log={cur} first={first} />
       <CardEdge radius={24} />
     </Card>
+  );
+}
+
+// The meals of one day, as the member app shows them once they are logged. Read only.
+function MealsDay({ log, first }: { log: DayLog; first: string }) {
+  if (!log.hasPlan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no diet plan yet, so there are no meals to log.'}</Text>;
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={19} color={log.mealsDone >= 3 ? c.good : c.muted} /></View>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{'Meals, ' + log.mealsDone + ' of 4 logged'}</Text>
+          <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{log.kcal ? log.kcal.toLocaleString('en-IN') + ' of 1,800 kcal' : 'Nothing logged yet'}</Text>
+        </View>
+      </View>
+      <MealsSummary log={log} />
+      <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 4 }}>{(['veg', 'egg', 'non'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Mark type={k} /><Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{k === 'non' ? 'Non-veg' : k === 'egg' ? 'Egg' : 'Veg'}</Text></View>)}</View>
+      {log.meals.map((ml) => <Meal key={ml.name} ml={ml} />)}
+    </View>
+  );
+}
+
+/** A full page of one kind of log (workout or meals): the day strip first, then that day's log. Nothing can be edited. */
+export function ActivityDayPage({ kind, m, first }: { kind: 'workout' | 'meals'; m: { id: string; plan?: string | null }; first: string }) {
+  // the workout page opens on the latest day with a workout logged; the meals page on today
+  const [sel, setSel] = useState(() => { if (kind !== 'workout') return 0; for (let b = 0; b < 7; b++) { const st = dayLogFor(m, b).workout.state; if (st === 'done' || st === 'part') return b; } return 0; });
+  const [prev, setPrev] = useState(false);
+  const start = prev ? 13 : 6;
+  const logs = Array.from({ length: 7 }, (_, i) => dayLogFor(m, start - i));
+  const cur = logs.find((x) => x.back === sel) ?? dayLogFor(m, sel);
+  return (
+    <View style={{ gap: 24 }}>
+      <DayStrip logs={logs} sel={sel} onPick={setSel} prev={prev} onFlip={() => { setPrev(!prev); setSel(!prev ? 7 : 0); }} />
+      {kind === 'workout' ? (cur.hasPlan ? <Workout log={cur} first={first} /> : <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no workout plan yet, so there is no workout to log.'}</Text>) : <MealsDay log={cur} first={first} />}
+    </View>
+  );
+}
+
+// A small row of the last seven days under a summary card: one mark each.
+function Week({ logs, mark }: { logs: DayLog[]; mark: (l: DayLog) => { on: boolean; warn?: boolean } }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {logs.map((l) => { const k = mark(l); return (
+        <View key={l.back} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
+          <View style={{ width: '100%', height: 6, borderRadius: 3, backgroundColor: k.on ? c.good : k.warn ? c.amberFill : c.surface3 }} />
+          <Text style={{ fontFamily: font.geist400, fontSize: 11.5, lineHeight: 16, color: c.muted }}>{l.label.slice(0, 1)}</Text>
+        </View>
+      ); })}
+    </View>
+  );
+}
+
+/** The Activity tab: a card for the workout and a card for the food, with the last seven days; each opens its page. */
+export function ActivityCards({ m, first, onOpen }: { m: { id: string; plan?: string | null }; first: string; onOpen: (kind: 'workout' | 'meals') => void }) {
+  const logs = Array.from({ length: 7 }, (_, i) => dayLogFor(m, 6 - i));
+  const today = logs[6];
+  const w = today.workout;
+  const lastDone = [...logs].reverse().find((l) => l.workout.state === 'done' || l.workout.state === 'part');
+  const wLine = !today.hasPlan ? 'No workout plan' : w.state === 'done' ? w.title + ' logged today' : w.state === 'part' ? w.title + ' partly logged today' : w.state === 'later' ? w.title + ' planned today' : w.state === 'rest' ? 'Rest day today' : 'Not logged today';
+  const wSub = lastDone && lastDone.back !== 0 ? 'Last logged ' + lastDone.label + ' ' + lastDone.day + ', ' + lastDone.workout.title + ', ' + lastDone.workout.minutes + ' min' : lastDone ? w.minutes + ' min, ' + w.burned + ' kcal burned' : 'Nothing logged this week';
+  const done = logs.filter((l) => l.workout.state === 'done' || l.workout.state === 'part').length;
+  const planned = logs.filter((l) => ['done', 'part', 'missed'].includes(l.workout.state)).length;
+  const days = logs.filter((l) => l.mealsDone >= 3).length;
+  const card = (kind: 'workout' | 'meals', Icon: typeof Dumbbell, title: string, line: string, sub: string, foot: string, mark: (l: DayLog) => { on: boolean; warn?: boolean }) => (
+    <Pressable key={kind} accessibilityRole="button" accessibilityLabel={title + ', ' + line + ', open'} onPress={() => onOpen(kind)} style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Icon size={21} color={c.accent} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{title}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{line}</Text>
+        </View>
+        <ChevronRight size={20} color={c.muted} />
+      </View>
+      <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{sub}</Text>
+      <Week logs={logs} mark={mark} />
+      <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{foot}</Text>
+      <CardEdge radius={24} />
+    </Pressable>
+  );
+  if (!m.plan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>;
+  return (
+    <View style={{ gap: 12 }}>
+      {card('workout', Dumbbell, 'Workout', wLine, wSub, done + ' of ' + planned + ' workouts logged this week', (l) => ({ on: l.workout.state === 'done' || l.workout.state === 'part', warn: l.workout.state === 'missed' }))}
+      {card('meals', Utensils, 'Meals', today.mealsDone + ' of 4 meals today', today.kcal.toLocaleString('en-IN') + ' of 1,800 kcal so far', 'Three or more meals logged on ' + days + ' of 7 days', (l) => ({ on: l.mealsDone >= 3, warn: l.mealsDone < 2 && l.back !== 0 }))}
+      <DaySummaryWater log={today} />
+    </View>
+  );
+}
+
+function DaySummaryWater({ log }: { log: DayLog }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      {[{ Icon: Droplet, l: 'Water today', v: log.water + ' of 3 L' }, { Icon: Footprints, l: 'Steps today', v: log.steps.toLocaleString('en-IN') }].map((t) => (
+        <View key={t.l} accessible accessibilityLabel={t.l + ', ' + t.v} style={{ flex: 1, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><t.Icon size={14} color={c.muted} /><Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.l}</Text></View>
+          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.v}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
