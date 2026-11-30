@@ -178,7 +178,7 @@ function AlertCards({ cards }: { cards: { key: string; tint: string; edge: strin
           {cards.map((x) => (
             <View key={x.key} style={{ width: cw, height: 72, borderRadius: 22, backgroundColor: x.tint, overflow: 'hidden', paddingVertical: 12, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               {x.node}
-              <CardEdge radius={22} from={x.edge} to={x.edge} fromOpacity={0.9} toOpacity={0.12} width={1.5} />
+              <CardEdge radius={22} from={x.edge} to={x.edge} fromOpacity={0.38} toOpacity={0.06} width={1} />
             </View>
           ))}
         </ScrollView>
@@ -277,15 +277,12 @@ export default function MemberPage() {
             ) : null}
           </View>
           <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, marginTop: pt ? 20 : 12 }}>{m.name}</Text>
-          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {pt ? null : (
-              <View accessibilityLabel="Not a PT member" style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.surface2 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Not a PT member</Text>
-              </View>
-            )}
-            <Pill label={act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label} tone={m.status.tone} />
-          </View>
-          <View accessible accessibilityLabel={genderOf(m) + ', ' + m.age + ' years old'} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          {pt ? null : (
+            <View accessibilityLabel="Not a PT member" style={{ marginTop: 8, height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.surface2 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Not a PT member</Text>
+            </View>
+          )}
+          <View accessible accessibilityLabel={genderOf(m) + ', ' + m.age + ' years old, ' + m.status.label} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {genderOf(m) === 'Female' ? <Venus size={16} color={c.muted} /> : <Mars size={16} color={c.muted} />}
               <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{genderOf(m)}</Text>
@@ -294,6 +291,11 @@ export default function MemberPage() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Cake size={16} color={c.muted} />
               <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{m.age + ' yr'}</Text>
+            </View>
+            <View style={{ width: 1, height: 16, backgroundColor: c.chipLine }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: m.status.tone === 'good' ? c.good : m.status.tone === 'warn' ? c.amber : c.muted }} />
+              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: m.status.tone === 'good' ? c.good : m.status.tone === 'warn' ? c.amber : c.muted }}>{act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label}</Text>
             </View>
           </View>
         </View>
