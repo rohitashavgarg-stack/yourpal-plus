@@ -46,12 +46,12 @@ export function BodyFatStep({ female, pct, notSure, onChange }: { female: boolea
           const on = !notSure && pct === o.v;
           return (
             <Pressable key={o.r} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={'Body fat ' + o.r} onPress={() => onChange(o.v, false)} style={{ width: W, borderRadius: 16, overflow: 'hidden', borderWidth: on ? 2 : 1, borderColor: on ? c.btn : c.line, backgroundColor: on ? 'rgba(76,130,247,0.14)' : c.card }}>
-              <Image accessibilityIgnoresInvertColors source={o.src} resizeMode="cover" style={{ width: '100%', aspectRatio: 0.84 }} />
+              <Image accessibilityIgnoresInvertColors source={o.src} resizeMode="cover" style={{ width: '100%', aspectRatio: 1 }} />
               <Text style={{ textAlign: 'center', paddingVertical: 8, fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{o.r}</Text>
             </Pressable>
           );
         })}
-        <Pressable accessibilityRole="radio" accessibilityState={{ checked: notSure }} accessibilityLabel="Not sure" onPress={() => onChange(null, true)} style={{ width: W, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 130, borderWidth: notSure ? 2 : 1, borderColor: notSure ? c.btn : c.line, backgroundColor: notSure ? 'rgba(76,130,247,0.14)' : c.card }}>
+        <Pressable accessibilityRole="radio" accessibilityState={{ checked: notSure }} accessibilityLabel="Not sure" onPress={() => onChange(null, true)} style={{ width: W, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 120, borderWidth: notSure ? 2 : 1, borderColor: notSure ? c.btn : c.line, backgroundColor: notSure ? 'rgba(76,130,247,0.14)' : c.card }}>
           <Text style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 34, color: c.ink }}>?</Text>
           <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>Not sure</Text>
         </Pressable>
