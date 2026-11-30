@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check, ChevronLeft, ChevronRight, Clock, Droplet, Dumbbell, Footprints, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
@@ -251,9 +251,15 @@ function Meal({ ml }: { ml: LoggedMeal }) {
   );
 }
 
-// The week of the plan, as a strip: "Week 3 of 8" with two arrows, then the seven days Monday to Sunday. A day shows a green dot when its workout is logged,
-// blue when it is part logged, and an amber ring when it was planned and not logged. A day still to come has no dot.
+// The days of the plan so far as a strip that scrolls sideways, with "Week 3 of 8" and two arrows that move a week at a time. A day shows a green dot when its workout is
+// logged, blue when it is part logged, and an amber ring when it was planned and not logged. A day still to come has no dot.
+const PILL = 54, GAP = 6;
 function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext }: { days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
+  const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [w, setW] = useState(0);
+  const idx = Math.max(0, days.findIndex((x) => x.back === sel));
+  // keep the day picked in the middle of the strip
+  useEffect(() => { if (w) ref.current?.scrollTo({ x: Math.max(0, idx * (PILL + GAP) - (w - PILL) / 2), animated: true }); }, [idx, w]);
   const arrow = (dir: 'prev' | 'next', on: boolean, press: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={dir === 'prev' ? 'Week before' : 'Next week'} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.4 }}>
       {dir === 'prev' ? <ChevronLeft size={20} color={c.ink} /> : <ChevronRight size={20} color={c.ink} />}
@@ -265,20 +271,20 @@ function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext 
         <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: c.ink }}>{title}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>{arrow('prev', canPrev, onPrev)}{arrow('next', canNext, onNext)}</View>
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
+      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}>
         {days.map((x) => {
           const on = x.back === sel;
           const st = x.workout.state;
           const dot = st === 'done' ? c.good : st === 'part' ? c.accent : null;
           return (
-            <Pressable key={x.back} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ flex: 1, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.white : c.surface2, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+            <Pressable key={x.back} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ' ' + x.mon + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ width: PILL, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.white : c.surface2, borderWidth: 1, borderColor: on ? c.white : c.line }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 17, color: on ? c.dark : c.muted }}>{x.label.slice(0, 3)}</Text>
               <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: on ? c.dark : c.ink }}>{x.day}</Text>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot ?? 'transparent', borderWidth: st === 'missed' ? 1.5 : 0, borderColor: c.amber }} />
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -302,21 +308,22 @@ function MealsDay({ log, first }: { log: DayLog; first: string }) {
   );
 }
 
-/** A full page of one kind of log (workout or meals): the week strip first, then that day's log as the member app shows it. Nothing can be edited. */
+/** A full page of one kind of log (workout or meals): the day strip first, then that day's log as the member app shows it. Nothing can be edited. */
 export function ActivityDayPage({ kind, m, first, week, weeks }: { kind: 'workout' | 'meals'; m: { id: string; plan?: string | null }; first: string; week: number; weeks: number }) {
   const wd = (new Date().getDay() + 6) % 7; // Monday is 0
-  // the workout page opens on the latest day with a workout logged, in the week that day is in; the meals page on today
-  const first0 = (() => { if (kind !== 'workout') return 0; for (let b = 0; b < 14; b++) { const st = dayLogFor(m, b).workout.state; if (st === 'done' || st === 'part') return b; } return 0; })();
+  // the workout page opens on the latest day with a workout logged; the meals page on today
+  const first0 = (() => { if (kind !== 'workout') return 0; for (let b = 0; b < 21; b++) { const st = dayLogFor(m, b).workout.state; if (st === 'done' || st === 'part') return b; } return 0; })();
   const [sel, setSel] = useState(first0);
-  const [wk, setWk] = useState(first0 <= wd ? 0 : Math.ceil((first0 - wd) / 7)); // 0 is this week, 1 the week before, and so on
-  const days = Array.from({ length: 7 }, (_, i) => dayLogFor(m, wd + 7 * wk - i));
+  // every day from the Monday of the plan's first week to the Sunday of this week
+  const oldest = wd + 7 * Math.max(0, week - 1);
+  const newest = wd - 6;
+  const days = Array.from({ length: oldest - newest + 1 }, (_, i) => dayLogFor(m, oldest - i));
   const cur = days.find((x) => x.back === sel) ?? dayLogFor(m, sel);
-  // going to another week keeps the same day of the week picked
-  const go = (to: number) => { const i = wd + 7 * wk - sel; setWk(to); setSel(wd + 7 * to - i); };
-  const maxBack = Math.max(0, week - 1);
+  const wk = sel <= wd ? 0 : Math.ceil((sel - wd) / 7); // how many weeks back the day picked is
+  const step = (d: number) => setSel((v) => Math.max(newest, Math.min(oldest, v + d)));
   return (
     <View style={{ gap: 24 }}>
-      <WeekStrip days={days} sel={cur.back} onPick={setSel} title={'Week ' + Math.max(1, week - wk) + ' of ' + weeks} onPrev={() => go(wk + 1)} onNext={() => go(wk - 1)} canPrev={wk < maxBack} canNext={wk > 0} />
+      <WeekStrip days={days} sel={cur.back} onPick={setSel} title={'Week ' + Math.max(1, week - wk) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
       {kind === 'workout' && cur.hasPlan && cur.workout.exercises.length ? (
         <View style={{ flexDirection: 'row' }}>
           <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: c.white }}><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.dark }}>{cur.workout.title}</Text></View>
