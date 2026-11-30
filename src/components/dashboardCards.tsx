@@ -88,12 +88,9 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
           onPress={() => router.push(('/sessions/' + m.id + '?mark=done') as never)}
         />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: warn ? c.amber : c.good }} />
-          <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: warn ? c.amber : c.good }}>{p.strip}</Text>
-        </View>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{p.week}</Text>
+      <View style={{ marginHorizontal: -16, marginBottom: -16, marginTop: 'auto' as never, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: warn ? c.amberFill : c.goodFill }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: warn ? c.amber : c.good }} />
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: warn ? c.amber : c.good }}>{p.strip}</Text>
       </View>
       <CardEdge radius={24} />
     </View>
