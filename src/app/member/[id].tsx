@@ -24,9 +24,8 @@ import { sharedPhotos } from '@/mock/photos';
 const sections = [
   { key: 'overview', label: 'Overview' },
   { key: 'activity', label: 'Activity' },
+  { key: 'assessments', label: 'Assessments' },
   { key: 'plans', label: 'Plans' },
-  { key: 'progress', label: 'Progress' },
-  { key: 'pictures', label: 'Pictures' },
 ];
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
 const MUSCLES = [
@@ -193,6 +192,11 @@ export default function MemberPage() {
     const origin = memberPlans[memberPlanKey(m.id, kind)]?.origin ?? (lp?.ai ? 'ai' : 'hand');
     router.push(((origin === 'ai' ? '/draft' : '/new-plan') + '?edit=1&kind=' + kind + '&m=' + m.id + '&plan=' + (lp?.id ?? '')) as never);
   };
+  // the plans this member followed before the ones they have now (sample dates until the real history arrives)
+  const pastPlans = [
+    ...plans.filter((p) => p.kind === 'workout' && p.name !== workoutName && p.status.startsWith('Given')).slice(0, 2).map((p, i) => ({ id: p.id, kind: p.kind, name: p.name, kindLabel: 'Workout plan', ended: ['12 Oct 2026', '21 Sep 2026'][i] })),
+    ...plans.filter((p) => p.kind === 'diet' && p.name !== dietName && p.status.startsWith('Given')).slice(0, 1).map((p) => ({ id: p.id, kind: p.kind, name: p.name, kindLabel: 'Diet plan', ended: '30 Sep 2026' })),
+  ];
   const thread = threads.find((x) => x.memberId === m.id);
   const tests = testsFor(m.weightKg, m.age % 4);
   const bmi = m.weightKg / Math.pow(m.heightCm / 100, 2);
@@ -209,6 +213,9 @@ export default function MemberPage() {
       </View>
       <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 88, paddingHorizontal: 16, paddingBottom: 200 }}>
         <View style={{ alignItems: 'center' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', top: -70, alignSelf: 'center' }}>
+            <SoftGlow color={c.accent} size={320} opacity={0.32} />
+          </View>
           <View style={{ borderRadius: 56, borderWidth: 3, borderColor: '#4A5160' }}>
             <Avatar name={m.name} size={104} />
           </View>
@@ -220,6 +227,19 @@ export default function MemberPage() {
             <Pill label={act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label} tone={m.status.tone} />
           </View>
           <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 8 }}>{genderOf(m) + ', ' + m.age + ' yr, ' + m.goal}</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, alignSelf: 'stretch' }}>
+            {(pt
+              ? [{ v: m.left ?? 0, l: 'Sessions left' }, { v: act.streakWeeks, l: 'Streak weeks' }, { v: act.visitsMonth, l: 'Visits' }]
+              : [{ v: act.visitsMonth, l: 'Visits' }, { v: act.streakWeeks, l: 'Streak weeks' }, { v: Math.round(m.goalDone * 100), l: 'Goal done %' }]
+            ).map((x) => (
+              <View key={x.l} accessible accessibilityLabel={x.l + ', ' + x.v} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 36, lineHeight: 44, letterSpacing: -1.2, color: c.ink }}>{String(x.v).padStart(2, '0')}</Text>
+                <View style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.surface2 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 17, letterSpacing: 0.4, color: c.muted }}>{x.l.toUpperCase()}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
@@ -338,13 +358,37 @@ export default function MemberPage() {
           )}
         </View>
 
+        {assessed ? (
+          <View style={show('overview')}>
+            <H>Body composition</H>
+            <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
+              <Card pad={16}>
+                <View style={{ gap: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    {[{ k: 'Height', v: m.heightCm + ' cm' }, { k: 'Weight', v: m.weightKg.toFixed(1) + ' kg' }, { k: 'Body fat', v: 24.5 + (m.age % 4) / 2 + '%' }].map((x) => (
+                      <View key={x.k} style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
+                        <Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}>{x.k}</Text>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.v}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <BmiBar bmi={bmi} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>See the full composition</Text>
+                    <ChevronRight size={16} color={c.accent} />
+                  </View>
+                </View>
+              </Card>
+            </Pressable>
+          </View>
+        ) : null}
         <View style={show('activity')}>
           <H>Daily log</H>
           <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'Every workout and meal ' + first + ' logged, day by day'}</Text>
           <DailyLog m={m} first={first} />
         </View>
 
-        <View style={show('progress')}>
+        <View style={show('overview')}>
           <H>Progress</H>
           {pt ? (
             <Card pad={0}>
@@ -494,13 +538,57 @@ export default function MemberPage() {
                 </View>
                 <CardEdge radius={24} />
               </Card>
+
+              <Card pad={0}>
+                <Text accessibilityRole="header" style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Past plans</Text>
+                {pastPlans.map((p, i) => (
+                  <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name + ', ' + p.kindLabel + ', ended ' + p.ended + ', open'} onPress={() => router.push(('/plan/' + p.id + '?m=' + m.id) as never)} style={{ minHeight: 64, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>{p.kind === 'diet' ? <Utensils size={18} color={c.muted} /> : <Dumbbell size={18} color={c.muted} />}</View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{p.name}</Text>
+                      <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{p.kindLabel + ', ended ' + p.ended}</Text>
+                    </View>
+                    <ChevronRight size={18} color={c.muted} />
+                  </Pressable>
+                ))}
+                <CardEdge radius={24} />
+              </Card>
             </View>
           ) : (
             <Empty title="No plan yet" line="Give a plan now. It does not need a PT pack." buttons={[{ label: 'Draft with AI', kind: 'accent', onPress: () => router.push(('/draft?m=' + m.id) as never) }, { label: 'Create by hand', onPress: () => router.push('/plan/new') }]} />
           )}
         </View>
 
-        <View style={show('activity')}>
+        {assessed ? (
+          <View style={show('overview')}>
+            <H>Muscles trained</H>
+            <Card pad={16}>
+              <View style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>Hard sets this week against the weekly target</Text>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{MUSCLES.filter((x) => x.v > 0).length} of {MUSCLES.length}</Text>
+                </View>
+                {MUSCLES.map((x, i) => (
+                  <View key={x.k} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.k}</Text>
+                      {x.v > 0 ? (
+                        <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.muted }}><Text style={{ color: c.good, fontFamily: font.geist600 }}>{x.v}</Text> / {x.t} sets</Text>
+                      ) : (
+                        <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: c.amber, justifyContent: 'center' }}>
+                          <Text style={{ fontFamily: font.geist500, fontSize: 12, color: c.amber }}>Not trained</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Blocks v={x.v} t={x.t} />
+                  </View>
+                ))}
+              </View>
+              <CardEdge radius={24} />
+            </Card>
+          </View>
+        ) : null}
+        <View style={show('overview')}>
           <H action={pt ? 'All sessions' : undefined} onAction={() => router.push(('/sessions/' + m.id) as never)}>{pt ? 'Sessions' : 'Visits'}</H>
           {pt ? (
             <View>
@@ -570,62 +658,9 @@ export default function MemberPage() {
         </View>
 
         {/* Assessments: every test with the value before and now, how many improved, and when the next one is */}
-        {assessed ? (
-          <View style={show('progress')}>
-            <H>Body composition</H>
-            <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
-              <Card pad={16}>
-                <View style={{ gap: 12 }}>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    {[{ k: 'Height', v: m.heightCm + ' cm' }, { k: 'Weight', v: m.weightKg.toFixed(1) + ' kg' }, { k: 'Body fat', v: 24.5 + (m.age % 4) / 2 + '%' }].map((x) => (
-                      <View key={x.k} style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
-                        <Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}>{x.k}</Text>
-                        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.v}</Text>
-                      </View>
-                    ))}
-                  </View>
-                  <BmiBar bmi={bmi} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>See the full composition</Text>
-                    <ChevronRight size={16} color={c.accent} />
-                  </View>
-                </View>
-              </Card>
-            </Pressable>
-          </View>
-        ) : null}
 
-        {assessed ? (
-          <View style={show('progress')}>
-            <H>Muscles trained</H>
-            <Card pad={16}>
-              <View style={{ gap: 4 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>Hard sets this week against the weekly target</Text>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{MUSCLES.filter((x) => x.v > 0).length} of {MUSCLES.length}</Text>
-                </View>
-                {MUSCLES.map((x, i) => (
-                  <View key={x.k} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.k}</Text>
-                      {x.v > 0 ? (
-                        <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.muted }}><Text style={{ color: c.good, fontFamily: font.geist600 }}>{x.v}</Text> / {x.t} sets</Text>
-                      ) : (
-                        <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: c.amber, justifyContent: 'center' }}>
-                          <Text style={{ fontFamily: font.geist500, fontSize: 12, color: c.amber }}>Not trained</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Blocks v={x.v} t={x.t} />
-                  </View>
-                ))}
-              </View>
-              <CardEdge radius={24} />
-            </Card>
-          </View>
-        ) : null}
 
-        <View style={show('progress')}>
+        <View style={show('assessments')}>
           <H action={assessed ? 'History' : undefined} onAction={() => router.push(('/assessments/' + m.id) as never)}>Assessments</H>
           {assessed ? (
             <Card pad={0}>
@@ -677,7 +712,7 @@ export default function MemberPage() {
 
         {/* Shared pictures: grouped by the day they were shared, one thread for each set (front, side, back). The member's pictures stay in the member's own private view. */}
         {assessed ? (
-          <View style={show('pictures')}>
+          <View style={show('assessments')}>
             <H>Shared pictures</H>
             <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures in ' + PIC_SETS.length + ' sets, only what ' + first + ' chose to share'}</Text>
             {allPics ? (
