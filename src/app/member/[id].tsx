@@ -12,7 +12,6 @@ import { plans, reassessments, requests, sessions, threads, trends } from '@/moc
 import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
 import { DailyLog } from '@/components/DailyLog';
-import { dayLogFor } from '@/mock/dayLogs';
 import { packSessions } from '@/mock/packSessions';
 import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from '@/ui/primitives';
 import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
@@ -23,15 +22,10 @@ import { sharedPhotos } from '@/mock/photos';
 
 // The member page, kept lean: who they are, the goal, the assessments, the plans, the sessions and the progress.
 const sections = [
-  { key: 'today', label: 'Today' },
-  { key: 'goal', label: 'Goal' },
-  { key: 'log', label: 'Daily log' },
-  { key: 'progress', label: 'Progress' },
+  { key: 'overview', label: 'Overview' },
+  { key: 'activity', label: 'Activity' },
   { key: 'plans', label: 'Plans' },
-  { key: 'sessions', label: 'Sessions' },
-  { key: 'body', label: 'Body' },
-  { key: 'muscles', label: 'Muscles' },
-  { key: 'assess', label: 'Assessments' },
+  { key: 'progress', label: 'Progress' },
   { key: 'pictures', label: 'Pictures' },
 ];
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
@@ -150,58 +144,13 @@ function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ s
   );
 }
 
-// The first thing on the page: what has happened today, and the trends in four small tiles that open the full trend.
-function TodaySoFar({ m, first, tiles }: { m: { id: string; plan?: string | null }; first: string; tiles: { k: string; value: string; delta: string; good: boolean; data?: number[]; to: string }[] }) {
-  const log = dayLogFor(m, 0);
-  const w = log.workout;
-  const wLine = !log.hasPlan ? 'No workout plan' : w.state === 'rest' ? 'Rest day' : w.state === 'later' ? 'Workout planned' : w.state === 'done' ? 'Workout logged' : w.state === 'part' ? 'Workout partly logged' : 'Workout not logged';
-  return (
-    <View style={{ gap: 12 }}>
-      <Card pad={16}>
-        <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{first + ' today'}</Text>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 4 }}>
-              <Dumbbell size={18} color={w.state === 'done' ? c.good : c.muted} />
-              <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{wLine}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{log.hasPlan && w.exercises.length ? w.title : 'Nothing planned'}</Text>
-            </View>
-            <View style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 4 }}>
-              <Utensils size={18} color={log.mealsDone >= 3 ? c.good : c.muted} />
-              <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{log.hasPlan ? log.mealsDone + ' of 4 meals' : 'No diet plan'}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{log.hasPlan ? log.kcal.toLocaleString('en-IN') + ' kcal' : 'Nothing planned'}</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Water ' + log.water + ' of 3 L'}</Text>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Steps ' + log.steps.toLocaleString('en-IN')}</Text>
-          </View>
-        </View>
-        <CardEdge radius={24} />
-      </Card>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {tiles.map((t) => (
-          <Pressable key={t.k} disabled={!t.to} onPress={() => router.push(('/trend/' + t.to + '?m=' + m.id) as never)} accessibilityRole="button" accessibilityLabel={t.k + ', ' + t.value + ', ' + t.delta + ', open details'} style={{ width: '47.8%', flexGrow: 1, minHeight: 112, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 4, overflow: 'hidden' }}>
-            <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.k}</Text>
-            <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{t.value}</Text>
-            <Text numberOfLines={2} style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 17, color: t.good ? c.good : c.muted }}>{t.delta}</Text>
-            {t.data ? <View style={{ position: 'absolute', right: 12, top: 14 }}><Sparkline data={t.data} w={44} h={20} /></View> : null}
-            <CardEdge radius={20} />
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 export default function MemberPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const m = memberById(id as string);
   const { showToast, done, outcome } = useStore();
   const ins = useSafeAreaInsets();
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const ys = useRef<Record<string, number>>({});
-  const [active, setActive] = useState('today');
+  const [tab, setTab] = useState('overview');
   const [scrolled, setScrolled] = useState(false);
   const [allPics, setAllPics] = useState(false);
   const [rowW, setRowW] = useState(390);
@@ -249,27 +198,9 @@ export default function MemberPage() {
   const bmi = m.weightKg / Math.pow(m.heightCm / 100, 2);
   const improved = improvedCount(tests);
 
-  const tk = (k: string) => trends.find((t) => t.k === k);
-  const tiles = pt
-    ? ['Weight', 'Diet', 'Lifts and PRs', 'Attendance'].map((k) => { const t = tk(k); return { k, value: t?.value ?? '', delta: t?.delta ?? '', good: t?.tone === 'good', data: t?.data, to: k === 'Lifts and PRs' ? 'lifts' : k.toLowerCase() }; })
-    : [
-      { k: 'Weight', value: act.weight.v, delta: act.weight.note, good: false, data: tk('Weight')?.data, to: 'weight' },
-      { k: 'Diet', value: act.meals.of ? act.meals.done + ' of ' + act.meals.of + ' meals' : 'No plan', delta: act.meals.of ? act.meals.kcal.toLocaleString('en-IN') + ' kcal today' : 'Diet plan not given', good: false, data: tk('Diet')?.data, to: 'diet' },
-      { k: 'Water', value: act.water.v + ' L', delta: 'Today, of ' + act.water.of + ' L', good: false, data: tk('Water')?.data, to: 'water' },
-      { k: 'Attendance', value: act.visitsMonth + ' visits', delta: 'This month, last visit ' + act.lastVisit, good: false, data: tk('Attendance')?.data, to: 'attendance' },
-    ];
-
-  const onScroll = (y: number) => {
-    setScrolled(y > 280);
-    let cur = 'today';
-    for (const s of sections) if ((ys.current[s.key] ?? 0) - 170 <= y) cur = s.key;
-    setActive(cur);
-  };
-  const jump = (k: string) => {
-    setActive(k);
-    scroll.current?.scrollTo({ y: (ys.current[k] ?? 0) - 130, animated: true });
-  };
-  const L = (k: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => (ys.current[k] = e.nativeEvent.layout.y) });
+  const onScroll = (y: number) => setScrolled(y > 280);
+  const pick = (k: string) => { setTab(k); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  const show = (k: string) => (tab === k ? undefined : { display: 'none' as const });
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, overflow: 'hidden' }}>
@@ -371,12 +302,9 @@ export default function MemberPage() {
           </Pressable>
         ) : null}
 
-        <View {...L('today')}>
-          <H>Today</H>
-          <TodaySoFar m={m} first={first} tiles={tiles} />
-        </View>
+        <ChipRow items={sections} active={tab} onPick={pick} style={{ marginTop: 20, marginHorizontal: -16 }} />
 
-        <View {...L('goal')}>
+        <View style={show('overview')}>
           <H>Goal</H>
           {pt || m.goalDone > 0 ? (
             <Card pad={16}>
@@ -410,13 +338,13 @@ export default function MemberPage() {
           )}
         </View>
 
-        <View {...L('log')}>
+        <View style={show('activity')}>
           <H>Daily log</H>
           <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'Every workout and meal ' + first + ' logged, day by day'}</Text>
           <DailyLog m={m} first={first} />
         </View>
 
-        <View {...L('progress')}>
+        <View style={show('progress')}>
           <H>Progress</H>
           {pt ? (
             <Card pad={0}>
@@ -478,7 +406,7 @@ export default function MemberPage() {
           )}
         </View>
 
-        <View {...L('plans')}>
+        <View style={show('plans')}>
           <H>Plans</H>
           {m.plan ? (
             <View style={{ gap: 12 }}>
@@ -572,7 +500,7 @@ export default function MemberPage() {
           )}
         </View>
 
-        <View {...L('sessions')}>
+        <View style={show('activity')}>
           <H action={pt ? 'All sessions' : undefined} onAction={() => router.push(('/sessions/' + m.id) as never)}>{pt ? 'Sessions' : 'Visits'}</H>
           {pt ? (
             <View>
@@ -643,7 +571,7 @@ export default function MemberPage() {
 
         {/* Assessments: every test with the value before and now, how many improved, and when the next one is */}
         {assessed ? (
-          <View {...L('body')}>
+          <View style={show('progress')}>
             <H>Body composition</H>
             <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
               <Card pad={16}>
@@ -668,7 +596,7 @@ export default function MemberPage() {
         ) : null}
 
         {assessed ? (
-          <View {...L('muscles')}>
+          <View style={show('progress')}>
             <H>Muscles trained</H>
             <Card pad={16}>
               <View style={{ gap: 4 }}>
@@ -697,7 +625,7 @@ export default function MemberPage() {
           </View>
         ) : null}
 
-        <View {...L('assess')}>
+        <View style={show('progress')}>
           <H action={assessed ? 'History' : undefined} onAction={() => router.push(('/assessments/' + m.id) as never)}>Assessments</H>
           {assessed ? (
             <Card pad={0}>
@@ -749,7 +677,7 @@ export default function MemberPage() {
 
         {/* Shared pictures: grouped by the day they were shared, one thread for each set (front, side, back). The member's pictures stay in the member's own private view. */}
         {assessed ? (
-          <View {...L('pictures')}>
+          <View style={show('pictures')}>
             <H>Shared pictures</H>
             <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures in ' + PIC_SETS.length + ' sets, only what ' + first + ' chose to share'}</Text>
             {allPics ? (
@@ -829,7 +757,7 @@ export default function MemberPage() {
       {scrolled ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>
-            <ChipRow items={sections} active={active} onPick={jump} />
+            <ChipRow items={sections} active={tab} onPick={pick} />
           </View>
         </View>
       ) : null}
