@@ -11,6 +11,8 @@ import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
 import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
+import { DailyLog } from '@/components/DailyLog';
+import { dayLogFor } from '@/mock/dayLogs';
 import { packSessions } from '@/mock/packSessions';
 import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from '@/ui/primitives';
 import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
@@ -21,12 +23,13 @@ import { sharedPhotos } from '@/mock/photos';
 
 // The member page, kept lean: who they are, the goal, the assessments, the plans, the sessions and the progress.
 const sections = [
-  { key: 'activity', label: 'Activity' },
+  { key: 'today', label: 'Today' },
   { key: 'goal', label: 'Goal' },
-  { key: 'body', label: 'Body' },
+  { key: 'log', label: 'Daily log' },
+  { key: 'progress', label: 'Progress' },
   { key: 'plans', label: 'Plans' },
   { key: 'sessions', label: 'Sessions' },
-  { key: 'progress', label: 'Progress' },
+  { key: 'body', label: 'Body' },
   { key: 'muscles', label: 'Muscles' },
   { key: 'assess', label: 'Assessments' },
   { key: 'pictures', label: 'Pictures' },
@@ -54,79 +57,9 @@ function Blocks({ v, t }: { v: number; t: number }) {
   );
 }
 
-// The pictures the member shared, newest first: the pose and the day.
+// The pictures the member shared, newest first: the pose and the day. A set is one day's front, side and back, and hangs on its own thread.
 const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct'], ['Back', '20 Oct'], ['Front', '20 Sep'], ['Side', '20 Sep'], ['Back', '20 Sep']];
-// What the member did against the plan, day by day: the last seven days as a strip, and the day you tap below it, planned next to logged.
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const hashOf = (t: string) => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
-function dayFacts(m: { id: string; plan?: string | null }, back: number) {
-  const d = new Date(); d.setDate(d.getDate() - back);
-  const wd = (d.getDay() + 6) % 7; // Monday is 0
-  const trains = m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]).includes(wd) : false;
-  const h = hashOf(m.id + back);
-  const total = 6;
-  const workout = !m.plan ? 'none' : !trains ? 'rest' : back === 0 ? 'later' : h % 5 === 0 ? 'missed' : h % 4 === 0 ? 'part' : 'done';
-  const done = workout === 'done' ? total : workout === 'part' ? 3 + (h % 2) : 0;
-  const meals = !m.plan ? 0 : back === 0 ? Math.min(4, 1 + (h % 3)) : h % 6 === 0 ? 1 : 2 + (h % 3);
-  return { d, label: DAY[d.getDay()], date: d.getDate(), mon: d.toLocaleString('en', { month: 'short' }), workout, done, total, meals, water: (1.4 + (h % 15) / 10).toFixed(1), steps: 3200 + (h % 6500) };
-}
-function ActivityWeek({ m, first }: { m: { id: string; plan?: string | null }; first: string }) {
-  const [sel, setSel] = useState(0);
-  const days = [6, 5, 4, 3, 2, 1, 0].map((b) => ({ b, ...dayFacts(m, b) }));
-  const cur = days.find((x) => x.b === sel)!;
-  const trained = days.filter((x) => x.workout === 'done' || x.workout === 'part').length;
-  const planned = days.filter((x) => ['done', 'part', 'missed'].includes(x.workout)).length;
-  const mealDays = days.filter((x) => x.meals >= 3).length;
-  const tone = (w: string) => (w === 'done' ? c.good : w === 'part' ? c.accent : w === 'missed' ? c.amber : c.muted);
-  return (
-    <View>
-      <H>Activity</H>
-      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{m.plan ? 'Last 7 days: ' + trained + ' of ' + planned + ' workouts, meals logged on ' + mealDays + ' days' : first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>
-      <Card pad={0}>
-        <View style={{ flexDirection: 'row', paddingHorizontal: 10, paddingTop: 14, gap: 4 }}>
-          {days.map((x) => {
-            const on = x.b === sel;
-            return (
-              <Pressable key={x.b} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.date + ', workout ' + x.workout + ', meals ' + x.meals + ' of 4'} onPress={() => setSel(x.b)} style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? c.surface2 : 'transparent' }}>
-                <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 16, color: c.muted }}>{x.label.slice(0, 3)}</Text>
-                <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.date}</Text>
-                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.workout === 'done' || x.workout === 'part' ? tone(x.workout) : 'transparent', borderWidth: x.workout === 'rest' || x.workout === 'none' || x.workout === 'later' ? 1 : x.workout === 'missed' ? 1.5 : 0, borderStyle: x.workout === 'missed' ? 'dashed' : 'solid', borderColor: x.workout === 'missed' ? c.amber : c.chipLine }} />
-                <View style={{ flexDirection: 'row', gap: 2 }}>{[0, 1, 2, 3].map((k) => <View key={k} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: k < x.meals ? c.good : c.surface3 }} />)}</View>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={{ padding: 16, gap: 12 }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{cur.label + ' ' + cur.date + ' ' + cur.mon}</Text>
-          {m.plan ? (
-            <>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={18} color={tone(cur.workout)} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{cur.workout === 'rest' ? 'Rest day' : cur.workout === 'later' ? 'Workout planned for today' : cur.workout === 'missed' ? 'Workout not logged' : cur.workout === 'part' ? cur.done + ' of ' + cur.total + ' exercises logged' : 'All ' + cur.total + ' exercises logged'}</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: cur.workout === 'missed' ? c.amber : c.muted }}>{cur.workout === 'rest' ? 'Nothing planned' : cur.workout === 'later' ? 'Not started yet' : cur.workout === 'missed' ? 'Planned, nothing logged' : 'Planned and logged'}</Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={18} color={cur.meals >= 3 ? c.good : c.muted} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{cur.meals + ' of 4 meals logged'}</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{['Breakfast', 'Lunch', 'Snack', 'Dinner'].filter((_, k) => k < cur.meals).join(', ') || 'None yet'}</Text>
-                </View>
-              </View>
-            </>
-          ) : null}
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Water ' + cur.water + ' of 3 L'}</Text>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Steps ' + cur.steps.toLocaleString()}</Text>
-          </View>
-        </View>
-        <CardEdge radius={24} />
-      </Card>
-    </View>
-  );
-}
-
+const PIC_SETS = PICS.reduce<{ date: string; idx: number[] }[]>((out, p, i) => { const g = out.find((x) => x.date === p[1]); if (g) g.idx.push(i); else out.push({ date: p[1], idx: [i] }); return out; }, []);
 // The shared pictures hang from a thin wavy thread, like a wall of prints: each card has a hole at the top where the thread passes, and hangs a little crooked.
 const TILT = [-1.4, 1, -0.7, 1.3, -1.1, 0.8, -0.9, 1.2, -0.6];
 const threadY = (x: number) => 22 + 9 * Math.sin(x / 38 + 0.6);
@@ -217,6 +150,50 @@ function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ s
   );
 }
 
+// The first thing on the page: what has happened today, and the trends in four small tiles that open the full trend.
+function TodaySoFar({ m, first, tiles }: { m: { id: string; plan?: string | null }; first: string; tiles: { k: string; value: string; delta: string; good: boolean; data?: number[]; to: string }[] }) {
+  const log = dayLogFor(m, 0);
+  const w = log.workout;
+  const wLine = !log.hasPlan ? 'No workout plan' : w.state === 'rest' ? 'Rest day' : w.state === 'later' ? 'Workout planned' : w.state === 'done' ? 'Workout logged' : w.state === 'part' ? 'Workout partly logged' : 'Workout not logged';
+  return (
+    <View style={{ gap: 12 }}>
+      <Card pad={16}>
+        <View style={{ gap: 12 }}>
+          <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{first + ' today'}</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 4 }}>
+              <Dumbbell size={18} color={w.state === 'done' ? c.good : c.muted} />
+              <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{wLine}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{log.hasPlan && w.exercises.length ? w.title : 'Nothing planned'}</Text>
+            </View>
+            <View style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 4 }}>
+              <Utensils size={18} color={log.mealsDone >= 3 ? c.good : c.muted} />
+              <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{log.hasPlan ? log.mealsDone + ' of 4 meals' : 'No diet plan'}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{log.hasPlan ? log.kcal.toLocaleString('en-IN') + ' kcal' : 'Nothing planned'}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Water ' + log.water + ' of 3 L'}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Steps ' + log.steps.toLocaleString('en-IN')}</Text>
+          </View>
+        </View>
+        <CardEdge radius={24} />
+      </Card>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {tiles.map((t) => (
+          <Pressable key={t.k} disabled={!t.to} onPress={() => router.push(('/trend/' + t.to + '?m=' + m.id) as never)} accessibilityRole="button" accessibilityLabel={t.k + ', ' + t.value + ', ' + t.delta + ', open details'} style={{ width: '47.8%', flexGrow: 1, minHeight: 112, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 4, overflow: 'hidden' }}>
+            <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.k}</Text>
+            <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{t.value}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 17, color: t.good ? c.good : c.muted }}>{t.delta}</Text>
+            {t.data ? <View style={{ position: 'absolute', right: 12, top: 14 }}><Sparkline data={t.data} w={44} h={20} /></View> : null}
+            <CardEdge radius={20} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function MemberPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const m = memberById(id as string);
@@ -224,7 +201,7 @@ export default function MemberPage() {
   const ins = useSafeAreaInsets();
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const ys = useRef<Record<string, number>>({});
-  const [active, setActive] = useState('goal');
+  const [active, setActive] = useState('today');
   const [scrolled, setScrolled] = useState(false);
   const [allPics, setAllPics] = useState(false);
   const [rowW, setRowW] = useState(390);
@@ -272,9 +249,19 @@ export default function MemberPage() {
   const bmi = m.weightKg / Math.pow(m.heightCm / 100, 2);
   const improved = improvedCount(tests);
 
+  const tk = (k: string) => trends.find((t) => t.k === k);
+  const tiles = pt
+    ? ['Weight', 'Diet', 'Lifts and PRs', 'Attendance'].map((k) => { const t = tk(k); return { k, value: t?.value ?? '', delta: t?.delta ?? '', good: t?.tone === 'good', data: t?.data, to: k === 'Lifts and PRs' ? 'lifts' : k.toLowerCase() }; })
+    : [
+      { k: 'Weight', value: act.weight.v, delta: act.weight.note, good: false, data: tk('Weight')?.data, to: 'weight' },
+      { k: 'Diet', value: act.meals.of ? act.meals.done + ' of ' + act.meals.of + ' meals' : 'No plan', delta: act.meals.of ? act.meals.kcal.toLocaleString('en-IN') + ' kcal today' : 'Diet plan not given', good: false, data: tk('Diet')?.data, to: 'diet' },
+      { k: 'Water', value: act.water.v + ' L', delta: 'Today, of ' + act.water.of + ' L', good: false, data: tk('Water')?.data, to: 'water' },
+      { k: 'Attendance', value: act.visitsMonth + ' visits', delta: 'This month, last visit ' + act.lastVisit, good: false, data: tk('Attendance')?.data, to: 'attendance' },
+    ];
+
   const onScroll = (y: number) => {
     setScrolled(y > 280);
-    let cur = 'goal';
+    let cur = 'today';
     for (const s of sections) if ((ys.current[s.key] ?? 0) - 170 <= y) cur = s.key;
     setActive(cur);
   };
@@ -384,8 +371,9 @@ export default function MemberPage() {
           </Pressable>
         ) : null}
 
-        <View {...L('activity')}>
-          <ActivityWeek m={m} first={first} />
+        <View {...L('today')}>
+          <H>Today</H>
+          <TodaySoFar m={m} first={first} tiles={tiles} />
         </View>
 
         <View {...L('goal')}>
@@ -422,31 +410,73 @@ export default function MemberPage() {
           )}
         </View>
 
-        {/* Assessments: every test with the value before and now, how many improved, and when the next one is */}
-        {assessed ? (
-          <View {...L('body')}>
-            <H>Body composition</H>
-            <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
-              <Card pad={16}>
-                <View style={{ gap: 12 }}>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    {[{ k: 'Height', v: m.heightCm + ' cm' }, { k: 'Weight', v: m.weightKg.toFixed(1) + ' kg' }, { k: 'Body fat', v: 24.5 + (m.age % 4) / 2 + '%' }].map((x) => (
-                      <View key={x.k} style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
-                        <Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}>{x.k}</Text>
-                        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.v}</Text>
-                      </View>
-                    ))}
+        <View {...L('log')}>
+          <H>Daily log</H>
+          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'Every workout and meal ' + first + ' logged, day by day'}</Text>
+          <DailyLog m={m} first={first} />
+        </View>
+
+        <View {...L('progress')}>
+          <H>Progress</H>
+          {pt ? (
+            <Card pad={0}>
+              {trends.map((t, i, arr) => (
+                <Pressable
+                  key={t.k}
+                  onPress={() => router.push(('/trend/' + (t.k === 'Lifts and PRs' ? 'lifts' : t.k.toLowerCase()) + '?m=' + m.id) as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.k + ', ' + t.value + ', open details'}
+                  style={{ minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: c.line }}
+                >
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{t.k}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: t.tone === 'good' ? c.good : c.amber }}>{t.delta}</Text>
                   </View>
-                  <BmiBar bmi={bmi} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>See the full composition</Text>
-                    <ChevronRight size={16} color={c.accent} />
+                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.value}</Text>
+                    <Sparkline data={t.data} w={64} h={24} />
                   </View>
+                  <ChevronRight size={18} color={c.muted} />
+                </Pressable>
+              ))}
+              {/* steps are not a trend above, so they sit here */}
+              <View style={{ minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Steps</Text>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{'Today, of ' + act.steps.of.toLocaleString('en-IN')}</Text>
                 </View>
-              </Card>
-            </Pressable>
-          </View>
-        ) : null}
+                <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{act.steps.v.toLocaleString('en-IN')}</Text>
+              </View>
+            </Card>
+          ) : (
+            <Card pad={0}>
+              {[
+                { k: 'Weight', value: act.weight.v, delta: act.weight.note, to: 'weight' },
+                { k: 'Water', value: act.water.v + ' L', delta: 'Today, of ' + act.water.of + ' L', to: 'water' },
+                { k: 'Steps', value: act.steps.v.toLocaleString('en-IN'), delta: 'Today, of ' + act.steps.of.toLocaleString('en-IN'), to: '' },
+                { k: 'Diet', value: act.meals.of ? act.meals.done + ' of ' + act.meals.of + ' meals' : 'No plan', delta: act.meals.of ? act.meals.kcal.toLocaleString('en-IN') + ' kcal today' : 'Diet plan not given', to: 'diet' },
+                { k: 'Attendance', value: act.visitsMonth + ' visits', delta: 'This month, last visit ' + act.lastVisit, to: 'attendance' },
+              ].map((r, i, arr) => (
+                <Pressable
+                  key={r.k}
+                  disabled={!r.to}
+                  onPress={() => router.push(('/trend/' + r.to + '?m=' + m.id) as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={r.k + ', ' + r.value + ', ' + r.delta}
+                  style={{ minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: c.line }}
+                >
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.k}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{r.delta}</Text>
+                  </View>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{r.value}</Text>
+                  {r.to ? <ChevronRight size={18} color={c.muted} /> : <View style={{ width: 18 }} />}
+                </Pressable>
+              ))}
+              <CardEdge radius={24} />
+            </Card>
+          )}
+        </View>
 
         <View {...L('plans')}>
           <H>Plans</H>
@@ -611,67 +641,31 @@ export default function MemberPage() {
           )}
         </View>
 
-        <View {...L('progress')}>
-          <H>Progress</H>
-          {pt ? (
-            <Card pad={0}>
-              {trends.map((t, i, arr) => (
-                <Pressable
-                  key={t.k}
-                  onPress={() => router.push(('/trend/' + (t.k === 'Lifts and PRs' ? 'lifts' : t.k.toLowerCase()) + '?m=' + m.id) as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.k + ', ' + t.value + ', open details'}
-                  style={{ minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: c.line }}
-                >
-                  <View style={{ flex: 1, gap: 1 }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{t.k}</Text>
-                    <Text numberOfLines={2} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: t.tone === 'good' ? c.good : c.amber }}>{t.delta}</Text>
+        {/* Assessments: every test with the value before and now, how many improved, and when the next one is */}
+        {assessed ? (
+          <View {...L('body')}>
+            <H>Body composition</H>
+            <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
+              <Card pad={16}>
+                <View style={{ gap: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    {[{ k: 'Height', v: m.heightCm + ' cm' }, { k: 'Weight', v: m.weightKg.toFixed(1) + ' kg' }, { k: 'Body fat', v: 24.5 + (m.age % 4) / 2 + '%' }].map((x) => (
+                      <View key={x.k} style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
+                        <Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}>{x.k}</Text>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.v}</Text>
+                      </View>
+                    ))}
                   </View>
-                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.value}</Text>
-                    <Sparkline data={t.data} w={64} h={24} />
+                  <BmiBar bmi={bmi} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>See the full composition</Text>
+                    <ChevronRight size={16} color={c.accent} />
                   </View>
-                  <ChevronRight size={18} color={c.muted} />
-                </Pressable>
-              ))}
-              {/* steps are not a trend above, so they sit here */}
-              <View style={{ minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-                <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Steps</Text>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{'Today, of ' + act.steps.of.toLocaleString('en-IN')}</Text>
                 </View>
-                <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{act.steps.v.toLocaleString('en-IN')}</Text>
-              </View>
-            </Card>
-          ) : (
-            <Card pad={0}>
-              {[
-                { k: 'Weight', value: act.weight.v, delta: act.weight.note, to: 'weight' },
-                { k: 'Water', value: act.water.v + ' L', delta: 'Today, of ' + act.water.of + ' L', to: 'water' },
-                { k: 'Steps', value: act.steps.v.toLocaleString('en-IN'), delta: 'Today, of ' + act.steps.of.toLocaleString('en-IN'), to: '' },
-                { k: 'Diet', value: act.meals.of ? act.meals.done + ' of ' + act.meals.of + ' meals' : 'No plan', delta: act.meals.of ? act.meals.kcal.toLocaleString('en-IN') + ' kcal today' : 'Diet plan not given', to: 'diet' },
-                { k: 'Attendance', value: act.visitsMonth + ' visits', delta: 'This month, last visit ' + act.lastVisit, to: 'attendance' },
-              ].map((r, i, arr) => (
-                <Pressable
-                  key={r.k}
-                  disabled={!r.to}
-                  onPress={() => router.push(('/trend/' + r.to + '?m=' + m.id) as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel={r.k + ', ' + r.value + ', ' + r.delta}
-                  style={{ minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: c.line }}
-                >
-                  <View style={{ flex: 1, gap: 1 }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.k}</Text>
-                    <Text numberOfLines={2} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{r.delta}</Text>
-                  </View>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{r.value}</Text>
-                  {r.to ? <ChevronRight size={18} color={c.muted} /> : <View style={{ width: 18 }} />}
-                </Pressable>
-              ))}
-              <CardEdge radius={24} />
-            </Card>
-          )}
-        </View>
+              </Card>
+            </Pressable>
+          </View>
+        ) : null}
 
         {assessed ? (
           <View {...L('muscles')}>
@@ -753,24 +747,30 @@ export default function MemberPage() {
           )}
         </View>
 
-        {/* Shared pictures: a before and after comparison first, then the rest as a strip. The member's pictures stay in the member's own private view, so a tile shows the pose, the date and a lock. */}
+        {/* Shared pictures: grouped by the day they were shared, one thread for each set (front, side, back). The member's pictures stay in the member's own private view. */}
         {assessed ? (
           <View {...L('pictures')}>
             <H>Shared pictures</H>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures, only what ' + first + ' chose to share'}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures in ' + PIC_SETS.length + ' sets, only what ' + first + ' chose to share'}</Text>
             {allPics ? (
-              <View style={{ marginHorizontal: -16 }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
-                {Array.from({ length: Math.ceil(PICS.length / 2) }, (_, r) => (
-                  <HangingRow key={r} cardW={Math.floor((rowW - 32 - 14) / 2)} items={PICS.slice(r * 2, r * 2 + 2).map((p, k) => ({ pose: p[0], date: p[1], uri: picUris[r * 2 + k], onPress: () => openPic(picUris[r * 2 + k]) }))} />
+              <View style={{ marginHorizontal: -16, gap: 8 }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
+                {PIC_SETS.map((g) => (
+                  <View key={g.date}>
+                    <Text accessibilityRole="header" style={{ marginLeft: 16, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{g.date}</Text>
+                    <HangingRow cardW={Math.floor((rowW - 32 - 28) / 3)} items={g.idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
+                  </View>
                 ))}
               </View>
             ) : (
-              <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ marginHorizontal: -16, flexGrow: 0 }}>
-                <HangingRow sway={sway} cardW={158} items={PICS.slice(0, 5).map((p, k) => ({ pose: p[0], date: p[1], uri: picUris[k], onPress: () => openPic(picUris[k]) }))} />
-              </Animated.ScrollView>
+              <>
+                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'Latest set, ' + PIC_SETS[0].date}</Text>
+                <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ marginHorizontal: -16, flexGrow: 0 }}>
+                  <HangingRow sway={sway} cardW={158} items={PIC_SETS[0].idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
+                </Animated.ScrollView>
+              </>
             )}
-            <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show fewer pictures' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{allPics ? 'Show fewer' : 'View all ' + PICS.length}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show only the latest set' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{allPics ? 'Show latest set' : 'View all ' + PICS.length}</Text>
               <ChevronRight size={16} color={c.muted} style={{ transform: [{ rotate: allPics ? '-90deg' : '0deg' }] }} />
             </Pressable>
           </View>
