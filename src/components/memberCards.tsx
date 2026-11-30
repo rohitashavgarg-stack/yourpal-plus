@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { ArrowRight, Check, ChevronRight, Pin, UserPlus } from 'lucide-react-native';
+import { ArrowRight, Check, Crown, ChevronRight, Pin, UserPlus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import type { Member } from '@/mock/data';
@@ -52,10 +52,10 @@ function SharedPair({ shots, name, onLift, onTap }: { shots: string[]; name: str
 const GOLD = '#F2C94C';
 function PtTab() {
   const [w, setW] = useState(300);
-  const h = 28, r = 16;
+  const h = 28, r = 26;
   const id = useId().replace(/:/g, '');
   return (
-    <View accessible accessibilityLabel="Personal training with Coach Vikram" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: 10, height: h, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityLabel="PT member" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: 10, height: h, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
         <Defs>
           <SvgGrad id={id} x1="0" y1="0" x2="0" y2="1">
@@ -63,9 +63,12 @@ function PtTab() {
             <Stop offset="1" stopColor={GOLD} stopOpacity={0.2} />
           </SvgGrad>
         </Defs>
-        <Path d={'M0 0 C' + r / 2 + ' 0 ' + r / 2 + ' ' + h + ' ' + r + ' ' + h + ' L' + (w - r) + ' ' + h + ' C' + (w - r / 2) + ' ' + h + ' ' + (w - r / 2) + ' 0 ' + w + ' 0 Z'} fill={'url(#' + id + ')'} />
+        <Path d={'M0 0 C' + r * 0.6 + ' 0 ' + r * 0.4 + ' ' + h + ' ' + r + ' ' + h + ' L' + (w - r) + ' ' + h + ' C' + (w - r * 0.4) + ' ' + h + ' ' + (w - r * 0.6) + ' 0 ' + w + ' 0 Z'} fill={'url(#' + id + ')'} />
       </Svg>
-      <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: GOLD }}>Personal training with Coach Vikram</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Crown size={14} color={GOLD} strokeWidth={2.2} />
+        <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: GOLD }}>PT member</Text>
+      </View>
     </View>
   );
 }
