@@ -9,7 +9,7 @@ import { EQUIPMENT, EXERCISES, MUSCLES, TYPES } from '@/mock/exercises';
 import { created } from '@/mock/created';
 import { useStore } from '@/state/store';
 import { Button, Chip, Txt } from '@/ui/primitives';
-import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
 import { BottomAction, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 
@@ -150,30 +150,8 @@ export default function Library() {
         </View>
       </View>
       </BottomAction>
-      <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
-        <SheetTitle title="Filter exercises" sub={list.length + (list.length === 1 ? ' exercise matches' : ' exercises match')} onClose={() => setFiltersOpen(false)} />
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 22, paddingBottom: 12 }}>
-          {groups.map((g) => (
-            <View key={g.key} style={{ gap: 10 }}>
-              <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{g.key}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {['Any', ...g.options].map((o) => {
-                  const on = (fl[g.key] ?? 'Any') === o;
-                  return (
-                    <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={g.key + ' ' + o} onPress={() => setFl((x) => ({ ...x, [g.key]: o === 'Any' ? undefined : o }))} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-                      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{o}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingTop: 8 }}>
-          <View style={{ flex: 1 }}><Button label="Clear" kind="dark" height={56} onPress={() => setFl({})} /></View>
-          <View style={{ flex: 1.6 }}><Button label={'Show ' + list.length + (list.length === 1 ? ' exercise' : ' exercises')} kind="white" height={56} onPress={() => setFiltersOpen(false)} /></View>
-        </View>
-      </Sheet>
+      <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter exercises" sub={list.length + (list.length === 1 ? ' exercise matches' : ' exercises match')} onClear={() => setFl({})} applyLabel={'Show ' + list.length + (list.length === 1 ? ' exercise' : ' exercises')}
+        groups={groups.map((g) => ({ key: g.key, title: g.key, active: fl[g.key] ? 1 : 0, node: <ChoiceList value={fl[g.key] ?? 'Any'} onPick={(o) => setFl((x) => ({ ...x, [g.key]: o === 'Any' ? undefined : o }))} options={['Any', ...g.options].map((o) => ({ k: o, label: o }))} /> }))} />
     </View>
   );
 }

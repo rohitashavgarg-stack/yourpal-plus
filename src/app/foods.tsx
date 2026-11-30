@@ -10,7 +10,7 @@ import { MacroText, macrosOfLib } from '@/components/DietParts';
 import { useStore } from '@/state/store';
 import { Button, Chip } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
-import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
 import { BottomAction, PageHeader } from '@/ui/Shell';
 import { RangeSlider } from '@/ui/RangeSlider';
 import { goBack } from '@/ui/nav';
@@ -152,30 +152,12 @@ export default function Foods() {
         </View>
       </View>
       </BottomAction>
-      <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
-        <SheetTitle title="Filter food" sub={list.length + (list.length === 1 ? ' food matches' : ' foods match')} onClose={() => setFiltersOpen(false)} />
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 22, paddingBottom: 12 }}>
-          <View style={{ gap: 10 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Type</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([['any', 'Any'], ['veg', 'Veg'], ['egg', 'Egg'], ['non', 'Non-veg']] as const).map(([k, label]) => {
-                const on = ff.mark === k;
-                return (
-                  <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => setFf((x) => ({ ...x, mark: k }))} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-                    <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-          <RangeSlider label="Calories" min={0} max={K_MAX} step={10} unit="kcal" value={ff.kcal} onChange={(v) => setFf((x) => ({ ...x, kcal: v }))} />
-          <RangeSlider label="Protein" min={0} max={P_MAX} step={1} unit="g" value={ff.protein} onChange={(v) => setFf((x) => ({ ...x, protein: v }))} />
-        </ScrollView>
-        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingTop: 8 }}>
-          <View style={{ flex: 1 }}><Button label="Clear" kind="dark" height={56} onPress={() => setFf(NO_FOOD_FILTERS)} /></View>
-          <View style={{ flex: 1.6 }}><Button label={'Show ' + list.length + (list.length === 1 ? ' food' : ' foods')} kind="white" height={56} onPress={() => setFiltersOpen(false)} /></View>
-        </View>
-      </Sheet>
+      <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter food" sub={list.length + (list.length === 1 ? ' food matches' : ' foods match')} onClear={() => setFf(NO_FOOD_FILTERS)} applyLabel={'Show ' + list.length + (list.length === 1 ? ' food' : ' foods')}
+        groups={[
+          { key: 'type', title: 'Type', active: markOn ? 1 : 0, node: <ChoiceList value={ff.mark} onPick={(v) => setFf((x) => ({ ...x, mark: v }))} options={[{ k: 'any', label: 'Any' }, { k: 'veg', label: 'Veg' }, { k: 'egg', label: 'Egg' }, { k: 'non', label: 'Non-veg' }]} /> },
+          { key: 'kcal', title: 'Calories', active: kcalOn ? 1 : 0, node: <RangeSlider label="Calories" min={0} max={K_MAX} step={10} unit="kcal" value={ff.kcal} onChange={(v) => setFf((x) => ({ ...x, kcal: v }))} /> },
+          { key: 'protein', title: 'Protein', active: protOn ? 1 : 0, node: <RangeSlider label="Protein" min={0} max={P_MAX} step={1} unit="g" value={ff.protein} onChange={(v) => setFf((x) => ({ ...x, protein: v }))} /> },
+        ]} />
     </View>
   );
 }

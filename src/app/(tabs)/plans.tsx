@@ -9,6 +9,7 @@ import { plans as allPlans, PlanTileT } from '@/mock/data';
 import { useStore } from '@/state/store';
 import { Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
 import { Segmented } from '@/ui/Segmented';
 import { ContextMenu } from '@/ui/ContextMenu';
 import { RangeSlider } from '@/ui/RangeSlider';
@@ -385,47 +386,14 @@ export default function Plans() {
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
       </Animated.View>
     </ScreenShell>
-    <Sheet visible={filtersOpen} onClose={() => setFiltersOpen(false)}>
-      <SheetTitle title="Filter plans" sub="Show plans that suit this person." onClose={() => setFiltersOpen(false)} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 20, paddingBottom: 8 }}>
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Show</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {FILTERS.map((x) => {
-              const on = f === x.k;
-              return (
-                <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{x.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Gender</Text>
-          <Segmented items={['Any', 'Male', 'Female', 'Other']} value={fl.gender} onChange={(v) => setFl((x) => ({ ...x, gender: v as PlanFilters['gender'] }))} />
-        </View>
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Age range</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-            {['Any', ...AGES].map((a) => {
-              const on = fl.age === a;
-              return (
-                <Pressable key={a} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={a === 'Any' ? 'Any age' : a + ' years'} onPress={() => setFl((x) => ({ ...x, age: a }))} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{a === 'Any' ? 'Any' : a + ' yrs'}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-        <RangeSlider label="Height range" min={H_MIN} max={H_MAX} step={1} unit="cm" value={fl.h} onChange={(v) => setFl((x) => ({ ...x, h: v }))} />
-        <RangeSlider label="Weight range" min={W_MIN} max={W_MAX} step={1} unit="kg" value={fl.w} onChange={(v) => setFl((x) => ({ ...x, w: v }))} />
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Button label="Clear" kind="dark" height={56} flex onPress={() => { setFl(NO_FILTERS); setF('all'); }} />
-          <Button label={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')} kind="white" height={56} flex style={{ flex: 1.5 }} onPress={() => setFiltersOpen(false)} />
-        </View>
-      </ScrollView>
-    </Sheet>
+    <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter plans" sub="Show plans that suit this person." onClear={() => { setFl(NO_FILTERS); setF('all'); }} applyLabel={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')}
+      groups={[
+        { key: 'show', title: 'Show', active: f !== 'all' ? 1 : 0, node: <ChoiceList value={f} onPick={setF} options={FILTERS.map((x) => ({ k: x.k, label: x.label }))} /> },
+        { key: 'gender', title: 'Gender', active: fl.gender !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.gender} onPick={(v) => setFl((x) => ({ ...x, gender: v }))} options={(['Any', 'Male', 'Female', 'Other'] as const).map((g) => ({ k: g, label: g }))} /> },
+        { key: 'age', title: 'Age range', active: fl.age !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.age} onPick={(v) => setFl((x) => ({ ...x, age: v }))} options={['Any', ...AGES].map((a) => ({ k: a, label: a === 'Any' ? 'Any age' : a + ' yrs' }))} /> },
+        { key: 'height', title: 'Height range', active: fl.h[0] > H_MIN || fl.h[1] < H_MAX ? 1 : 0, node: <RangeSlider label="Height range" min={H_MIN} max={H_MAX} step={1} unit="cm" value={fl.h} onChange={(v) => setFl((x) => ({ ...x, h: v }))} /> },
+        { key: 'weight', title: 'Weight range', active: fl.w[0] > W_MIN || fl.w[1] < W_MAX ? 1 : 0, node: <RangeSlider label="Weight range" min={W_MIN} max={W_MAX} step={1} unit="kg" value={fl.w} onChange={(v) => setFl((x) => ({ ...x, w: v }))} /> },
+      ]} />
     {deleteFor ? <ConfirmDelete p={deleteFor} onClose={() => setDeleteFor(null)} onDelete={() => remove(deleteFor)} /> : null}
     {attachFor ? <AttachPlanSheet plan={attachFor} visible onClose={() => setAttachFor(null)} onAttached={(ids) => setAttached((x) => ({ ...x, [attachFor.id]: [...(x[attachFor.id] ?? []), ...ids] }))} /> : null}
     </>
