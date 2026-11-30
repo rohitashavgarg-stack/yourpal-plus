@@ -19,7 +19,7 @@ function Pill({ Icon, label, value, unit, style }: { Icon: React.ComponentType<{
 export function BodyHero({ heightCm, weightKg, fat }: { heightCm: number; weightKg: number; fat: number }) {
   return (
     <View style={{ height: 330, alignItems: 'center' }}>
-      <Image accessibilityIgnoresInvertColors accessibilityLabel="" source={require('../../assets/anatomy.png')} resizeMode="contain" style={{ width: 130, height: 330 }} />
+      <Image accessibilityIgnoresInvertColors accessibilityLabel="" source={require('../../assets/body-front.png')} resizeMode="contain" style={{ width: 200, height: 330 }} />
       <Pill Icon={Ruler} label="Height" value={String(heightCm)} unit="cm" style={{ left: 0, top: 36 }} />
       <Pill Icon={PersonStanding} label="Weight" value={weightKg.toFixed(1)} unit="kg" style={{ right: 0, top: 138 }} />
       <Pill Icon={Percent} label="Body fat" value={String(fat)} unit="%" style={{ left: 0, top: 240 }} />
