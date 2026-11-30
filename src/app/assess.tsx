@@ -9,8 +9,9 @@ import { Button } from '@/ui/primitives';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 import { Answers, Kind, StepKey, TITLE, isWeightGoal, stepsFor } from '@/features/assess/flow';
-import { DurationStep, TargetStep } from '@/features/assess/TargetStep';
+import { DurationStep } from '@/features/assess/TargetStep';
 import { BodyFatStep } from '@/features/assess/BodyFatStep';
+import { SleepStep, WaterStep } from '@/features/assess/SleepWater';
 import * as M from '@/features/assess/MoreSteps';
 import { genderOf } from '@/mock/activity';
 import { HeightStep } from '@/features/assess/HeightStep';
@@ -79,7 +80,7 @@ export default function Assess() {
 
   const px = { x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
   const MORE: Partial<Record<StepKey, React.ReactNode>> = {
-    sleepwater: <M.SleepWaterStep {...px} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
+    sleep: <SleepStep hours={a.x.sleep ?? null} onChange={(v) => px.set('sleep', v)} />, water: <WaterStep litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
     bca: <M.BcaStep {...px} />, cardio: <M.CardioStep {...px} />, strength: <M.StrengthStep {...px} />, flex: <M.FlexStep {...px} />, breath: <M.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
   };
   const more = MORE[step];
@@ -87,7 +88,7 @@ export default function Assess() {
   const body = step === 'goal' ? (
     <GoalStep goal={a.goal} onChange={(g) => setA((x) => ({ ...x, goal: g }))} />
   ) : step === 'target' ? (
-    <TargetStep goal={a.goal} targetKg={a.targetKg} onTarget={(v) => setA((x) => ({ ...x, targetKg: v }))} fromKg={m.weightKg} />
+    <WeightStep title="Target weight" sub="The weight your client wants to reach." label="Target weight" kg={a.targetKg} onChange={(v) => setA((x) => ({ ...x, targetKg: v }))} chip={<Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{Math.abs(Math.round((a.targetKg - m.weightKg) * 10) / 10) + ' kg to ' + (a.targetKg < m.weightKg ? 'lose' : a.targetKg > m.weightKg ? 'gain' : 'change') + ', weight on file ' + m.weightKg + ' kg'}</Text>} />
   ) : step === 'days' ? (
     <DurationStep goal={a.goal} weighGoal={isWeightGoal(a.goal)} days={a.days} onDays={(d) => setA((x) => ({ ...x, days: d }))} targetKg={a.targetKg} fromKg={m.weightKg} />
   ) : step === 'bodyfat' ? (
