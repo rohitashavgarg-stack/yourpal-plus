@@ -227,19 +227,6 @@ export default function MemberPage() {
             <Pill label={act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label} tone={m.status.tone} />
           </View>
           <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 8 }}>{genderOf(m) + ', ' + m.age + ' yr, ' + m.goal}</Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, alignSelf: 'stretch' }}>
-            {(pt
-              ? [{ v: m.left ?? 0, l: 'Sessions left' }, { v: act.streakWeeks, l: 'Streak weeks' }, { v: act.visitsMonth, l: 'Visits' }]
-              : [{ v: act.visitsMonth, l: 'Visits' }, { v: act.streakWeeks, l: 'Streak weeks' }, { v: Math.round(m.goalDone * 100), l: 'Goal done %' }]
-            ).map((x) => (
-              <View key={x.l} accessible accessibilityLabel={x.l + ', ' + x.v} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 36, lineHeight: 44, letterSpacing: -1.2, color: c.ink }}>{String(x.v).padStart(2, '0')}</Text>
-                <View style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.surface2 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 17, letterSpacing: 0.4, color: c.muted }}>{x.l.toUpperCase()}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
