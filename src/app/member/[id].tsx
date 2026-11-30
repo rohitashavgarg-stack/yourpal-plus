@@ -266,17 +266,23 @@ export default function MemberPage() {
       </View>
       <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 88, paddingHorizontal: 16, paddingBottom: 200 }}>
         <View style={{ alignItems: 'center' }}>
-          <View pointerEvents="none" style={{ position: 'absolute', top: -70, alignSelf: 'center' }}>
-            <SoftGlow color={c.accent} size={320} opacity={0.32} />
-          </View>
-          <View style={{ borderRadius: 56, borderWidth: 3, borderColor: '#4A5160' }}>
-            <Avatar name={m.name} size={104} />
-          </View>
-          <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, marginTop: 12 }}>{m.name}</Text>
-          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View accessibilityLabel={pt ? 'PT member' : 'Not a PT member'} style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: pt ? c.accentFill : c.surface2 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: pt ? c.accent : c.muted }}>{pt ? 'PT member' : 'Not a PT member'}</Text>
+          <View>
+            <View style={{ borderRadius: 56, borderWidth: 3, borderColor: '#4A5160' }}>
+              <Avatar name={m.name} size={104} />
             </View>
+            {pt ? (
+              <View accessible accessibilityLabel="PT member" style={{ position: 'absolute', bottom: -10, alignSelf: 'center', height: 24, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.btn, borderWidth: 2, borderColor: c.bg }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: c.white }}>PT member</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, marginTop: pt ? 20 : 12 }}>{m.name}</Text>
+          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {pt ? null : (
+              <View accessibilityLabel="Not a PT member" style={{ height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.surface2 }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Not a PT member</Text>
+              </View>
+            )}
             <Pill label={act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label} tone={m.status.tone} />
           </View>
           <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 8 }}>{genderOf(m) + ', ' + m.age + ' yr, ' + m.goal}</Text>
