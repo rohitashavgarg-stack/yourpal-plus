@@ -18,27 +18,75 @@ import { sharedPhotos } from '@/mock/photos';
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const trainingDays = (m: Member) => (m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]) : []);
 
+// The member's last two shared pictures, as a tilted pair on the card. Drag them and they follow the finger, zoom and straighten out side by side;
+// let go and they settle back where they were. A tap opens the member.
+function SharedPair({ shots, name, onLift, onTap }: { shots: string[]; name: string; onLift: (v: boolean) => void; onTap: () => void }) {
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const p = useSharedValue(0); // 0 resting, 1 fully pulled
+  const pan = Gesture.Pan()
+    .minDistance(3)
+    .onStart(() => { runOnJS(onLift)(true); })
+    .onUpdate((e) => { tx.value = e.translationX; ty.value = e.translationY; p.value = Math.min(Math.hypot(e.translationX, e.translationY) / 120, 1); })
+    .onFinalize(() => { tx.value = withSpring(0, { damping: 16 }); ty.value = withSpring(0, { damping: 16 }); p.value = withSpring(0, { damping: 16 }, (done) => { if (done) runOnJS(onLift)(false); }); });
+  const tap = Gesture.Tap().maxDistance(6).onEnd(() => { runOnJS(onTap)(); });
+  const box = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: 1 + p.value * 2.6 }] }));
+  const one = useAnimatedStyle(() => ({ left: p.value * -2, transform: [{ rotate: -8 * (1 - p.value) + 'deg' }] }));
+  const two = useAnimatedStyle(() => ({ left: 22 + p.value * 24, transform: [{ rotate: 7 * (1 - p.value) + 'deg' }] }));
+  const styles = [one, two];
+  return (
+    <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
+      <Animated.View accessible accessibilityRole="button" accessibilityLabel={'Pictures shared by ' + name + '. Drag to look closer.'} style={[{ position: 'absolute', right: 22, bottom: 8, height: 48, width: 62, zIndex: 60 }, box]}>
+        {shots.map((u, i) => (
+          <Animated.View key={i} style={[{ position: 'absolute', top: 0, width: 40, height: 48, borderRadius: 11, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, zIndex: i }, styles[i]]}>
+            <Image source={{ uri: u }} {...({ draggable: false } as object)} style={{ width: 36, height: 44 }} />
+          </Animated.View>
+        ))}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+// The premium tab on top of a PT member's card: a curved rectangle that hangs from the top edge, in gold because personal training is the premium plan.
+const GOLD = '#F2C94C';
+function PtTab() {
+  const [w, setW] = useState(300);
+  const h = 30, r = 22;
+  const id = useId().replace(/:/g, '');
+  return (
+    <View accessible accessibilityLabel="Personal training with Coach Vikram" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: -16, height: h, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Defs>
+          <SvgGrad id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={GOLD} stopOpacity={0.1} />
+            <Stop offset="1" stopColor={GOLD} stopOpacity={0.2} />
+          </SvgGrad>
+        </Defs>
+        <Path d={'M0 0 C' + r / 2 + ' 0 ' + r / 2 + ' ' + h + ' ' + r + ' ' + h + ' L' + (w - r) + ' ' + h + ' C' + (w - r / 2) + ' ' + h + ' ' + (w - r / 2) + ' 0 ' + w + ' 0 Z'} fill={'url(#' + id + ')'} />
+      </Svg>
+      <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: GOLD }}>Personal training with Coach Vikram</Text>
+    </View>
+  );
+}
+
 // A member as a list card (the District "theatres nearby" card): a round mark, the name, a quiet meta line, a pin button,
 // a hairline, then one line of what matters and a small overlapped stack with a chevron.
 export function MemberListCard({ m }: { m: Member }) {
   const [pinned, setPinned] = useState(false);
+  const [lifted, setLifted] = useState(false);
   const shots = m.plan ? sharedPhotos(m.name) : [];
   const days = trainingDays(m);
   const act = activityFor(m);
   const line = m.pt && m.left != null ? `${m.left} sessions left` : m.plan ? 'Floor member with a plan' : 'No plan yet';
   return (
-    <View style={{ marginBottom: 12 }}>
+    <View style={{ marginBottom: 12, zIndex: lifted ? 50 : 0 }}>
       <Pressable
         onPress={() => router.push('/member/' + m.id)}
         accessibilityRole="button"
         accessibilityLabel={m.name + ', ' + m.goalLine + ', ' + line}
         style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: c.card, overflow: 'hidden', paddingHorizontal: 16 }}
       >
-        {m.pt ? (
-          <View style={{ marginHorizontal: -16, height: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(76,130,247,0.12)', borderBottomWidth: 1, borderBottomColor: c.line }}>
-            <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.accent }}>Personal training with Coach Vikram</Text>
-          </View>
-        ) : null}
+        {m.pt ? <PtTab /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: m.pt ? 14 : 16, paddingBottom: 12, paddingRight: 52 }}>
           <View>
             <Avatar name={m.name} size={64} />
@@ -73,18 +121,11 @@ export function MemberListCard({ m }: { m: Member }) {
             <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: m.status.tone === 'warn' ? c.amber : m.status.tone === 'good' ? c.good : c.muted }}>{act.checkedIn && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label}</Text>
           </View>
           <View style={{ width: 84, height: 44 }} />
-          <ChevronRight size={18} color={c.muted} />
         </View>
         <CardEdge radius={24} />
       </Pressable>
       <PinButton top={m.pt ? 30 : 0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
-      <View style={{ position: 'absolute', right: 52, bottom: 8, height: 44, width: 64, flexDirection: 'row', alignItems: 'center' }}>
-        {shots.map((u, i) => (
-          <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => router.push(('/photo?uris=' + encodeURIComponent(shots.join(','))) as never)} style={{ position: 'absolute', left: i * 22, width: 40, height: 48, borderRadius: 11, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, transform: [{ rotate: i ? '7deg' : '-8deg' }], zIndex: i }}>
-            <Image source={{ uri: u }} style={{ width: 36, height: 44 }} />
-          </Pressable>
-        ))}
-      </View>
+      {shots.length ? <SharedPair shots={shots} name={m.name} onLift={setLifted} onTap={() => router.push('/member/' + m.id)} /> : null}
     </View>
   );
 }
