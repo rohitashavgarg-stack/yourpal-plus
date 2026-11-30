@@ -253,13 +253,17 @@ function Meal({ ml }: { ml: LoggedMeal }) {
 
 // The days of the plan so far as a strip that scrolls sideways, with "Week 3 of 8" and two arrows that move a week at a time. A day shows a green dot when its workout is
 // logged, blue when it is part logged, and an amber ring when it was planned and not logged. A day still to come has no dot.
-const PILL = 54, GAP = 6;
+const PILL = 54, GAP = 6, MONTH = 40;
+// a month starts where the day before is in another month (and at the first day): a narrow pill with the month written upwards
+const startsMonth = (days: DayLog[], i: number) => i === 0 || days[i - 1].mon !== days[i].mon;
 function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext }: { days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
   const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [w, setW] = useState(0);
   const idx = Math.max(0, days.findIndex((x) => x.back === sel));
+  // where the day picked starts along the strip: the days before it, and the month pills before it
+  const x0 = idx * (PILL + GAP) + days.slice(0, idx + 1).filter((_, i) => startsMonth(days, i)).length * (MONTH + GAP);
   // keep the day picked in the middle of the strip
-  useEffect(() => { if (w) ref.current?.scrollTo({ x: Math.max(0, idx * (PILL + GAP) - (w - PILL) / 2), animated: true }); }, [idx, w]);
+  useEffect(() => { if (w) ref.current?.scrollTo({ x: Math.max(0, x0 - (w - PILL) / 2), animated: true }); }, [x0, w]);
   const arrow = (dir: 'prev' | 'next', on: boolean, press: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={dir === 'prev' ? 'Week before' : 'Next week'} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.4 }}>
       {dir === 'prev' ? <ChevronLeft size={20} color={c.ink} /> : <ChevronRight size={20} color={c.ink} />}
@@ -272,16 +276,23 @@ function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext 
         <View style={{ flexDirection: 'row', gap: 8 }}>{arrow('prev', canPrev, onPrev)}{arrow('next', canNext, onNext)}</View>
       </View>
       <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}>
-        {days.map((x) => {
+        {days.map((x, i) => {
           const on = x.back === sel;
           const st = x.workout.state;
           const dot = st === 'done' ? c.good : st === 'part' ? c.accent : null;
           return (
-            <Pressable key={x.back} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ' ' + x.mon + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ width: PILL, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.white : c.surface2, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+            <React.Fragment key={x.back}>
+            {startsMonth(days, i) ? (
+              <View accessible accessibilityLabel={x.mon} style={{ width: MONTH, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.fill, overflow: 'hidden' }}>
+                <Text style={{ width: 72, textAlign: 'center', transform: [{ rotate: '-90deg' }], fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.muted }}>{x.mon.toUpperCase()}</Text>
+              </View>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ' ' + x.mon + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ width: PILL, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.white : c.surface2, borderWidth: 1, borderColor: on ? c.white : c.line }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 17, color: on ? c.dark : c.muted }}>{x.label.slice(0, 3)}</Text>
               <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: on ? c.dark : c.ink }}>{x.day}</Text>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot ?? 'transparent', borderWidth: st === 'missed' ? 1.5 : 0, borderColor: c.amber }} />
             </Pressable>
+            </React.Fragment>
           );
         })}
       </ScrollView>
