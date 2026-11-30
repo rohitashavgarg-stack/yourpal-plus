@@ -902,15 +902,16 @@ export default function PlanEditor() {
 
 
         {dayFlags[day] ? (
-          <View accessibilityRole="summary" style={{ minHeight: 380, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 }}>
-            <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-              {dayFlags[day] === 'rest' ? <Moon size={40} color={c.muted} strokeWidth={1.6} /> : <Cookie size={40} color={c.amber} strokeWidth={1.6} />}
+          <View accessibilityRole="summary" style={{ marginTop: 8, borderRadius: 28, backgroundColor: c.card, paddingVertical: 28, paddingHorizontal: 24, alignItems: 'center', gap: 10, overflow: 'hidden' }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: dayFlags[day] === 'rest' ? c.accentFill : c.amberFill, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+              {dayFlags[day] === 'rest' ? <Moon size={28} color={c.accent} strokeWidth={1.8} /> : <Cookie size={28} color={c.amber} strokeWidth={1.8} />}
             </View>
-            <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'}</Text>
-            <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted, textAlign: 'center' }}>{dayFlags[day] === 'rest' ? 'No workout is planned. The member rests.' : 'These meals are a guide. The member can eat freely today.'}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'} onPress={() => setDayFlags((fl) => ({ ...fl, [day]: undefined }))} style={{ marginTop: 8, height: 48, borderRadius: 24, paddingHorizontal: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.3, color: c.ink, textAlign: 'center' }}>{dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.muted, textAlign: 'center', maxWidth: 280 }}>{dayFlags[day] === 'rest' ? 'Recovery is part of the plan. No workout is planned, and a walk or a stretch still counts toward the week.' : 'A break from the strict plan. The member can eat what they like today, and the meals here are only a guide.'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'} onPress={() => setDayFlags((fl) => ({ ...fl, [day]: undefined }))} style={{ marginTop: 10, height: 44, borderRadius: 22, paddingHorizontal: 20, backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'}</Text>
             </Pressable>
+            <CardEdge radius={28} />
           </View>
         ) : (
         <>
