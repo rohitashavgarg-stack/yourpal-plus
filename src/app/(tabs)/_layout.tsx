@@ -54,8 +54,8 @@ function TabItem({ on, name, seg, hidden, onPress, badge = 0 }: { on: boolean; n
         <View>
           <Animated.View style={iconAnim}><Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={col} /></Animated.View>
           {badge > 0 ? (
-            <View pointerEvents="none" style={{ position: 'absolute', top: -4, right: -14, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: '#FF5A52', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 6, zIndex: 5 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 17, color: '#fff' }}>{badge > 9 ? '9+' : badge}</Text>
+            <View pointerEvents="none" style={{ position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#FF5A52', borderWidth: 1.5, borderColor: c.navBg, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 10.5, lineHeight: 13, color: '#fff' }}>{badge > 9 ? '9+' : badge}</Text>
             </View>
           ) : null}
         </View>
