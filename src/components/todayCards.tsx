@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeftRight, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, ChevronRight, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -91,12 +91,19 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
   const types = (['plan', 'goal', 'request'] as const).filter((t) => rows.some((r) => r.type === t));
   const shown = rows.filter((r) => f === 'all' || r.type === f);
   // In the All view a member with several open jobs is one row (a new member's checklist); a filtered view keeps one row per job.
-  const items: ({ kind: 'job'; row: TodoRow } | { kind: 'member'; memberId: string; rows: TodoRow[] })[] = [];
+  const [all, setAll] = useState(false);
+  type Item = { kind: 'job'; row: TodoRow } | { kind: 'member'; memberId: string; rows: TodoRow[] } | { kind: 'requests'; rows: TodoRow[] };
+  let items: Item[] = [];
   const seen: Record<string, boolean> = {};
   for (const r of shown) {
     const same = shown.filter((x) => x.memberId === r.memberId);
+    if (f === 'all' && !all && r.type === 'request' && shown.filter((x) => x.type === 'request').length > 2) { if (!seen.rq) { seen.rq = true; items.push({ kind: 'requests', rows: shown.filter((x) => x.type === 'request') }); } continue; }
     if (f === 'all' && same.length > 1) { if (!seen[r.memberId]) { seen[r.memberId] = true; items.push({ kind: 'member', memberId: r.memberId, rows: same }); } } else items.push({ kind: 'job', row: r });
   }
+  // The All view is the short list: requests are one row and only the first few jobs show. View all opens the whole list in place.
+  const short = f === 'all' && !all;
+  const canExpand = f === 'all' && (rows.filter((x) => x.type === 'request').length > 2 || items.length > 5);
+  if (short) items = items.slice(0, 5);
   return (
     <View style={{ gap: 12 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
@@ -115,6 +122,26 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
       <Card pad={0}>
         {items.map((it, i) => {
           const last = i === items.length - 1;
+          if (it.kind === 'requests') {
+            const names = it.rows.map((r) => memberById(r.memberId).name.split(' ')[0]);
+            return (
+              <View key="rq" style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+                <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                  <ArrowLeftRight size={20} color={c.amber} />
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{it.rows.length + ' plan change requests'}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ flexDirection: 'row' }}>{it.rows.slice(0, 3).map((r, k) => <View key={r.id} style={{ marginLeft: k ? -7 : 0, borderRadius: 11, borderWidth: 2, borderColor: c.card }}><Avatar name={memberById(r.memberId).name} size={20} /></View>)}</View>
+                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{names.slice(0, 3).join(', ') + (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '')}</Text>
+                  </View>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + it.rows.length + ' plan change requests'} onPress={() => setF('request')} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>Open</Text>
+                </Pressable>
+              </View>
+            );
+          }
           if (it.kind === 'member') {
             const m = memberById(it.memberId);
             return (
@@ -148,6 +175,12 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
           );
         })}
       </Card>
+      {canExpand ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={all ? 'Show fewer jobs' : 'View all ' + rows.length + ' jobs'} onPress={() => setAll((v) => !v)} style={{ height: 46, borderRadius: 16, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{all ? 'Show fewer' : 'View all ' + rows.length}</Text>
+          <ChevronRight size={16} color={c.muted} style={{ transform: [{ rotate: all ? '-90deg' : '0deg' }] }} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

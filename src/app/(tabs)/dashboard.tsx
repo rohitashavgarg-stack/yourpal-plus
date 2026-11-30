@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  DateCard, GroupCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, SeeAllCard, ThreadRow, ViewAllButton,
+  DateCard, GroupCard, SessionDeck, MilestoneCard, PaceRows, PtActionCard, RequestCard, SeeAllCard, ThreadRow, ViewAllButton,
 } from '@/components/dashboardCards';
 
 export default function Dashboard() {
@@ -80,7 +80,7 @@ export default function Dashboard() {
       {sessions.length > 0 ? (
         <View {...mark('carried')}>
           <Section title="Sessions to mark" sub={sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting'} onPress={sessions.length > 4 ? () => router.push('/list/sessions' as never) : undefined}>
-            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+            <SessionDeck sessions={sessions.slice(0, 8)} />
             {sessions.length > 3 ? <ViewAllButton label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
           </Section>
         </View>

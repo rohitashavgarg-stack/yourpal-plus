@@ -21,13 +21,14 @@ import { sharedPhotos } from '@/mock/photos';
 
 // The member page, kept lean: who they are, the goal, the assessments, the plans, the sessions and the progress.
 const sections = [
+  { key: 'activity', label: 'Activity' },
   { key: 'goal', label: 'Goal' },
-  { key: 'assess', label: 'Assessments' },
   { key: 'body', label: 'Body' },
   { key: 'plans', label: 'Plans' },
   { key: 'sessions', label: 'Sessions' },
   { key: 'progress', label: 'Progress' },
   { key: 'muscles', label: 'Muscles' },
+  { key: 'assess', label: 'Assessments' },
   { key: 'pictures', label: 'Pictures' },
 ];
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
@@ -55,6 +56,77 @@ function Blocks({ v, t }: { v: number; t: number }) {
 
 // The pictures the member shared, newest first: the pose and the day.
 const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct'], ['Back', '20 Oct'], ['Front', '20 Sep'], ['Side', '20 Sep'], ['Back', '20 Sep']];
+// What the member did against the plan, day by day: the last seven days as a strip, and the day you tap below it, planned next to logged.
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const hashOf = (t: string) => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+function dayFacts(m: { id: string; plan?: string | null }, back: number) {
+  const d = new Date(); d.setDate(d.getDate() - back);
+  const wd = (d.getDay() + 6) % 7; // Monday is 0
+  const trains = m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]).includes(wd) : false;
+  const h = hashOf(m.id + back);
+  const total = 6;
+  const workout = !m.plan ? 'none' : !trains ? 'rest' : back === 0 ? 'later' : h % 5 === 0 ? 'missed' : h % 4 === 0 ? 'part' : 'done';
+  const done = workout === 'done' ? total : workout === 'part' ? 3 + (h % 2) : 0;
+  const meals = !m.plan ? 0 : back === 0 ? Math.min(4, 1 + (h % 3)) : h % 6 === 0 ? 1 : 2 + (h % 3);
+  return { d, label: DAY[d.getDay()], date: d.getDate(), mon: d.toLocaleString('en', { month: 'short' }), workout, done, total, meals, water: (1.4 + (h % 15) / 10).toFixed(1), steps: 3200 + (h % 6500) };
+}
+function ActivityWeek({ m, first }: { m: { id: string; plan?: string | null }; first: string }) {
+  const [sel, setSel] = useState(0);
+  const days = [6, 5, 4, 3, 2, 1, 0].map((b) => ({ b, ...dayFacts(m, b) }));
+  const cur = days.find((x) => x.b === sel)!;
+  const trained = days.filter((x) => x.workout === 'done' || x.workout === 'part').length;
+  const planned = days.filter((x) => ['done', 'part', 'missed'].includes(x.workout)).length;
+  const mealDays = days.filter((x) => x.meals >= 3).length;
+  const tone = (w: string) => (w === 'done' ? c.good : w === 'part' ? c.accent : w === 'missed' ? c.amber : c.muted);
+  return (
+    <View>
+      <H>Activity</H>
+      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{m.plan ? 'Last 7 days: ' + trained + ' of ' + planned + ' workouts, meals logged on ' + mealDays + ' days' : first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>
+      <Card pad={0}>
+        <View style={{ flexDirection: 'row', paddingHorizontal: 10, paddingTop: 14, gap: 4 }}>
+          {days.map((x) => {
+            const on = x.b === sel;
+            return (
+              <Pressable key={x.b} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.date + ', workout ' + x.workout + ', meals ' + x.meals + ' of 4'} onPress={() => setSel(x.b)} style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? c.surface2 : 'transparent' }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 16, color: c.muted }}>{x.label.slice(0, 3)}</Text>
+                <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.date}</Text>
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.workout === 'done' || x.workout === 'part' ? tone(x.workout) : 'transparent', borderWidth: x.workout === 'rest' || x.workout === 'none' || x.workout === 'later' ? 1 : x.workout === 'missed' ? 1.5 : 0, borderStyle: x.workout === 'missed' ? 'dashed' : 'solid', borderColor: x.workout === 'missed' ? c.amber : c.chipLine }} />
+                <View style={{ flexDirection: 'row', gap: 2 }}>{[0, 1, 2, 3].map((k) => <View key={k} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: k < x.meals ? c.good : c.surface3 }} />)}</View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={{ padding: 16, gap: 12 }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{cur.label + ' ' + cur.date + ' ' + cur.mon}</Text>
+          {m.plan ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={18} color={tone(cur.workout)} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{cur.workout === 'rest' ? 'Rest day' : cur.workout === 'later' ? 'Workout planned for today' : cur.workout === 'missed' ? 'Workout not logged' : cur.workout === 'part' ? cur.done + ' of ' + cur.total + ' exercises logged' : 'All ' + cur.total + ' exercises logged'}</Text>
+                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: cur.workout === 'missed' ? c.amber : c.muted }}>{cur.workout === 'rest' ? 'Nothing planned' : cur.workout === 'later' ? 'Not started yet' : cur.workout === 'missed' ? 'Planned, nothing logged' : 'Planned and logged'}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={18} color={cur.meals >= 3 ? c.good : c.muted} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{cur.meals + ' of 4 meals logged'}</Text>
+                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{['Breakfast', 'Lunch', 'Snack', 'Dinner'].filter((_, k) => k < cur.meals).join(', ') || 'None yet'}</Text>
+                </View>
+              </View>
+            </>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Water ' + cur.water + ' of 3 L'}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Steps ' + cur.steps.toLocaleString()}</Text>
+          </View>
+        </View>
+        <CardEdge radius={24} />
+      </Card>
+    </View>
+  );
+}
+
 // The shared pictures hang from a thin wavy thread, like a wall of prints: each card has a hole at the top where the thread passes, and hangs a little crooked.
 const TILT = [-1.4, 1, -0.7, 1.3, -1.1, 0.8, -0.9, 1.2, -0.6];
 const threadY = (x: number) => 22 + 9 * Math.sin(x / 38 + 0.6);
@@ -64,14 +136,25 @@ function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: s
   return (
     <Animated.View style={[{ position: 'absolute', left, top, width: cardW, transformOrigin: '50% 9.5px' } as never, st]}>
       <Pressable accessibilityRole="button" accessibilityLabel={it.pose + ' picture, ' + it.date} onPress={it.onPress} style={{ width: cardW, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 12 }}>
-        <View style={{ position: 'absolute', top: 4, left: cardW / 2 - 6, width: 9, height: 9, borderRadius: 5, backgroundColor: c.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 9, height: 1.4, backgroundColor: 'rgba(255,255,255,0.55)' }} />
-        </View>
+        <View style={{ position: 'absolute', top: 4, left: cardW / 2 - 6, width: 9, height: 9, borderRadius: 5, backgroundColor: c.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }} />
         <Image source={{ uri: it.uri }} resizeMode="cover" style={{ width: '100%', height: imgH, marginTop: 8, borderRadius: 12, backgroundColor: c.surface2 }} />
         <Text style={{ marginTop: 10, fontFamily: font.geist600, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{it.pose}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{it.date}</Text>
       </Pressable>
+      <ThreadIn left={left} top={top} cardW={cardW} />
     </Animated.View>
+  );
+}
+// The thread comes out from behind the card before, runs over the top of this card and goes into its hole (the part behind the card is the long thread under the cards).
+function ThreadIn({ left, top, cardW }: { left: number; top: number; cardW: number }) {
+  const H = 48, Y0 = 30; // the little drawing starts 30 px above the card so the thread can come from above
+  const cx = left + cardW / 2;
+  let d = '';
+  for (let x = left - 14; x <= cx; x += 4) d += (d ? ' L' : 'M') + (x - left + 14) + ' ' + (threadY(x) - top + Y0).toFixed(1);
+  return (
+    <Svg width={cardW + 28} height={H} pointerEvents="none" style={{ position: 'absolute', left: -14, top: -Y0, overflow: 'visible' } as never}>
+      <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+    </Svg>
   );
 }
 function HangingRow({ items, cardW, sway }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number> }) {
@@ -301,6 +384,10 @@ export default function MemberPage() {
           </Pressable>
         ) : null}
 
+        <View {...L('activity')}>
+          <ActivityWeek m={m} first={first} />
+        </View>
+
         <View {...L('goal')}>
           <H>Goal</H>
           {pt || m.goalDone > 0 ? (
@@ -336,56 +423,6 @@ export default function MemberPage() {
         </View>
 
         {/* Assessments: every test with the value before and now, how many improved, and when the next one is */}
-        <View {...L('assess')}>
-          <H action={assessed ? 'History' : undefined} onAction={() => router.push(('/assessments/' + m.id) as never)}>Assessments</H>
-          {assessed ? (
-            <Card pad={0}>
-              <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>Assessment 2</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>30 Oct 2026, against Assessment 1</Text>
-                </View>
-                <View style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, backgroundColor: c.goodFill, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.good }}>{improved} of {tests.length} improved</Text>
-                </View>
-              </View>
-              {tests.map((t) => {
-                const delta = Math.round((t.now - t.before) * 10) / 10;
-                const good = t.better === 'down' ? delta < 0 : delta > 0;
-                const same = delta === 0;
-                return (
-                  <View key={t.name} style={{ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{t.name}</Text>
-                    <Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}>{t.before}</Text>
-                    <ChevronRight size={14} color={c.muted} />
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{t.now} {t.unit}</Text>
-                    <View style={{ minWidth: 64, height: 24, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: same ? c.muteFill : good ? c.goodFill : c.warnFill }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 11.5, color: same ? c.muted : good ? c.good : c.amber }}>
-                        {same ? 'Same' : (delta < 0 ? 'Down ' : 'Up ') + Math.abs(delta)}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-              <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: due ? 'rgba(242,179,91,0.16)' : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                  <Calendar size={18} color={due ? c.amber : c.accent} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Next assessment</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: due ? c.amber : c.muted }}>{due ? 'Due ' + due.day + ' ' + due.month + ', ' + due.status.toLowerCase() : '27 Nov 2026'}</Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 40, borderRadius: 20, paddingHorizontal: 18, backgroundColor: c.btn, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.white }}>Reassess</Text>
-                </Pressable>
-              </View>
-              <CardEdge radius={24} />
-            </Card>
-          ) : (
-            <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => showToast('Assessment entry is next') }]} />
-          )}
-        </View>
-
         {assessed ? (
           <View {...L('body')}>
             <H>Body composition</H>
@@ -665,6 +702,56 @@ export default function MemberPage() {
             </Card>
           </View>
         ) : null}
+
+        <View {...L('assess')}>
+          <H action={assessed ? 'History' : undefined} onAction={() => router.push(('/assessments/' + m.id) as never)}>Assessments</H>
+          {assessed ? (
+            <Card pad={0}>
+              <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>Assessment 2</Text>
+                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>30 Oct 2026, against Assessment 1</Text>
+                </View>
+                <View style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, backgroundColor: c.goodFill, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.good }}>{improved} of {tests.length} improved</Text>
+                </View>
+              </View>
+              {tests.map((t) => {
+                const delta = Math.round((t.now - t.before) * 10) / 10;
+                const good = t.better === 'down' ? delta < 0 : delta > 0;
+                const same = delta === 0;
+                return (
+                  <View key={t.name} style={{ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{t.name}</Text>
+                    <Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}>{t.before}</Text>
+                    <ChevronRight size={14} color={c.muted} />
+                    <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{t.now} {t.unit}</Text>
+                    <View style={{ minWidth: 64, height: 24, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: same ? c.muteFill : good ? c.goodFill : c.warnFill }}>
+                      <Text style={{ fontFamily: font.geist600, fontSize: 11.5, color: same ? c.muted : good ? c.good : c.amber }}>
+                        {same ? 'Same' : (delta < 0 ? 'Down ' : 'Up ') + Math.abs(delta)}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
+              <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: due ? 'rgba(242,179,91,0.16)' : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                  <Calendar size={18} color={due ? c.amber : c.accent} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Next assessment</Text>
+                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: due ? c.amber : c.muted }}>{due ? 'Due ' + due.day + ' ' + due.month + ', ' + due.status.toLowerCase() : '27 Nov 2026'}</Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 40, borderRadius: 20, paddingHorizontal: 18, backgroundColor: c.btn, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.white }}>Reassess</Text>
+                </Pressable>
+              </View>
+              <CardEdge radius={24} />
+            </Card>
+          ) : (
+            <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => showToast('Assessment entry is next') }]} />
+          )}
+        </View>
 
         {/* Shared pictures: a before and after comparison first, then the rest as a strip. The member's pictures stay in the member's own private view, so a tile shows the pose, the date and a lock. */}
         {assessed ? (
