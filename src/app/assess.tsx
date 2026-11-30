@@ -14,50 +14,15 @@ import { BodyFatStep } from '@/features/assess/BodyFatStep';
 import { WaterStep } from '@/features/assess/SleepWater';
 import { SleepStep, sleepMinutes } from '@/features/assess/SleepClock';
 import * as M from '@/features/assess/MoreSteps';
+import * as T from '@/features/assess/TestSteps';
+import { ReviewStep } from '@/features/assess/ReviewStep';
 import { genderOf } from '@/mock/activity';
 import { HeightStep } from '@/features/assess/HeightStep';
 import { GoalStep, WeightStep } from '@/features/assess/GoalSteps';
 import { DEFAULT_MEASURES, MeasureStep } from '@/features/assess/MeasureStep';
-import { Heading } from '@/features/assess/parts';
 
 // The first assessment, one flow for diet and workout: the screens the trainer sees depend on the programme. Close on top, a progress bar, the screen, Back and Continue at the bottom.
 // Screens we have not designed yet show a placeholder; each is replaced as its design is agreed.
-const row = (l: string, v: string) => (
-  <View key={l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.line }}>
-    <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{l}</Text>
-    <Text style={{ flexShrink: 1, textAlign: 'right', fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>{v}</Text>
-  </View>
-);
-
-/** What was entered, in one list, before it is saved. */
-function Summary({ a }: { a: Answers }) {
-  const x = a.x;
-  const list = (v?: string[]) => (v && v.length ? v.join(', ') : 'Not entered');
-  const n = (v: unknown, u: string) => (v == null || v === '' ? 'Not entered' : v + ' ' + u);
-  const ms = Object.entries(a.measures).filter(([, v]) => v != null).length;
-  return (
-    <View style={{ gap: 20 }}>
-      <Heading title="Review" sub="Check the numbers, then finish. Coach Vikram sees them straight away." />
-      <View>
-        {[
-          row('Goal', a.goal),
-          ...(isWeightGoal(a.goal) ? [row('Target weight', a.targetKg + ' kg')] : []),
-          row('Duration', a.days + ' days'),
-          row('Weight', a.weightKg + ' kg'),
-          row('Height', a.heightCm + ' cm'),
-          row('Body measurements', ms ? ms + ' of 6 taken' : 'Not entered'),
-          row('Body fat', a.fatNotSure ? 'Not sure' : a.bodyFat == null ? 'Not entered' : a.bodyFat + '%'),
-          row('Sleep and water', (x.sleep == null ? 'Not entered' : x.sleep + ' h') + ', ' + n(x.water, 'L')),
-          row('Activity level', x.activity ?? 'Not entered'),
-          row('Workouts a week', (x.freq == null ? 'Not entered' : x.freq === 7 ? 'Daily' : x.freq + 'x a week')),
-          row('Injuries and diseases', list(x.injury)),
-          row('Next assessment', x.next ? 'In ' + x.next + ' weeks' : 'Not entered'),
-        ]}
-      </View>
-    </View>
-  );
-}
-
 export default function Assess() {
   const { m: mid, kind: kindParam, step: stepParam } = useLocalSearchParams<{ m: string; kind?: string; step?: string }>();
   const id = (mid as string) ?? 'aarav';
@@ -83,7 +48,7 @@ export default function Assess() {
   const px = { name: first, x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
   const MORE: Partial<Record<StepKey, React.ReactNode>> = {
     sleep: <SleepStep name={first} bed={a.x.bed ?? 1380} wake={a.x.wake ?? 420} onChange={(b, w) => setA((o) => ({ ...o, x: { ...o.x, bed: b, wake: w, sleep: Math.round(sleepMinutes(b, w) / 6) / 10 } }))} />, water: <WaterStep name={first} litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
-    bca: <M.BcaStep {...px} />, cardio: <M.CardioStep {...px} />, strength: <M.StrengthStep {...px} />, flex: <M.FlexStep {...px} />, breath: <M.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
+    bca: <M.BcaStep {...px} />, cardio: <T.CardioStep {...px} />, strength: <T.StrengthStep {...px} />, flex: <T.FlexStep {...px} />, breath: <T.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
   };
   const more = MORE[step];
 
@@ -96,7 +61,7 @@ export default function Assess() {
   ) : step === 'bodyfat' ? (
     <BodyFatStep female={genderOf(m) === 'Female'} pct={a.bodyFat} notSure={a.fatNotSure} onChange={(p, n) => setA((x) => ({ ...x, bodyFat: p, fatNotSure: n }))} />
   ) : step === 'summary' ? (
-    <Summary a={a} />
+    <ReviewStep a={a} name={first} steps={steps} isWeight={isWeightGoal(a.goal)} onEdit={(k) => { const j = steps.indexOf(k); if (j >= 0) setI(j); }} />
   ) : more ? (
     more
   ) : step === 'weight' ? (
@@ -125,7 +90,7 @@ export default function Assess() {
       <BottomAction>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}
-          <Button label={last ? 'Finish' : 'Continue'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.6 : 1 }} onPress={next} />
+          <Button label={last ? 'Finish assessment' : 'Continue'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.6 : 1 }} onPress={next} />
         </View>
       </BottomAction>
     </View>
