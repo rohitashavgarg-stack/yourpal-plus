@@ -7,9 +7,9 @@ import { GlassBackdrop } from '@/ui/Glass';
 // The body composition picture: the body in the middle, and the numbers on pills that overlap it (height on the left, weight on the right, body fat lower left).
 function Pill({ Icon, label, value, unit, style }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; value: string; unit: string; style: object }) {
   return (
-    <View accessible accessibilityLabel={label + ', ' + value + ' ' + unit} style={[{ position: 'absolute', height: 64, borderRadius: 32, overflow: 'hidden', paddingLeft: 12, paddingRight: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
+    <View accessible accessibilityLabel={label + ', ' + value + ' ' + unit} style={[{ position: 'absolute', height: 64, borderRadius: 32, overflow: 'hidden', paddingLeft: 18, paddingRight: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
       <GlassBackdrop radius={32} tint="rgba(255,255,255,0.1)" />
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center', zIndex: 2 }}><Icon size={20} color={c.accent} /></View>
+      <View style={{ zIndex: 2 }}><Icon size={26} color={c.accent} /></View>
       <View style={{ zIndex: 2 }}>
         <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 18, color: c.muted }}>{label}</Text>
         <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: c.ink }}>{value}<Text style={{ fontFamily: font.geist400, fontSize: 14, color: c.muted }}>{' ' + unit}</Text></Text>
