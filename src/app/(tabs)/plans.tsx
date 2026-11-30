@@ -5,9 +5,9 @@ import { Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pen
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
-import { members, plans as allPlans, PlanTileT } from '@/mock/data';
+import { plans as allPlans, PlanTileT } from '@/mock/data';
 import { useStore } from '@/state/store';
-import { Avatar, Button, CapDivider, Pill, Txt } from '@/ui/primitives';
+import { Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { Segmented } from '@/ui/Segmented';
 import { ContextMenu } from '@/ui/ContextMenu';
@@ -97,22 +97,14 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
   const Icon = diet ? Utensils : Dumbbell;
   const tint = diet ? c.good : c.accent;
   const total = s.phases.reduce((a, x) => a + x.weeks, 0);
-  const base = p.status.startsWith('Given') ? parseInt(p.status.replace(/\D/g, ''), 10) || 0 : 0;
-  const count = base + attachedTo.length;
-  const given = count > 0;
   const line = total + (total === 1 ? ' week' : ' weeks');
   const updated = stamp(p.updated);
-  const matched = [...attachedTo.map((id) => members.find((mm) => mm.id === id)!).filter(Boolean), ...members.filter((mm) => mm.plan && p.name.toLowerCase().includes(mm.plan.split(',')[0].toLowerCase()))];
-  // a plan no member's name matches (the diet plans) still shows who has it: some of the members, the same ones every time
-  const start = p.id.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) % Math.max(members.length, 1);
-  const spread = [...members.slice(start), ...members.slice(0, start)].slice(0, Math.min(count, 3));
-  const faces = given ? (matched.length ? matched : spread).slice(0, 3) : [];
   const divider = <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />;
   return (
     <View style={{ marginBottom: 12, zIndex: menu ? 20 : 0 }}>
       <View style={{ borderRadius: 24, backgroundColor: c.card, overflow: 'hidden' }}>
         <Pressable
-          onPress={() => router.push('/plan-view/' + p.id)}
+          onPress={() => router.push('/plan/' + p.id)}
           accessibilityRole="button"
           accessibilityLabel={p.name + (p.goal ? ', goal ' + p.goal : '') + (p.level && !diet ? ', ' + p.level : '') + (diet && p.foodPref?.length ? ', ' + p.foodPref.join(' and ') : '') + ', ' + line + (updated ? ', last updated ' + updated : '') + (p.ai ? ', drafted with AI' : '') + (p.who ? ', for ' + whoLine(p.who) : '')}
           style={{ paddingTop: 16, paddingLeft: 16, paddingRight: 16, paddingBottom: 14, gap: 14 }}
@@ -177,28 +169,6 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
             </View>
           ) : null}
         </Pressable>
-        {/* where the plan stands, on its own line under the plan: who has it, or one clear Attach button */}
-        <View style={{ marginHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {given ? (
-            <>
-              <View style={{ flexDirection: 'row' }}>
-                {faces.map((mm, i) => (
-                  <View key={mm.id} style={{ marginLeft: i ? -10 : 0, borderRadius: 18, borderWidth: 2, borderColor: c.card }}>
-                    <Avatar name={mm.name} size={30} />
-                  </View>
-                ))}
-              </View>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.good }}>{'Given to ' + count}</Text>
-            </>
-          ) : (
-            <>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>Not attached to anyone yet</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={'Attach ' + p.name + ' to members'} onPress={onAttach} style={{ height: 36, borderRadius: 18, paddingHorizontal: 18, backgroundColor: c.white, justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: c.dark }}>Attach</Text>
-              </Pressable>
-            </>
-          )}
-        </View>
         <CardEdge radius={24} />
       </View>
       <Pressable

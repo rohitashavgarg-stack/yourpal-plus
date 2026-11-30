@@ -154,7 +154,7 @@ export function DaySummary({ day, kcalTarget, preset, onKcal, onPreset, readOnly
         <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Daily target</Text>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Calorie target</Text>
               <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>The member sees this as their goal for the day.</Text>
             </View>
             <Step I={Minus} on={kcalTarget > 1000} press={() => onKcal(kcalTarget - 50)} name="Less calories" />

@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { c, font, fontSizes } from '@/theme/tokens';
 import { GlassBackdrop, hasLiquidGlass } from '@/ui/Glass';
 import { NavHideProvider, useNavHidden } from '@/ui/navHide';
-import { useStore } from '@/state/store';
+import { useRepo, useStore } from '@/state/store';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
@@ -29,7 +29,7 @@ const PLUS_GAP = 8; // the space between the bar and the plus button, so they re
 const PLUS_ROOM = BAR_H + PLUS_GAP; // the room the plus button takes beside the bar on Plans
 
 // One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
-function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void }) {
+function TabItem({ on, name, seg, hidden, onPress, badge = 0 }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void; badge?: number }) {
   const Icon = ICONS[name];
   const col = on ? c.white : 'rgba(243,244,246,0.95)';
   const lab = useAnimatedStyle(() => {
@@ -47,11 +47,18 @@ function TabItem({ on, name, seg, hidden, onPress }: { on: boolean; name: string
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
-        accessibilityLabel={LABELS[name]}
+        accessibilityLabel={LABELS[name] + (badge ? ', ' + badge + ' unread' : '')}
         onPress={onPress}
         style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, opacity: pressed ? 0.7 : 1 })}
       >
-        <Animated.View style={iconAnim}><Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={col} /></Animated.View>
+        <View>
+          <Animated.View style={iconAnim}><Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={col} /></Animated.View>
+          {badge > 0 ? (
+            <View pointerEvents="none" style={{ position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#FF5A52', borderWidth: 1.5, borderColor: '#14181F', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 10, lineHeight: 13, color: '#fff' }}>{badge > 9 ? '9+' : badge}</Text>
+            </View>
+          ) : null}
+        </View>
         <Animated.Text numberOfLines={1} style={[{ fontFamily: font.geist600, fontSize: fontSizes.xs2, lineHeight: 14, color: col, overflow: 'hidden' }, lab]}>
           {LABELS[name]}
         </Animated.Text>
@@ -78,6 +85,8 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const onPlans = activeName === 'plans';
   const { openSheet, planKind } = useStore();
   const [menu, setMenu] = React.useState(false);
+  const { threads: chatThreads } = useRepo();
+  const unreadChats = chatThreads.reduce((a, t) => a + t.unread, 0); // messages waiting for a reply, shown on the Chat tab
   const compactW = count * ACTIVE_W + 2 * (PAD - 2) + 2; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
   const baseBottom = Math.max(insets.bottom - 6, 14);
   // One value, 0 to 1, drives the Plans change: the bar narrows and shifts left while the plus button glides in, all together.
@@ -148,6 +157,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
                 name={r.name}
                 seg={seg}
                 hidden={hidden}
+                badge={r.name === 'chat' ? unreadChats : 0}
                 onPress={() => {
                   if (Platform.OS !== 'web') Haptics.selectionAsync();
                   // start moving the highlight and the plus button now, not after the new screen has loaded

@@ -8,6 +8,8 @@ import { c, font } from '@/theme/tokens';
 import { Button, Txt } from '@/ui/primitives';
 import { Field } from '@/ui/Field';
 import { Segmented } from '@/ui/Segmented';
+import { StopSlider } from '@/components/StopSlider';
+import { GenderChips } from '@/components/GenderChips';
 import { GOAL_ICON } from '@/ui/goalIcons';
 import { ContextMenu } from '@/ui/ContextMenu';
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
@@ -198,7 +200,7 @@ export default function NewPlan() {
               <Head title="Who is it for?" sub="Describe the people this plan suits. Skip what you do not know." />
               <View>
                 <Label>Gender</Label>
-                <Segmented items={['Any', 'Male', 'Female']} value={gender} onChange={setGender} />
+                <GenderChips items={['Any', 'Male', 'Female']} value={gender} onChange={setGender} />
               </View>
               <View>
                 <Label>Age range</Label>
@@ -235,7 +237,7 @@ export default function NewPlan() {
               <Head title="How hard should it be?" sub="This sets how the plan starts and what it leans toward." />
               <View>
                 <Label value={level}>Workout level</Label>
-                <Segmented items={['Beginner', 'Intermediate', 'Advanced']} value={level} onChange={setLevel} />
+                <StopSlider name="Workout level" stops={['Beginner', 'Intermediate', 'Advanced']} value={['Beginner', 'Intermediate', 'Advanced'].indexOf(level)} onChange={(i) => setLevel(['Beginner', 'Intermediate', 'Advanced'][i])} />
               </View>
               <View>
                 <Label hint="Optional. Pick any that fit.">Focus</Label>

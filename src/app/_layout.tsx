@@ -11,6 +11,7 @@ import { c } from '@/theme/tokens';
 import { StoreProvider } from '@/state/store';
 import { Toast } from '@/ui/Overlays';
 import { Sheets } from '@/components/Sheets';
+import { DraftJobBar } from '@/components/DraftJobBar';
 import { WebFrame } from '@/web/WebFrame';
 
 export default function RootLayout() {
@@ -43,6 +44,7 @@ export default function RootLayout() {
             <Stack.Screen name="foods" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
           <Sheets />
+          <DraftJobBar />
           <Toast />
           </View>
           </WebFrame>

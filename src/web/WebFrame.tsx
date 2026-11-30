@@ -73,7 +73,7 @@ function SidePanel({ height }: { height: number }) {
             <ScreenItem icon={Sparkles} label="AI workout" onPress={() => go('/draft?kind=workout')} />
             <ScreenItem icon={Utensils} label="AI diet" onPress={() => go('/draft?kind=diet')} />
             <ScreenItem icon={Pencil} label="By hand" onPress={() => go('/plan/new?kind=workout')} />
-            <ScreenItem icon={ClipboardList} label="Plan page" onPress={() => go('/plan-view/fat4')} />
+            <ScreenItem icon={ClipboardList} label="Plan page" onPress={() => go('/plan/fat4')} />
             <ScreenItem icon={LogIn} label="Sign in" onPress={() => go('/sign-in')} />
           </View>
         </PanelCard>

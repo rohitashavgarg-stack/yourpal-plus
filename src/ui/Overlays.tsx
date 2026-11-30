@@ -148,13 +148,13 @@ export function SheetScroll({ children }: { children: React.ReactNode }) {
 }
 
 export function Toast() {
-  const { toast } = useStore();
+  const { toast, draftJob } = useStore();
   const ins = useSafeAreaInsets();
   if (!toast) return null;
   return (
     <View
       pointerEvents="none"
-      style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(ins.bottom, 12) + 110, alignItems: 'center', zIndex: 100 }}
+      style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(ins.bottom, 12) + 110 + (draftJob ? 84 : 0), alignItems: 'center', zIndex: 100 }}
     >
       <View
         accessibilityLiveRegion="polite"

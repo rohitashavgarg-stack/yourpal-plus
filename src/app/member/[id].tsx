@@ -388,7 +388,7 @@ export default function MemberPage() {
                       <ChevronRight size={16} color={c.amber} />
                     </Pressable>
                   ) : null}
-                  <Pressable onPress={() => router.push(('/plan-view/fat4?m=' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Workout plan, ' + workoutName + ', week ' + m.week + ' of ' + m.weeks + ', open'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Pressable onPress={() => router.push(('/plan/fat4?m=' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Workout plan, ' + workoutName + ', week ' + m.week + ' of ' + m.weeks + ', open'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
                       <Dumbbell size={22} color={c.accent} />
                     </View>
@@ -435,7 +435,7 @@ export default function MemberPage() {
                       <ChevronRight size={16} color={c.amber} />
                     </Pressable>
                   ) : null}
-                  <Pressable onPress={() => router.push(('/plan-view/bal18?m=' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Diet plan, ' + dietName + ', open'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Pressable onPress={() => router.push(('/plan/bal18?m=' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Diet plan, ' + dietName + ', open'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
                       <Utensils size={22} color={c.good} />
                     </View>

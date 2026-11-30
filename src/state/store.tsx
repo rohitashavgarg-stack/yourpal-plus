@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { members, programs, ptCards, requests, threads, reassessments, atRisk, behind, pending, milestones, floorGroups } from '@/mock/data';
 
 export type SetVariant = 'table' | 'stepper' | 'keypad' | 'quick';
@@ -28,7 +28,13 @@ type Ctx = {
   setEmpty: (v: boolean) => void;
   memberPlans: Record<string, MemberPlanCopy>;
   saveMemberPlan: (memberId: string, kind: 'workout' | 'diet', copy: MemberPlanCopy) => void;
+  draftJob: DraftJob | null;
+  startDraftJob: (job: { kind: 'workout' | 'diet'; name: string; route: string; progress: number }) => void;
+  clearDraftJob: () => void;
 };
+
+// A plan the AI keeps drafting after the trainer leaves the draft page (Run in background): how far it has got, and where its draft opens.
+export type DraftJob = { kind: 'workout' | 'diet'; name: string; route: string; progress: number; status: 'working' | 'ready' };
 
 // A member's own copy of a plan. Editing a plan from a member's page saves it here, for that member only: the library plan and
 // the same plan given to other members stay as they are. `answers` holds what the setup steps asked (AI draft or Create by hand).
@@ -50,6 +56,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   const [empty, setEmpty] = useState(false);
   const [memberPlans, setMemberPlans] = useState<Record<string, MemberPlanCopy>>({});
+  const [draftJob, setDraftJob] = useState<DraftJob | null>(null);
   const pickerCb = React.useRef<((ids: string[], extra?: string) => void) | null>(null);
   const [planKind, setPlanKind] = useState('Workout plans');
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
@@ -58,6 +65,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setToast(m);
     setTimeout(() => setToast((t) => (t === m ? null : t)), 3000);
   }, []);
+
+  const working = draftJob?.status === 'working';
+  useEffect(() => {
+    if (!working) return;
+    const t = setInterval(() => {
+      setDraftJob((j) => (j && j.status === 'working' ? (j.progress + 0.04 >= 1 ? { ...j, progress: 1, status: 'ready' } : { ...j, progress: j.progress + 0.04 }) : j));
+    }, 500);
+    return () => clearInterval(t);
+  }, [working]);
+  const ready = draftJob?.status === 'ready';
+  useEffect(() => {
+    if (ready) showToast('Your plan is ready');
+  }, [ready, showToast]);
 
   const setProgram = useCallback(
     (id: string) => {
@@ -102,8 +122,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setEmpty,
       memberPlans,
       saveMemberPlan: (id, kind, copy) => setMemberPlans((p) => ({ ...p, [memberPlanKey(id, kind)]: copy })),
+      draftJob,
+      startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
+      clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, pickerKind, memberPlans],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, pickerKind, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }

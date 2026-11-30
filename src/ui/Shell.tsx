@@ -42,7 +42,7 @@ export function Glow({ k }: { k: GlowKey }) {
 }
 
 // The member app's glass icon button: 44 px round, frosted, thin border and a soft grey gradient on web and Android.
-export function GlassBtn({ children, onPress, label, size = 44 }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number }) {
+export function GlassBtn({ children, onPress, label, size = 44, width }: { children: React.ReactNode; onPress?: () => void; label: string; size?: number; width?: number }) {
   const r = size / 2;
   return (
     <Pressable
@@ -50,7 +50,7 @@ export function GlassBtn({ children, onPress, label, size = 44 }: { children: Re
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: size,
+        width: width ?? size,
         height: size,
         borderRadius: r,
         alignItems: 'center',
@@ -74,6 +74,18 @@ export function GlassBtn({ children, onPress, label, size = 44 }: { children: Re
       )}
       <View style={{ zIndex: 2 }}>{children}</View>
     </Pressable>
+  );
+}
+
+// The glass look of a GlassBtn without the button, for a shape that grows out of one (the popover that Cancel turns into)
+export function GlassFace({ radius }: { radius: number }) {
+  return (
+    <>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>
+        <GlassBackdrop radius={radius} tint="rgba(255,255,255,0.1)" />
+      </View>
+      {hasLiquidGlass ? null : <LinearGradient pointerEvents="none" colors={[c.glassFrom, c.glassTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+    </>
   );
 }
 
@@ -223,7 +235,7 @@ export function ScreenShell({
 }
 
 // Pushed pages (no nav): glass back button, centered compact title, more button (as the member app's SubPage).
-export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBack, close, onTitle }: { title?: string; sub?: string; onMore?: () => void; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean; onTitle?: () => void }) {
+export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', backText, right, extra = 0, person, onBack, close, onTitle }: { title?: string; sub?: string; onMore?: () => void; moreIcon?: React.ReactNode; moreLabel?: string; backText?: string; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean; onTitle?: () => void }) {
   const ins = useSafeAreaInsets();
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20, paddingTop: ins.top + 8, height: ins.top + 8 + 56, paddingHorizontal: 16, justifyContent: 'center' }}>
@@ -231,8 +243,8 @@ export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBac
         <ProgressiveBlur height={ins.top + 8 + 56 + extra + 28} solid={ins.top + 8 + 56 + extra} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <GlassBtn label={close ? 'Close' : 'Back'} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
-          {close ? <X size={20} color={c.ink} /> : <ArrowLeft size={20} color={c.ink} />}
+        <GlassBtn label={backText ?? (close ? 'Close' : 'Back')} width={backText ? 88 : undefined} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
+          {backText ? <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{backText}</Text> : close ? <X size={20} color={c.ink} /> : <ArrowLeft size={20} color={c.ink} />}
         </GlassBtn>
         {person ? (
           <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + person.name} disabled={!person.onPress} onPress={person.onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 44 }}>
@@ -250,8 +262,8 @@ export function PageHeader({ title, sub, onMore, right, extra = 0, person, onBac
         )}
         {right}
         {onMore ? (
-          <GlassBtn label="More" onPress={onMore}>
-            <MoreHorizontal size={20} color={c.ink} />
+          <GlassBtn label={moreLabel} onPress={onMore}>
+            {moreIcon ?? <MoreHorizontal size={20} color={c.ink} />}
           </GlassBtn>
         ) : !right ? (
           <View style={{ width: 44 }} />
