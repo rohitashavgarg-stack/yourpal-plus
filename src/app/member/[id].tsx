@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,7 @@ import { packSessions } from '@/mock/packSessions';
 import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from '@/ui/primitives';
 import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
-import { CardEdge, SoftGlow } from '@/ui/Glass';
+import { CardEdge, GlassBackdrop, SoftGlow } from '@/ui/Glass';
 import { ContextMenu } from '@/ui/ContextMenu';
 import { BmiBar } from '@/ui/BmiBar';
 import { BodyHero } from '@/components/BodyHero';
@@ -58,13 +58,15 @@ const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Fro
 const PIC_SETS = PICS.reduce<{ date: string; idx: number[] }[]>((out, p, i) => { const g = out.find((x) => x.date === p[1]); if (g) g.idx.push(i); else out.push({ date: p[1], idx: [i] }); return out; }, []);
 // The shared pictures hang from one thin wavy thread that runs the whole row, like a wall of prints: each card has a hole at the top where the thread passes behind it, and hangs a little crooked.
 const TILT = [-1.4, 1, -0.7, 1.3, -1.1, 0.8, -0.9, 1.2, -0.6];
-const threadY = (_x: number) => 22; // the thread is straight, so the cards can slide along it and their holes stay on it
-function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: string; date: string; uri: string; onPress: () => void }; left: number; top: number; cardW: number; imgH: number; tilt: number; k: number; sway?: SharedValue<number> }) {
-  // hangs crooked by its own tilt, and swings a little against the scroll (each card a touch differently)
-  const st = useAnimatedStyle(() => ({ transform: [{ rotate: tilt + (sway ? sway.value * k : 0) + 'deg' }] }));
+const threadY = (x: number) => { 'worklet'; return 22 + 9 * Math.sin(x / 38 + 0.6); };
+function HangCard({ it, left, top, cardW, imgH, tilt, k, sway, scrollX }: { it: { pose: string; date: string; uri: string; onPress: () => void }; left: number; top: number; cardW: number; imgH: number; tilt: number; k: number; sway?: SharedValue<number>; scrollX?: SharedValue<number> }) {
+  // hangs crooked by its own tilt, and swings a little against the scroll (each card a touch differently).
+  // In the sliding row the thread stays still, so the card rides up and down the wave as it slides along it and its hole stays on the thread.
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: scrollX ? threadY(left + cardW / 2 - scrollX.value) - threadY(left + cardW / 2) : 0 }, { rotate: tilt + (sway ? sway.value * k : 0) + 'deg' }] }));
   return (
     <Animated.View style={[{ position: 'absolute', left, top, width: cardW, transformOrigin: '50% 9.5px' } as never, st]}>
       <Pressable accessibilityRole="button" accessibilityLabel={it.pose + ' picture, ' + it.date} onPress={it.onPress} style={{ width: cardW, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 12 }}>
+        {scrollX ? <View style={{ position: 'absolute', top: 4, left: cardW / 2 - 5.5, width: 9, height: 9, borderRadius: 5, backgroundColor: c.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }} /> : null}
         <Image source={{ uri: it.uri }} resizeMode="cover" style={{ width: '100%', height: imgH, marginTop: 8, borderRadius: 12, backgroundColor: c.surface2 }} />
         <Text style={{ marginTop: 10, fontFamily: font.geist600, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{it.pose}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{it.date}</Text>
@@ -72,7 +74,7 @@ function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: s
     </Animated.View>
   );
 }
-function HangingRow({ items, cardW, sway, noThread }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number>; noThread?: boolean }) {
+function HangingRow({ items, cardW, sway, scrollX }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number>; scrollX?: SharedValue<number> }) {
   const gap = 14, pad = 16;
   const imgH = Math.round((cardW - 24) / 0.95);
   const total = pad * 2 + items.length * cardW + (items.length - 1) * gap;
@@ -82,13 +84,15 @@ function HangingRow({ items, cardW, sway, noThread }: { items: { pose: string; d
     <View style={{ width: total, height: 34 + imgH + 24 + 10 + 44 + 16 }}>
       {items.map((it, i) => {
         const left = pad + i * (cardW + gap);
-        return <HangCard key={i} it={it} left={left} top={threadY(left + cardW / 2) - 9.5} cardW={cardW} imgH={imgH} tilt={TILT[i % TILT.length]} k={0.8 + (i % 3) * 0.25} sway={sway} />;
+        return <HangCard key={i} it={it} left={left} top={threadY(left + cardW / 2) - 9.5} cardW={cardW} imgH={imgH} tilt={TILT[i % TILT.length]} k={0.8 + (i % 3) * 0.25} sway={sway} scrollX={scrollX} />;
       })}
       {/* the thread runs in front of the cards, through each hole, so it is one unbroken line from end to end */}
-      <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0, zIndex: 5 }} pointerEvents="none">
-        {items.map((_, i) => { const cx = pad + i * (cardW + gap) + cardW / 2; return <Circle key={i} cx={cx} cy={threadY(cx)} r={5.5} fill={c.bg} stroke="rgba(255,255,255,0.18)" strokeWidth={1} />; })}
-        {noThread ? null : <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />}
-      </Svg>
+      {scrollX ? null : (
+        <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0, zIndex: 5 }} pointerEvents="none">
+          {items.map((_, i) => { const cx = pad + i * (cardW + gap) + cardW / 2; return <Circle key={i} cx={cx} cy={threadY(cx)} r={5.5} fill={c.bg} stroke="rgba(255,255,255,0.18)" strokeWidth={1} />; })}
+          <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+        </Svg>
+      )}
     </View>
   );
 }
@@ -143,8 +147,9 @@ function TabPills({ items, active, onPick }: { items: { key: string; label: stri
       {items.map((x) => {
         const on = x.key === active;
         return (
-          <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onPick(x.key)} style={{ flexGrow: 1, flexShrink: 0, flexBasis: 'auto', height: 44, borderRadius: 22, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-            <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: on ? c.dark : c.ink }}>{x.label}</Text>
+          <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onPick(x.key)} style={({ pressed }) => ({ flexGrow: 1, flexShrink: 0, flexBasis: 'auto', height: 44, borderRadius: 22, overflow: 'hidden', paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <GlassBackdrop radius={22} tint={on ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.1)'} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: on ? c.dark : c.ink, zIndex: 2 }}>{x.label}</Text>
           </Pressable>
         );
       })}
@@ -209,8 +214,10 @@ export default function MemberPage() {
   // the rail's swing: the faster it scrolls, the further the cards lean back, then they settle with a small wobble
   const sway = useSharedValue(0);
   const lastX = useSharedValue(0);
+  const scrollX = useSharedValue(0);
+  const [railW, setRailW] = useState(390);
   const onRailScroll = useAnimatedScrollHandler({
-    onScroll: (e) => { const v = e.contentOffset.x - lastX.value; lastX.value = e.contentOffset.x; sway.value = withTiming(Math.max(-7, Math.min(7, -v * 0.5)), { duration: 80 }); },
+    onScroll: (e) => { scrollX.value = e.contentOffset.x; const v = e.contentOffset.x - lastX.value; lastX.value = e.contentOffset.x; sway.value = withTiming(Math.max(-7, Math.min(7, -v * 0.5)), { duration: 80 }); },
     onEndDrag: () => { sway.value = withSpring(0, { damping: 5, stiffness: 70, mass: 0.8 }); },
     onMomentumEnd: () => { sway.value = withSpring(0, { damping: 5, stiffness: 70, mass: 0.8 }); },
   });
@@ -695,13 +702,13 @@ export default function MemberPage() {
               </View>
             ) : (
               <>
-                <View style={{ marginHorizontal: -16 }}>
+                <View style={{ marginHorizontal: -16 }} onLayout={(e) => setRailW(e.nativeEvent.layout.width)}>
                   <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ flexGrow: 0 }}>
-                    <HangingRow noThread sway={sway} cardW={158} items={PIC_SETS[0].idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
+                    <HangingRow scrollX={scrollX} sway={sway} cardW={158} items={PIC_SETS[0].idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
                   </Animated.ScrollView>
                   {/* the thread stays where it is, tied at both edges of the screen, while the cards slide along it */}
-                  <Svg pointerEvents="none" width="100%" height={44} style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 6 }}>
-                    <Line x1="0" y1={threadY(0)} x2="100%" y2={threadY(0)} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" />
+                  <Svg pointerEvents="none" width={railW} height={44} style={{ position: 'absolute', top: 0, left: 0, zIndex: 6 }}>
+                    <Path d={(() => { let d = 'M0 ' + threadY(0).toFixed(1); for (let x = 6; x <= railW; x += 6) d += ' L' + x + ' ' + threadY(x).toFixed(1); return d; })()} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
                   </Svg>
                 </View>
               </>
