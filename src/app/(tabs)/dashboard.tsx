@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useRef } from 'react';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import { c, font } from '@/theme/tokens';
+import { c } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
@@ -11,18 +11,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  DateCard, GroupCard, SessionDeck, MilestoneCard, PaceRows, PtActionCard, RequestCard, SeeAllCard, ThreadRow, ViewAllButton,
+  GroupCard, MilestoneCard, PaceRows, PtActionCard, SeeAllCard, ThreadRow, ViewAllButton,
 } from '@/components/dashboardCards';
 
 export default function Dashboard() {
   const { dash, isEmpty, members, inProg } = useRepo();
   const fresh = members.filter((x) => x.footer.startsWith('Joined')).map((x) => x.id);
-  const { programId, showToast, done } = useStore();
+  const { programId } = useStore();
   const ins = useSafeAreaInsets();
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const ys = useRef<Record<string, number>>({});
   const mark = (k: string) => ({ onLayout: (e: { nativeEvent: { layout: { y: number } } }) => (ys.current[k] = e.nativeEvent.layout.y) });
-  const go = (k: string) => scroll.current?.scrollTo({ y: (ys.current[k] ?? 0) + 120, animated: true });
 
   const sessions = [...dash.carried, ...dash.today];
   const sub = isEmpty
@@ -32,7 +31,6 @@ export default function Dashboard() {
       : `${sessions.length} to do${dash.carried.length ? `, ${dash.carried.length} carried over` : ''}`;
 
   // Everything waiting on the trainer: plans to approve, goals to set, members with no plan, members with no assessment yet.
-  const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   // Assessments in one section: first assessments, then reassessments that are overdue, then the ones coming up.
   const rowOf = (r: (typeof dash.reassessments)[number]) => ({ memberId: r.memberId, line: r.last, status: r.status, tone: r.tone === 'warn' ? ('warn' as const) : ('good' as const) });
   const assessGroups = [
@@ -80,7 +78,7 @@ export default function Dashboard() {
       {sessions.length > 0 ? (
         <View {...mark('carried')}>
           <Section title="Sessions to mark" sub={sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting'} onPress={sessions.length > 4 ? () => router.push('/list/sessions' as never) : undefined}>
-            <SessionDeck sessions={sessions.slice(0, 8)} />
+            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
             {sessions.length > 3 ? <ViewAllButton label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
           </Section>
         </View>

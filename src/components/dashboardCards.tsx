@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Check, ChevronRight, ClipboardList, Dumbbell, Flame, SlidersHorizontal, Search, Target, Trophy, Utensils, ArrowRight, Pin } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
@@ -54,35 +52,6 @@ export function CountTiles({ items }: { items: { n: number; label: string; tone?
         ))}
       </View>
     </Card>
-  );
-}
-
-// Sessions to mark as a stack: one full-width card in front, the next ones peeking out behind it. Swipe the front card away and it goes to the back; no sideways scroll.
-export function SessionDeck({ sessions }: { sessions: PtCard[] }) {
-  const [i, setI] = useState(0);
-  const n = sessions.length;
-  const x = useSharedValue(0);
-  const next = () => { setI((v) => (v + 1) % Math.max(n, 1)); x.value = 0; };
-  const pan = Gesture.Pan()
-    .activeOffsetX([-14, 14])
-    .onUpdate((e) => { x.value = e.translationX; })
-    .onEnd((e) => {
-      if (Math.abs(e.translationX) > 90) { x.value = withTiming(e.translationX > 0 ? 420 : -420, { duration: 180 }, (d) => { if (d) runOnJS(next)(); }); } else { x.value = withTiming(0, { duration: 160 }); }
-    });
-  const front = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { rotate: x.value / 40 + 'deg' }], opacity: 1 - Math.min(Math.abs(x.value) / 600, 0.35) }));
-  if (!n) return null;
-  const p = sessions[i % n];
-  return (
-    <View>
-      <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted, marginBottom: 8 }}>{(i % n) + 1 + ' of ' + n + (n > 1 ? ', swipe for the next' : '')}</Text>
-      <View style={{ marginBottom: n > 2 ? 22 : n > 1 ? 14 : 0 }}>
-        {n > 2 ? <View pointerEvents="none" style={{ position: 'absolute', left: 28, right: 28, bottom: -20, height: 70, borderRadius: 24, backgroundColor: c.card, opacity: 0.45 }} /> : null}
-        {n > 1 ? <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, bottom: -11, height: 70, borderRadius: 24, backgroundColor: c.card, opacity: 0.75 }} /> : null}
-        <GestureDetector gesture={pan}>
-          <Animated.View key={p.memberId} style={front}><PtActionCard p={p} full /></Animated.View>
-        </GestureDetector>
-      </View>
-    </View>
   );
 }
 
