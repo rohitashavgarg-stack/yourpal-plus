@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronDown, ChevronUp, Dumbbell, Flame, HeartPulse, Minus, PersonStanding, Plus, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, Dumbbell, Flame, HeartPulse, PersonStanding, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberPlanKey, useRepo, useStore } from '@/state/store';
 import { plans as libraryPlans, threads } from '@/mock/data';
@@ -16,7 +16,7 @@ import { CardEdge } from '@/ui/Glass';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { StopSlider } from '@/components/StopSlider';
-import { CycleChips } from '@/components/CycleChips';
+import { ACTIVITY, ActivityLevel, ALLERGENS, CONDITIONS, Chips, DietHealth, FoodPreference, Head, Label, NumberUnit, Stepper, TrainingDays, UNIT_DAYS, toggle } from '@/components/PlanFormParts';
 import { GenderChips } from '@/components/GenderChips';
 import { goBack } from '@/ui/nav';
 
@@ -31,14 +31,10 @@ import { goBack } from '@/ui/nav';
 // Everything a member has told the app is filled in, so most of it is already right. Then the AI works, and the draft can be attached right there.
 
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
-const ACTIVITY = ['Sedentary', 'Lightly active', 'Moderate', 'Very active', 'Highly active'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 const FOCUS = ['HIIT', 'Strength and conditioning', 'Flexibility', 'Agility', 'Upper body'];
 const LIMITS = ['Knee', 'Lower back', 'Shoulder'];
-const FOODPREF = ['Veg', 'Eggetarian', 'Non-veg', 'Vegan'];
 const CUISINES = ['Indian', 'Italian', 'Asian', 'Middle Eastern', 'Mexican', 'Western', 'American'];
-const ALLERGENS = ['Peanuts', 'Soya', 'Dairy', 'Gluten', 'Eggs', 'Shellfish'];
-const CONDITIONS = ['Diabetes', 'Hypertension', 'Thyroid', 'PCOS', 'Cholesterol'];
 const MACROS: Record<string, { p: number; cb: number; f: number }> = { Balanced: { p: 28, cb: 44, f: 28 }, 'High protein': { p: 35, cb: 35, f: 30 }, 'Low carb': { p: 30, cb: 25, f: 45 } };
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -65,70 +61,9 @@ const goalOf = (g: string, diet: boolean) =>
     ? /gain.*kg|weight gain/i.test(g) && !/muscle/i.test(g) ? 'Weight gain' : /muscle|build/i.test(g) ? 'Muscle gain' : /lose|weight loss|fat/i.test(g) ? 'Weight loss' : /disease|diabet|condition/i.test(g) ? 'Disease management' : 'General fitness'
     : /lose|weight loss|fat/i.test(g) ? 'Weight loss' : /muscle|gain|build muscle/i.test(g) ? 'Muscle gain' : /lean|tone/i.test(g) ? 'Lean body' : /strength|strong/i.test(g) ? 'Strength' : /flex/i.test(g) ? 'Flexibility' : /agil/i.test(g) ? 'Agility' : 'General fitness';
 const ageRange = (a: number) => (a <= 25 ? '18-25' : a <= 30 ? '25-30' : a <= 45 ? '30-45' : a <= 60 ? '45-60' : '60+');
-const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 const sentence = (list: string[]) => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 // ---------- small controls ----------
-function Label({ children, value, hint }: { children: string; value?: string; hint?: string }) {
-  return (
-    <View style={{ marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{children}</Text>
-        {value ? <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.accent }}>{value}</Text> : null}
-      </View>
-      {hint ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{hint}</Text> : null}
-    </View>
-  );
-}
-
-function Head({ kicker, title, sub }: { kicker?: string; title: string; sub?: string }) {
-  return (
-    <View style={{ gap: 6 }}>
-      {kicker ? <Text style={{ fontFamily: font.geist500, fontSize: 13.5, lineHeight: 19, color: c.accent }}>{kicker}</Text> : null}
-      <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{title}</Text>
-      {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{sub}</Text> : null}
-    </View>
-  );
-}
-
-// a chip in a single scrolling row (more than one can be on)
-function Chips({ items, on, onPick }: { items: string[]; on: string[]; onPick: (v: string) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-      {items.map((x) => {
-        const sel = on.includes(x);
-        return (
-          <Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={x} onPress={() => onPick(x)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? c.white : c.surface, borderWidth: 1, borderColor: sel ? c.white : c.line }}>
-            <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: sel ? c.dark : c.ink }}>{x}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
-// minus, the number, plus
-function Stepper({ label, value, unit, onMinus, onPlus, canMinus = true, canPlus = true, hint }: { label: string; value: string; unit?: string; onMinus: () => void; onPlus: () => void; canMinus?: boolean; canPlus?: boolean; hint?: string }) {
-  const Btn = ({ I, on, press, name }: { I: typeof Plus; on: boolean; press: () => void; name: string }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={name + ' ' + label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
-      <I size={20} color={c.ink} />
-    </Pressable>
-  );
-  return (
-    <View style={{ minHeight: 68, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, paddingLeft: 16, paddingRight: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{label}</Text>
-        {hint ? <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{hint}</Text> : null}
-      </View>
-      <Btn I={Minus} on={canMinus} press={onMinus} name="Less" />
-      <View style={{ minWidth: 64, alignItems: 'center' }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 26, color: c.ink }}>{value}</Text>
-        {unit ? <Text style={{ fontFamily: font.geist400, fontSize: 11.5, lineHeight: 15, color: c.muted }}>{unit}</Text> : null}
-      </View>
-      <Btn I={Plus} on={canPlus} press={onPlus} name="More" />
-    </View>
-  );
-}
 
 export default function Draft() {
   const { m: memberParam, kind: kindParam, edit: editParam, plan: planParam } = useLocalSearchParams<{ m?: string; kind?: string; edit?: string; plan?: string }>();
@@ -160,11 +95,16 @@ export default function Draft() {
   // workout
   const [trainDays, setTrainDays] = useState<boolean[]>(DAYS.map((_, d) => PATTERN[4].includes(d)));
   const [mins, setMins] = useState(45);
-  const [cycle, setCycle] = useState(7); // after how many days the workout starts over
+  const [cycleN, setCycleN] = useState('7'); // after how many cycle units the workout starts over
+  const [cycleUnit, setCycleUnit] = useState('Days');
+  const [lenN, setLenN] = useState(diet ? '30' : '8'); // how long the whole plan is, and in what unit
+  const [lenUnit, setLenUnit] = useState(diet ? 'Days' : 'Weeks');
   const [injuryText, setInjuryText] = useState(''); // an injury written in by hand
   const [conditionText, setConditionText] = useState(''); // a medical condition written in by hand
   const [twice, setTwice] = useState(false);
-  const [weeksN, setWeeksN] = useState(8);
+  // the days between repeats and the plan length in weeks, from what was typed
+  const cycle = Math.max(1, Math.min(42, (parseInt(cycleN, 10) || 0) * (cycleUnit === 'Weeks' ? 7 : 1)));
+  const weeksN = Math.max(1, Math.round(((parseInt(lenN, 10) || 0) * (UNIT_DAYS[lenUnit] ?? 7)) / 7));
   const [levelIdx, setLevelIdx] = useState(1);
   const [focus, setFocus] = useState<string[]>([]);
   const [equip, setEquip] = useState('Full gym');
@@ -176,7 +116,7 @@ export default function Draft() {
   const [foodPref, setFoodPref] = useState<string[]>(['Veg']);
   const [cuisines, setCuisines] = useState<string[]>(['Indian']);
   const [meals, setMeals] = useState(4);
-  const [durDays, setDurDays] = useState(30);
+  const durDays = Math.max(1, Math.min(365, (parseInt(lenN, 10) || 0) * (UNIT_DAYS[lenUnit] ?? 1)));
   const [allergens, setAllergens] = useState<string[]>([]);
   // both
   const [conditions, setConditions] = useState<string[]>([]);
@@ -208,10 +148,10 @@ export default function Draft() {
     setGoalTouched(true);
     if (saved) {
       setGoal(saved.goal); setGender(saved.gender); setAgeR(saved.ageR); setHeightCm(saved.heightCm); setWeightKg(saved.weightKg); setHeightMax(saved.heightMax ?? saved.heightCm); setWeightMax(saved.weightMax ?? saved.weightKg);
-      setActIdx(saved.actIdx); setTrainDays(saved.trainDays); setMins(saved.mins); if (saved.cycle) setCycle(saved.cycle); setTwice(saved.twice); setWeeksN(saved.weeksN);
+      setActIdx(saved.actIdx); setTrainDays(saved.trainDays); setMins(saved.mins); if (saved.cycle) { setCycleN(String(saved.cycle)); setCycleUnit('Days'); } setTwice(saved.twice); setLenN(String(saved.weeksN)); setLenUnit('Weeks');
       setLevelIdx(saved.levelIdx); setFocus(saved.focus); setEquip(saved.equip); setLimits(saved.limits); setInjuryText(saved.injuryText ?? ''); setConditionText(saved.conditionText ?? ''); setKcal(saved.kcal);
       setKcalTouched(true); setMacro(saved.macro); setFoodPref(saved.foodPref); setCuisines(saved.cuisines); setMeals(saved.meals);
-      setDurDays(saved.durDays); setAllergens(saved.allergens); setConditions(saved.conditions); setNotes(saved.notes);
+      if (diet) { setLenN(String(saved.durDays)); setLenUnit('Days'); } setAllergens(saved.allergens); setConditions(saved.conditions); setNotes(saved.notes);
       return;
     }
     const lp = libraryPlans.find((p) => p.id === planParam);
@@ -221,8 +161,8 @@ export default function Draft() {
         const li = LEVELS.indexOf(lp.level ?? '');
         if (li >= 0) setLevelIdx(li);
         setTrainDays(DAYS.map((_, d) => (PATTERN[lp.days] ?? PATTERN[4]).includes(d)));
-        setWeeksN(member.weeks);
-      } else setDurDays(member.weeks * 7);
+        setLenN(String(member.weeks)); setLenUnit('Weeks');
+      } else { setLenN(String(member.weeks * 7)); setLenUnit('Days'); }
     }
   }, [editing, member?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -410,25 +350,17 @@ export default function Draft() {
               </>
             ) : null}
 
-            {/* 4 workout: the week and how long it runs */}
+            {/* 4 workout: the schedule (same fields, same order as Create by hand) */}
             {cur === 'schedule' ? (
               <>
-                <Head title="Plan the week" sub={first ? 'Suggested for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
-                <View>
-                  <Label value={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'}>Training days</Label>
-                  <Segmented items={['2', '3', '4', '5', '6']} value={PATTERN[daysCount] ? String(daysCount) : '4'} onChange={(v) => setCount(parseInt(v, 10))} />
-                </View>
+                <Head title="Plan the schedule" sub={first ? 'Suggested for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
+                <NumberUnit label="Repetition cycle" hint={'The workout repeats every ' + cycle + (cycle === 1 ? ' day' : ' days') + '.'} value={cycleN} onChange={setCycleN} unit={cycleUnit} onUnit={setCycleUnit} options={['Days', 'Weeks']} placeholder="7" z={40} />
+                <TrainingDays value={PATTERN[daysCount] ? daysCount : 4} options={[2, 3, 4, 5, 6]} onChange={setCount} valueText={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'} />
                 <View>
                   <Label>Sessions</Label>
                   <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
                 </View>
-                <View style={{ gap: 12 }}>
-                  <Stepper label="Plan duration" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setWeeksN((x) => x - 2)} onPlus={() => setWeeksN((x) => x + 2)} />
-                </View>
-                <View>
-                  <Label value={cycle + (cycle === 1 ? ' day' : ' days')} hint="After how many days the workout starts over. For example 7 days repeats every 7 days.">Repetition cycle</Label>
-                  <CycleChips value={cycle} onChange={setCycle} />
-                </View>
+                <NumberUnit label="Plan duration" hint={'Set in cycles of ' + cycle + (cycle === 1 ? ' day' : ' days') + '.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="8" z={30} />
               </>
             ) : null}
 
@@ -440,10 +372,7 @@ export default function Draft() {
                   <Label value={level} hint="How hard the plan should start.">Workout level</Label>
                   <StopSlider name="Workout level" stops={LEVELS} value={levelIdx} onChange={setLevelIdx} />
                 </View>
-                <View>
-                  <Label value={activity}>Activity level</Label>
-                  <StopSlider name="Activity level" stops={ACTIVITY} value={actIdx} onChange={setActIdx} />
-                </View>
+                <ActivityLevel value={actIdx} onChange={setActIdx} />
                 <View>
                   <Label hint="Optional. Pick any that fit.">Focus</Label>
                   <Chips items={FOCUS} on={focus} onPick={(v) => setFocus((x) => toggle(x, v))} />
@@ -455,10 +384,7 @@ export default function Draft() {
             {cur === 'calories' ? (
               <>
                 <Head title="Set the calories" sub={first ? 'Worked out for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
-                <View>
-                  <Label value={activity}>Activity level</Label>
-                  <StopSlider name="Activity level" stops={ACTIVITY} value={actIdx} onChange={setActIdx} />
-                </View>
+                <ActivityLevel value={actIdx} onChange={setActIdx} />
                 <View style={{ gap: 14 }}>
                   <View>
                     <Label hint={member ? 'From ' + first + '’s weight, goal and activity.' : undefined}>Calories a day</Label>
@@ -488,12 +414,9 @@ export default function Draft() {
                 <Head title="What do they like to eat?" sub="The AI picks foods from your food library that match." />
                 <View style={{ gap: 12 }}>
                   <Stepper label="Meals a day" value={String(meals)} canMinus={meals > 3} canPlus={meals < 6} onMinus={() => setMeals((x) => x - 1)} onPlus={() => setMeals((x) => x + 1)} />
-                  <Stepper label="Duration" value={String(durDays)} unit="days" canMinus={durDays > 7} canPlus={durDays < 90} onMinus={() => setDurDays((x) => x - 7)} onPlus={() => setDurDays((x) => x + 7)} />
+                  <NumberUnit label="Plan duration" value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="30" z={30} />
                 </View>
-                <View>
-                  <Label>Food preference</Label>
-                  <Chips items={FOODPREF} on={foodPref} onPick={(v) => setFoodPref((x) => (x.length === 1 && x[0] === v ? x : toggle(x, v)))} />
-                </View>
+                <FoodPreference value={foodPref} onChange={setFoodPref} />
                 <View>
                   <Label>Cuisine</Label>
                   <Chips items={CUISINES} on={cuisines} onPick={(v) => setCuisines((x) => (x.length === 1 && x[0] === v ? x : toggle(x, v)))} />
@@ -505,20 +428,26 @@ export default function Draft() {
             {cur === 'health' ? (
               <>
                 <Head title={wk ? 'Injuries and health' : 'Allergies and health'} sub={wk && limits.length && member ? first + ' mentioned their ' + sentence(limits.map((l) => l.toLowerCase())) + ' in chat. The AI works around it. You can skip this.' : 'The AI works around these. You can skip this.'} />
-                <View>
-                  <Label>{wk ? 'Injuries and limits' : 'Allergic foods'}</Label>
-                  <Chips items={wk ? LIMITS : ALLERGENS} on={wk ? limits : allergens} onPick={(v) => (wk ? setLimits((x) => toggle(x, v)) : setAllergens((x) => toggle(x, v)))} />
-                  {wk ? <View style={{ marginTop: 12 }}><Field solid value={injuryText} onChangeText={(v) => setInjuryText(v.slice(0, 120))} placeholder="Other injury, for example Ankle sprain" accessibilityLabel="Other injury" maxLength={120} /></View> : null}
-                </View>
-                <View>
-                  <Label>Medical conditions</Label>
-                  <Chips items={CONDITIONS} on={conditions} onPick={(v) => setConditions((x) => toggle(x, v))} />
-                  <View style={{ marginTop: 12 }}><Field solid value={conditionText} onChangeText={(v) => setConditionText(v.slice(0, 120))} placeholder="Other medical condition" accessibilityLabel="Other medical condition" maxLength={120} /></View>
-                </View>
-                <View>
-                  <Label>Additional note</Label>
-                  <NoteField value={notes} onChangeText={setNotes} placeholder={wk ? 'Optional. For example no running' : 'Optional. For example no onion or garlic'} accessibilityLabel="Additional note" maxLength={300} minHeight={96} />
-                </View>
+                {wk ? (
+                  <>
+                    <View>
+                      <Label>{wk ? 'Injuries and limits' : 'Allergic foods'}</Label>
+                      <Chips items={wk ? LIMITS : ALLERGENS} on={wk ? limits : allergens} onPick={(v) => (wk ? setLimits((x) => toggle(x, v)) : setAllergens((x) => toggle(x, v)))} />
+                      {wk ? <View style={{ marginTop: 12 }}><Field solid value={injuryText} onChangeText={(v) => setInjuryText(v.slice(0, 120))} placeholder="Other injury, for example Ankle sprain" accessibilityLabel="Other injury" maxLength={120} /></View> : null}
+                    </View>
+                    <View>
+                      <Label>Medical conditions</Label>
+                      <Chips items={CONDITIONS} on={conditions} onPick={(v) => setConditions((x) => toggle(x, v))} />
+                      <View style={{ marginTop: 12 }}><Field solid value={conditionText} onChangeText={(v) => setConditionText(v.slice(0, 120))} placeholder="Other medical condition" accessibilityLabel="Other medical condition" maxLength={120} /></View>
+                    </View>
+                    <View>
+                      <Label>Additional note</Label>
+                      <NoteField value={notes} onChangeText={setNotes} placeholder={wk ? 'Optional. For example no running' : 'Optional. For example no onion or garlic'} accessibilityLabel="Additional note" maxLength={300} minHeight={96} />
+                    </View>
+                  </>
+                ) : (
+                  <DietHealth allergens={allergens} onAllergens={setAllergens} conditions={conditions} onConditions={setConditions} conditionText={conditionText} onConditionText={setConditionText} notes={notes} onNotes={setNotes} />
+                )}
               </>
             ) : null}
           </Animated.View>
