@@ -117,7 +117,7 @@ export default function MemberPage() {
   const [active, setActive] = useState('goal');
   const [scrolled, setScrolled] = useState(false);
   const [allPics, setAllPics] = useState(false);
-  const openPic = (u: string) => router.push(('/photo?uri=' + encodeURIComponent(u)) as never);
+  const openPic = (u: string) => router.push(('/photo?uris=' + encodeURIComponent(u)) as never);
   const picUris = sharedPhotos(m.name, PICS.length);
   const pt = m.pt;
   const top = Math.max(ins.top, 0);

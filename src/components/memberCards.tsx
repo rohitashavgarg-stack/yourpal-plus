@@ -80,7 +80,7 @@ export function MemberListCard({ m }: { m: Member }) {
       <PinButton top={m.pt ? 30 : 0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
       <View style={{ position: 'absolute', right: 52, bottom: 8, height: 44, width: 64, flexDirection: 'row', alignItems: 'center' }}>
         {shots.map((u, i) => (
-          <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => router.push(('/photo?uri=' + encodeURIComponent(u)) as never)} style={{ position: 'absolute', left: i * 22, width: 40, height: 48, borderRadius: 11, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, transform: [{ rotate: i ? '7deg' : '-8deg' }], zIndex: i }}>
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => router.push(('/photo?uris=' + encodeURIComponent(shots.join(','))) as never)} style={{ position: 'absolute', left: i * 22, width: 40, height: 48, borderRadius: 11, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, transform: [{ rotate: i ? '7deg' : '-8deg' }], zIndex: i }}>
             <Image source={{ uri: u }} style={{ width: 36, height: 44 }} />
           </Pressable>
         ))}

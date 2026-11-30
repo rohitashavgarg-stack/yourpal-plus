@@ -123,12 +123,7 @@ export default function Dashboard() {
       {dash.goalsBehind.length ? (
         <SectionBand hue="violet">
           <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" onPress={() => router.push('/list/goals' as never)} />
-          <PaceRows rows={dash.goalsBehind.slice(0, 4)} />
-          {dash.goalsBehind.length > 4 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={'See all ' + dash.goalsBehind.length + ' members behind on goals'} onPress={() => router.push('/list/goals' as never)} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'See all ' + dash.goalsBehind.length}</Text>
-            </Pressable>
-          ) : null}
+          <PaceRows rows={dash.goalsBehind} />
         </SectionBand>
       ) : null}
 
