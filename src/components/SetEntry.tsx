@@ -128,7 +128,8 @@ function Table({ ex, onChange, onCell }: P & { onCell?: (i: number, f: 'w' | 'r'
   );
 }
 
-function Stepped({ ex, onChange }: P) {
+/** The sets table with a stepper for every number (kg, reps or time), one rest stepper for all sets, and Copy last set and Add set. */
+export function Stepped({ ex, onChange }: P) {
   const upd = (i: number, k: keyof SetRow, v: number) => onChange(ex.sets.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   const [lo, hi] = repsLimit(ex);
   const rest = ex.sets[0]?.rest ?? 60;
