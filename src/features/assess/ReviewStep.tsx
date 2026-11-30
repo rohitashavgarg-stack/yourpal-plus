@@ -10,7 +10,8 @@ import type { Answers, StepKey } from './flow';
 const hm = (m: number) => { const h = Math.floor(m / 60) % 24; return String(h % 12 === 0 ? 12 : h % 12) + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
 type Row = { step: StepKey; label: string; value: string | null };
 
-export function ReviewStep({ a, name, steps, onEdit, isWeight }: { a: Answers; name: string; steps: StepKey[]; onEdit: (s: StepKey) => void; isWeight: boolean }) {
+/** The answers in groups, with the screens that are in this flow. A row with no value is still to add. */
+export function reviewGroups(a: Answers, steps: StepKey[], isWeight: boolean) {
   const x = a.x;
   const skipped = (k: string) => !!x[k];
   const ms = Object.values(a.measures).filter((v) => v != null).length;
@@ -50,6 +51,11 @@ export function ReviewStep({ a, name, steps, onEdit, isWeight }: { a: Answers; n
       { step: 'next', label: 'Next assessment', value: x.next ? 'In ' + x.next + ' weeks' : null },
     ] },
   ] as { title: string; rows: Row[] }[]).map((g) => ({ ...g, rows: g.rows.filter((r) => steps.includes(r.step)) })).filter((g) => g.rows.length);
+  return groups;
+}
+
+export function ReviewStep({ a, name, steps, onEdit, isWeight }: { a: Answers; name: string; steps: StepKey[]; onEdit: (s: StepKey) => void; isWeight: boolean }) {
+  const groups = reviewGroups(a, steps, isWeight);
   const all = groups.flatMap((g) => g.rows);
   const missing = all.filter((r) => r.value == null).length;
   return (

@@ -15,8 +15,10 @@ import { WaterStep } from '@/features/assess/SleepWater';
 import { SleepStep, sleepMinutes } from '@/features/assess/SleepClock';
 import * as M from '@/features/assess/MoreSteps';
 import * as T from '@/features/assess/TestSteps';
-import { ReviewStep } from '@/features/assess/ReviewStep';
+import { ReviewStep, reviewGroups } from '@/features/assess/ReviewStep';
+import { CompletedStep } from '@/features/assess/CompletedStep';
 import { genderOf } from '@/mock/activity';
+import { entriesFor } from '@/mock/assessments';
 import { HeightStep } from '@/features/assess/HeightStep';
 import { GoalStep, WeightStep } from '@/features/assess/GoalSteps';
 import { DEFAULT_MEASURES, MeasureStep } from '@/features/assess/MeasureStep';
@@ -41,7 +43,8 @@ export default function Assess() {
   const step: StepKey = steps[i];
   const last = i === steps.length - 1;
   const top = Math.max(ins.top, 0) + 8 + 56 + 12;
-  const next = () => (last ? goBack('/member/' + id) : setI((v) => v + 1));
+  const [done, setDone] = useState(false);
+  const next = () => (last ? setDone(true) : setI((v) => v + 1));
   const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
 
   const first = m.name.split(' ')[0];
@@ -76,6 +79,25 @@ export default function Assess() {
       <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted, textAlign: 'center' }}>This screen is designed next.</Text>
     </View>
   );
+
+  if (done) {
+    const rows = reviewGroups(a, steps, isWeightGoal(a.goal)).flatMap((g) => g.rows);
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <Glow k="plans" />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 160 }}>
+          <CompletedStep a={a} name={first} number={entriesFor(m.weightKg, m.age % 4).length + 1} answered={rows.filter((r) => r.value != null).length} total={rows.length} />
+        </ScrollView>
+        <PageHeader title="Assessment saved" sub={m.name} close onBack={() => goBack('/member/' + id)} />
+        <BottomAction>
+          <View style={{ gap: 10 }}>
+            <Button label={'Back to ' + first + '’s profile'} kind="white" height={56} onPress={() => goBack('/member/' + id)} />
+            <Button label="Review the answers" kind="dark" height={56} onPress={() => setDone(false)} />
+          </View>
+        </BottomAction>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
