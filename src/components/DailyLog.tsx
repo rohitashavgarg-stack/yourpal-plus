@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { Check, Dumbbell, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Card } from '@/ui/primitives';
@@ -108,18 +109,49 @@ function Effort({ n }: { n: number }) {
   );
 }
 
+// Which muscle group an exercise works, from its name (the first match wins). Same rule as the member app.
+const muscleOf = (name: string) => { const n = name.toLowerCase(); return /squat|leg|lunge|calf|glute|romanian|deadlift/.test(n) ? 'Legs' : /plank|crunch|core/.test(n) ? 'Core' : /bench|chest|push.?up|fly|crossover|dip/.test(n) ? 'Chest' : /row|pull|lat /.test(n) ? 'Back' : /shoulder|overhead|lateral|raise/.test(n) ? 'Shoulders' : /curl|tricep|bicep|arm/.test(n) ? 'Arms' : null; };
+const WEEK_TARGET: Record<string, number> = { Chest: 12, Arms: 18, Shoulders: 14, Core: 12, Legs: 16, Back: 16 };
+
+// The sets each muscle group got in this workout, against its weekly target: a row of blocks lit up to the number of sets.
+function MuscleGroups({ ex }: { ex: LoggedEx[] }) {
+  const sets: Record<string, number> = {};
+  ex.forEach((e) => { const g = muscleOf(e.name); if (g && e.sets.length) sets[g] = (sets[g] ?? 0) + e.sets.length; });
+  const names = Object.keys(sets);
+  if (!names.length) return null;
+  return (
+    <View style={{ gap: 14 }}>
+      <Heading title="Muscle groups" sub="Hard sets per muscle against the weekly target" />
+      {names.map((g) => {
+        const t = WEEK_TARGET[g] ?? sets[g];
+        const n = Math.min(12, t);
+        return (
+          <View key={g} style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{g}</Text>
+              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}><Text style={{ color: c.good, fontFamily: font.geist600 }}>{sets[g]}</Text>{' / ' + t + ' sets'}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 4 }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flex: 1, height: 14, borderRadius: 5, backgroundColor: i < sets[g] ? c.good : c.surface3 }} />)}</View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function Workout({ log, first }: { log: DayLog; first: string }) {
   const w = log.workout;
   if (w.state === 'done' || w.state === 'part') {
     return (
       <View style={{ gap: 20 }}>
         <WorkoutHeader log={log} first={first} />
+        <Effort n={w.effort} />
         <WorkoutNumbers log={log} />
         <View style={{ gap: 8 }}>
           <Heading title="Exercises" sub="What was lifted in each" />
           {w.exercises.map((e, i) => <ExerciseRow key={e.name} e={e} n={i + 1} />)}
         </View>
-        <Effort n={w.effort} />
+        <MuscleGroups ex={w.exercises} />
       </View>
     );
   }
@@ -141,37 +173,62 @@ function Mark({ type }: { type: 'veg' | 'egg' | 'non' }) {
   return <View accessibilityLabel={type === 'non' ? 'Non-veg' : type === 'egg' ? 'Egg' : 'Veg'} style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: col, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col }} /></View>;
 }
 
-// One meal: its name, when it was logged, each food with calories and protein, and the total.
+// The day's food: calories as a ring against the target, and protein, carbs and fat against theirs.
+const TARGET = { kcal: 1800, p: 90, c: 230, f: 60 };
+function MealsSummary({ log }: { log: DayLog }) {
+  const all = log.meals.flatMap((m) => m.foods);
+  const sum = (k: 'protein' | 'carbs' | 'fat') => all.reduce((a, f) => a + f[k], 0);
+  const R = 38, C = 2 * Math.PI * R, share = Math.min(1, log.kcal / TARGET.kcal);
+  const macros = [{ l: 'Protein', v: sum('protein'), t: TARGET.p }, { l: 'Carbs', v: sum('carbs'), t: TARGET.c }, { l: 'Fat', v: sum('fat'), t: TARGET.f }];
+  return (
+    <View accessible accessibilityLabel={log.kcal + ' of ' + TARGET.kcal + ' kilocalories'} style={{ borderRadius: 24, backgroundColor: c.surface2, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+      <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={92} height={92} viewBox="0 0 92 92" style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+          <Circle cx={46} cy={46} r={R} stroke={c.surface3} strokeWidth={7} fill="none" />
+          <Circle cx={46} cy={46} r={R} stroke={c.good} strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - share)} />
+        </Svg>
+        <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 28, color: c.ink }}>{log.kcal.toLocaleString('en-IN')}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 11.5, lineHeight: 15, color: c.muted }}>of 1,800 kcal</Text>
+      </View>
+      <View style={{ flex: 1, gap: 10 }}>
+        {macros.map((m) => (
+          <View key={m.l} style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: c.ink }}>{m.l}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 18, color: c.muted }}>{m.v + ' / ' + m.t + ' g'}</Text>
+            </View>
+            <View style={{ height: 5, borderRadius: 3, backgroundColor: c.surface3, overflow: 'hidden' }}><View style={{ width: Math.min(100, (m.v / m.t) * 100) + '%', height: 5, backgroundColor: c.accent }} /></View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// One meal as a card: its name and what it came to, when it was logged, then each food with its quantity, calories and macros.
 function Meal({ ml }: { ml: LoggedMeal }) {
   const logged = ml.state === 'logged';
+  const missed = ml.state === 'missed';
   const protein = ml.foods.reduce((a, f) => a + f.protein, 0);
   return (
-    <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{ml.name}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: ml.state === 'missed' ? c.amber : c.muted }}>{logged ? 'Logged ' + ml.time : ml.state === 'missed' ? 'Not logged' : 'Later today'}</Text>
+    <View style={{ borderRadius: 24, backgroundColor: c.surface2, padding: 16, gap: 6, borderWidth: missed ? 1 : 0, borderStyle: 'dashed', borderColor: c.amber }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{ml.name}</Text>
+          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: missed ? c.amber : c.muted }}>{logged ? ml.foods.length + (ml.foods.length === 1 ? ' item, ' : ' items, ') + ml.kcal + ' kcal, ' + protein + ' g protein' : missed ? 'Not logged' : 'Later today'}</Text>
+        </View>
+        {logged ? <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{'Logged ' + ml.time}</Text> : null}
       </View>
-      {logged ? (
-        <>
-          {ml.foods.map((f, i) => (
-            <View key={f.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderBottomWidth: i === ml.foods.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
-              <Mark type={f.mark} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.name}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{f.qty}</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.kcal + ' kcal'}</Text>
-                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{f.protein + ' g protein'}</Text>
-              </View>
-            </View>
-          ))}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 }}>
-            <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>Total</Text>
-            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>{ml.kcal + ' kcal, ' + protein + ' g protein'}</Text>
+      {logged ? ml.foods.map((f, i) => (
+        <View key={f.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderTopWidth: 1, borderTopColor: c.line, marginTop: i === 0 ? 6 : 0 }}>
+          <Mark type={f.mark} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.name}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{f.qty + ', P ' + f.protein + ', C ' + f.carbs + ', F ' + f.fat + ' g'}</Text>
           </View>
-        </>
-      ) : null}
+          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.kcal + ' kcal'}</Text>
+        </View>
+      )) : null}
     </View>
   );
 }
@@ -190,6 +247,8 @@ function DayDetail({ log, first }: { log: DayLog; first: string }) {
                 <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{log.kcal ? log.kcal.toLocaleString('en-IN') + ' of 1,800 kcal' : 'Nothing logged yet'}</Text>
               </View>
             </View>
+            <MealsSummary log={log} />
+            <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 4 }}>{(['veg', 'egg', 'non'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Mark type={k} /><Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{k === 'non' ? 'Non-veg' : k === 'egg' ? 'Egg' : 'Veg'}</Text></View>)}</View>
             {log.meals.map((ml) => <Meal key={ml.name} ml={ml} />)}
           </View>
         </>
