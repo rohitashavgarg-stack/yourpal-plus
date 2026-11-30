@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeftRight, Calendar, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
@@ -143,6 +143,18 @@ function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ s
         </View>
       ) : null}
     </View>
+  );
+}
+
+// The popup the phone button turns into: it opens from the button's corner, so the button and the menu read as one thing.
+function ContactPopup({ top, items }: { top: number; items: React.ComponentProps<typeof ContextMenu>['items'] }) {
+  const p = useSharedValue(0);
+  React.useEffect(() => { p.value = withTiming(1, { duration: 170 }); }, [p]);
+  const st = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.35 + 0.65 * p.value }] }));
+  return (
+    <Animated.View style={[{ position: 'absolute', top, right: 16, zIndex: 40, transformOrigin: 'top right' } as never, st]}>
+      <ContextMenu width={220} style={{ position: 'relative', zIndex: 0 }} items={items} />
+    </Animated.View>
   );
 }
 
@@ -755,13 +767,13 @@ export default function MemberPage() {
       <PageHeader
         extra={scrolled ? 64 : 0}
         right={scrolled ? (
-          <GlassBtn label={'Contact ' + first} onPress={() => setContact((v) => !v)}><Phone size={20} color={c.ink} /></GlassBtn>
+          contact ? <View style={{ width: 64, height: 44 }} /> : <GlassBtn label={'Contact ' + first} width={64} onPress={() => setContact(true)}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Phone size={19} color={c.ink} /><ChevronDown size={14} color={c.ink} strokeWidth={2.4} /></View></GlassBtn>
         ) : undefined}
       />
       {scrolled && contact ? (
         <>
           <Pressable accessibilityLabel="Close menu" onPress={() => setContact(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 25 }} />
-          <ContextMenu width={220} style={{ top: top + 8 + 56 + 4, right: 16, zIndex: 40 }} items={[
+          <ContactPopup top={top + 8 + 6} items={[
             { label: 'Audio call', Icon: Phone, onPress: () => { setContact(false); showToast('Calling ' + m.name); } },
             { label: 'Message', Icon: MessageSquare, onPress: () => { setContact(false); router.push('/thread/' + m.id); } },
           ]} />
