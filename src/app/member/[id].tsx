@@ -121,7 +121,7 @@ function Empty({ title, line, buttons = [] }: { title: string; line: string; but
 
 function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; onPress: () => void; count?: number }) {
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ width: 104 }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label + (count ? ', ' + count + ' unread' : '')} style={{ height: 72, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
         <Icon size={20} color={c.accent} />
         <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.ink }}>{label}</Text>
@@ -282,7 +282,7 @@ export default function MemberPage() {
           <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, marginTop: 8 }}>{genderOf(m) + ', ' + m.age + ' yr, ' + m.goal}</Text>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 20 }}>
           <Action Icon={MessageSquare} label="Message" count={thread?.unread} onPress={() => router.push('/thread/' + m.id)} />
           <Action Icon={Phone} label="Call" onPress={() => showToast('Calling ' + m.name)} />
         </View>
