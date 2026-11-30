@@ -14,7 +14,6 @@ import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Icon3D, Icon3DKind } from '@/ui/Icon3D';
 import { activityFor, genderOf } from '@/mock/activity';
 import { sharedPhotos } from '@/mock/photos';
-import { PhotoViewer } from '@/components/PhotoViewer';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const trainingDays = (m: Member) => (m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]) : []);
@@ -23,7 +22,6 @@ const trainingDays = (m: Member) => (m.plan ? (m.plan.includes('3') ? [0, 2, 4] 
 // a hairline, then one line of what matters and a small overlapped stack with a chevron.
 export function MemberListCard({ m }: { m: Member }) {
   const [pinned, setPinned] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
   const shots = m.plan ? sharedPhotos(m.name) : [];
   const days = trainingDays(m);
   const act = activityFor(m);
@@ -80,14 +78,13 @@ export function MemberListCard({ m }: { m: Member }) {
         <CardEdge radius={24} />
       </Pressable>
       <PinButton top={m.pt ? 30 : 0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
-      <View style={{ position: 'absolute', right: 48, bottom: 8, height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ position: 'absolute', right: 52, bottom: 8, height: 44, width: 64, flexDirection: 'row', alignItems: 'center' }}>
         {shots.map((u, i) => (
-          <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => setOpen(u)} style={{ width: 38, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: c.surface2 }}>
-            <Image source={{ uri: u }} style={{ width: 38, height: 44 }} />
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => router.push(('/photo?uri=' + encodeURIComponent(u)) as never)} style={{ position: 'absolute', left: i * 22, width: 40, height: 48, borderRadius: 11, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, transform: [{ rotate: i ? '7deg' : '-8deg' }], zIndex: i }}>
+            <Image source={{ uri: u }} style={{ width: 36, height: 44 }} />
           </Pressable>
         ))}
       </View>
-      <PhotoViewer uri={open} onClose={() => setOpen(null)} />
     </View>
   );
 }

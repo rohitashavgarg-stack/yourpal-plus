@@ -16,7 +16,6 @@ import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { BmiBar } from '@/ui/BmiBar';
 import { sharedPhotos } from '@/mock/photos';
-import { PhotoViewer } from '@/components/PhotoViewer';
 
 // The member page, kept lean: who they are, the goal, the assessments, the plans, the sessions and the progress.
 const sections = [
@@ -118,7 +117,7 @@ export default function MemberPage() {
   const [active, setActive] = useState('goal');
   const [scrolled, setScrolled] = useState(false);
   const [allPics, setAllPics] = useState(false);
-  const [viewUri, setViewUri] = useState<string | null>(null);
+  const openPic = (u: string) => router.push(('/photo?uri=' + encodeURIComponent(u)) as never);
   const picUris = sharedPhotos(m.name, PICS.length);
   const pt = m.pt;
   const top = Math.max(ins.top, 0);
@@ -638,11 +637,11 @@ export default function MemberPage() {
             <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures, only what ' + first + ' chose to share'}</Text>
             {allPics ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                {PICS.map((p, i) => <View key={i} style={{ width: '47.5%', flexGrow: 1 }}><PicCard pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => setViewUri(picUris[i])} /></View>)}
+                {PICS.map((p, i) => <View key={i} style={{ width: '47.5%', flexGrow: 1 }}><PicCard pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => openPic(picUris[i])} /></View>)}
               </View>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-                {PICS.slice(0, 5).map((p, i) => <PicCard key={i} width={150} pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => setViewUri(picUris[i])} />)}
+                {PICS.slice(0, 5).map((p, i) => <PicCard key={i} width={150} pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => openPic(picUris[i])} />)}
               </ScrollView>
             )}
             <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show fewer pictures' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
@@ -651,7 +650,7 @@ export default function MemberPage() {
           </View>
         ) : null}
       </ScrollView>
-      <PhotoViewer uri={viewUri} onClose={() => setViewUri(null)} />
+
 
       <Sheet visible={!!changeFor} onClose={() => setChangeFor(null)}>
         <SheetTitle title={changeFor === 'diet' ? 'Change the diet plan' : 'Change the workout plan'} sub={'For ' + m.name} onClose={() => setChangeFor(null)} />
