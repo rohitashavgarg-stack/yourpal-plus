@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import { c } from '@/theme/tokens';
+import { c, font } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
@@ -67,12 +67,12 @@ export default function Dashboard() {
       {sessions.length > 0 ? (
         <View {...mark('carried')}>
           <View style={{ marginTop: 8 }}>
-            <View accessibilityRole="header" style={{ alignItems: 'center', marginBottom: 14, gap: 2 }}>
-              <Txt variant="h1" style={{ textAlign: 'center' }}>Sessions to mark</Txt>
-              <Txt variant="sub" style={{ textAlign: 'center' }}>{sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting on you'}</Txt>
+            <View accessibilityRole="header" style={{ alignItems: 'center', marginBottom: 12, gap: 6 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 28, color: c.ink, textAlign: 'center' }}>Sessions to Mark</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: 'center' }}>{sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting on you'}</Text>
             </View>
-            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
-            {sessions.length > 3 ? <ViewAllButton label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
+            <Rail snap={330}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+            {sessions.length > 3 ? <ViewAllButton solid label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
           </View>
         </View>
       ) : null}

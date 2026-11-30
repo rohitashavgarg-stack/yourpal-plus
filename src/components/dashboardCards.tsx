@@ -61,14 +61,7 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
   const isDone = done[m.id];
   const warn = p.stripTone === 'warn';
   return (
-    <View style={{ width: full ? '100%' : 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, gap: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: warn ? c.amber : c.good }} />
-          <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: warn ? c.amber : c.good }}>{p.strip}</Text>
-        </View>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{p.week}</Text>
-      </View>
+    <View style={{ width: full ? '100%' : 318, minHeight: full ? undefined : 240, borderRadius: 24, backgroundColor: 'rgba(28,33,42,0.3)', overflow: 'hidden', padding: 16, gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar name={m.name} size={56} />
         <View style={{ flex: 1 }}>
@@ -82,17 +75,25 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
           <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{m.goal}</Text>
           <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{p.goalNow} {p.goalOf}</Text>
         </View>
-        <ProgressBar value={p.progress} height={6} />
+        <ProgressBar value={p.progress} height={6} color={c.accent} />
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Button label="Details" kind="dark" onPress={() => router.push('/member/' + m.id)} style={{ width: 96 }} />
+        <Button label="Details" kind="dark" height={52} onPress={() => router.push('/member/' + m.id)} style={{ width: 95 }} />
         <Button
           label={isDone ? 'Marked done' : 'Mark session done'}
           kind="accent"
+          height={52}
           flex
           disabled={isDone}
           onPress={() => router.push(('/sessions/' + m.id + '?mark=done') as never)}
         />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: warn ? c.amber : c.good }} />
+          <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: warn ? c.amber : c.good }}>{p.strip}</Text>
+        </View>
+        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{p.week}</Text>
       </View>
       <CardEdge radius={24} />
     </View>
@@ -437,7 +438,13 @@ export function MemberRailCard({ id }: { id: string }) {
 
 // The last card of a rail: how many more there are, and a way to the whole list.
 // The full-width "View all" button under a dashboard section.
-export function ViewAllButton({ label, count, onPress }: { label: string; count: number; onPress: () => void }) {
+export function ViewAllButton({ label, count, onPress, solid }: { label: string; count: number; onPress: () => void; solid?: boolean }) {
+  if (solid) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={'View all ' + count + ' ' + label} onPress={onPress} style={{ height: 44, borderRadius: 22, marginTop: 16, paddingHorizontal: 24, alignSelf: 'stretch', backgroundColor: '#3A4150', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 21, color: c.white }}>View all</Text>
+      <ArrowRight size={16} color={c.white} />
+    </Pressable>
+  );
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={'View all ' + count + ' ' + label} onPress={onPress} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'View all ' + count}</Text>
