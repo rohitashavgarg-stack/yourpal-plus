@@ -130,16 +130,18 @@ function Empty({ title, line, buttons = [] }: { title: string; line: string; but
 
 function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; onPress: () => void; count?: number }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label + (count ? ', ' + count + ' unread' : '')} style={{ flex: 1, height: 72, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
-      <Icon size={20} color={c.accent} />
-      <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.ink }}>{label}</Text>
+    <View style={{ flex: 1 }}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label + (count ? ', ' + count + ' unread' : '')} style={{ height: 72, borderRadius: 20, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
+        <Icon size={20} color={c.accent} />
+        <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.ink }}>{label}</Text>
+        <CardEdge radius={20} />
+      </Pressable>
       {count ? (
-        <View style={{ position: 'absolute', top: 8, right: 10, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: -8, right: -6, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.btn, borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: c.white }}>{count}</Text>
         </View>
       ) : null}
-      <CardEdge radius={20} />
-    </Pressable>
+    </View>
   );
 }
 
@@ -155,7 +157,7 @@ function AlertCards({ cards }: { cards: { key: string; tint: string; edge: strin
       {w ? (
         <ScrollView horizontal scrollEnabled={many} showsHorizontalScrollIndicator={false} snapToInterval={cw + 12} decelerationRate="fast" scrollEventThrottle={32} onScroll={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / (cw + 12)))} contentContainerStyle={{ gap: 12 }}>
           {cards.map((x) => (
-            <View key={x.key} style={{ width: cw, height: 170, borderRadius: 22, backgroundColor: x.tint, overflow: 'hidden', padding: 14, justifyContent: 'space-between' }}>
+            <View key={x.key} style={{ width: cw, height: 142, borderRadius: 22, backgroundColor: x.tint, overflow: 'hidden', padding: 14, justifyContent: 'space-between' }}>
               {x.node}
               <CardEdge radius={22} from={x.edge} to={x.edge} fromOpacity={0.9} toOpacity={0.12} width={1.5} />
             </View>
@@ -276,7 +278,6 @@ export default function MemberPage() {
                     <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{due.status}</Text>
                   </View>
                 </View>
-                <Text numberOfLines={3} style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{'Record the tests again to see how ' + first + ' has moved since the last assessment.'}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 44, borderRadius: 22, backgroundColor: '#F2994A', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 15, color: '#1A1208' }}>Reassess</Text>
@@ -293,7 +294,7 @@ export default function MemberPage() {
                     <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{first + ' asked ' + req.time + ' ago'}</Text>
                   </View>
                 </View>
-                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{'“' + req.quote + '”'}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{'“' + req.quote + '”'}</Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <Button label="Change the plan" height={44} flex onPress={() => setChangeFor(req.tag === 'Diet plan' ? 'diet' : 'workout')} />
@@ -301,38 +302,8 @@ export default function MemberPage() {
               </View>
             </>
           ) }));
-          if (thread && thread.unread > 0) cards.push({ key: 'msg', tint: 'rgba(76,130,247,0.1)', edge: '#4C82F7', node: (
-            <>
-              <View style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(76,130,247,0.2)', alignItems: 'center', justifyContent: 'center' }}><MessageSquare size={19} color={c.accent} /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{first} messaged you</Text>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{thread.time + ' ago, ' + thread.unread + (thread.unread === 1 ? ' unread message' : ' unread messages')}</Text>
-                  </View>
-                  <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: font.geist600, fontSize: 12.5, color: c.white }}>{thread.unread}</Text>
-                  </View>
-                </View>
-                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: c.ink }}>{'“' + thread.last + '”'}</Text>
-              </View>
-              <Button label={'Reply to ' + first} height={44} onPress={() => router.push('/thread/' + m.id)} />
-            </>
-          ) });
           return <AlertCards cards={cards} />;
         })()}
-
-        {thread && thread.unread === 0 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={'Last message from ' + first + ', open chat'} onPress={() => router.push('/thread/' + m.id)} style={{ marginTop: 16, minHeight: 56, borderRadius: 20, backgroundColor: c.card, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <MessageSquare size={18} color={c.muted} />
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{'“' + thread.last + '”'}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Last message, {thread.time + (thread.time.length > 3 ? '' : ' ago')}</Text>
-            </View>
-            <ChevronRight size={18} color={c.muted} />
-            <CardEdge radius={20} />
-          </Pressable>
-        ) : null}
 
         <ChipRow items={sections} active={tab} onPick={pick} style={{ marginTop: 20, marginHorizontal: -16 }} />
 
