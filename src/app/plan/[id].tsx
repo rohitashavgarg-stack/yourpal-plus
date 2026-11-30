@@ -3,7 +3,7 @@ import { Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, Clock, Cookie, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, RefreshCw, Clock, Cookie, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
@@ -104,8 +104,6 @@ export default function PlanEditor() {
   const memberMode = !!memberParam;
   // A workout runs in cycles of N days (7 unless the trainer chose another length). The first cycle is built by hand, the next ones repeat it.
   const N = memberMode ? 7 : Math.max(1, Math.min(42, parseInt(cycleParam ?? '7', 10) || 7));
-  const U = N === 7 ? 'Week' : 'Cycle';
-  const u = U.toLowerCase();
   const { variant, openSheet, pickerCb, showToast, setPickerKind, memberPlans } = useStore();
   const ins = useSafeAreaInsets();
   // the three dots of a member's plan: Edit plan opens the steps the plan was made with (as on the member page); Download starts at once
@@ -120,12 +118,25 @@ export default function PlanEditor() {
   };
   const plan = plans.find((p) => p.id === id);
   const diet = plan ? plan.kind === 'diet' : kind === 'diet';
+  const U = diet || memberMode ? (N === 7 ? 'Week' : 'Cycle') : 'Cycle';
+  const u = U.toLowerCase();
+  const cyc = !diet && !memberMode; // the day strip is drawn cycle by cycle, with the progression between them
   const struct = plan ? STRUCTURE[plan.id] : undefined;
   const baseWeeks = struct ? struct.phases.reduce((a, x) => a + x.weeks, 0) : 8;
   // The trainer builds week 1. The other weeks repeat it, and a workout can add weight and reps as the weeks go by.
   const [rp, setRp] = useState({ weeks: weeksParam && parseInt(weeksParam, 10) ? parseInt(weeksParam, 10) : baseWeeks, every: 1, kg: 2.5, reps: 1 });
   const [rpOpen, setRpOpen] = useState(false);
   const weeks = rp.weeks;
+  // Progression: after cycle c the weight and reps go up, when c is a multiple of "every" and the plan goes on. Shown on the strip between the cycles.
+  const progAfter = (cy: number) => cyc && (rp.kg > 0 || rp.reps > 0) && cy + 1 < weeks && (cy + 1) % rp.every === 0;
+  const PILL_W = 44; // the pill that starts a cycle: the cycle icon with its number
+  const PROG_W = 58; // the progression marker between two cycles
+  const stripX = (w: number, d: number) => {
+    if (!cyc) return ((w - 1) * N + d) * 58;
+    let x = 0;
+    for (let k = 0; k < w - 1; k++) x += PILL_W + 6 + N * 58 + (progAfter(k) ? PROG_W + 6 : 0);
+    return x + PILL_W + 6 + d * 58;
+  };
 
   // One entry per weekday: exercises for a workout plan, meals for a diet plan. A new plan starts empty and is built by hand.
   // A workout plan has two slots for every day (a day can hold two workouts, as in the member app): slot = day * 2 + which workout.
@@ -265,7 +276,8 @@ export default function PlanEditor() {
   };
   useEffect(() => () => { if (t.current) clearTimeout(t.current); }, []);
   useEffect(() => {
-    stripRef.current?.scrollTo({ x: Math.max(0, ((week - 1) * N + day) * 58 - 16), animated: true });
+    // on the first day of a cycle the cycle's pill stays in view too
+    stripRef.current?.scrollTo({ x: Math.max(0, stripX(week, day) - (cyc && day === 0 ? PILL_W + 6 : 0) - 16), animated: true });
   }, [week, day]);
 
   const slot = diet ? day : day * 2 + sess;
@@ -847,14 +859,18 @@ export default function PlanEditor() {
 
 
         {dayFlags[day] ? (
-          <View style={{ borderRadius: 20, backgroundColor: c.card, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {dayFlags[day] === 'rest' ? <Moon size={20} color={c.muted} /> : <Cookie size={20} color={c.amber} />}
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{dayFlags[day] === 'rest' ? 'No workout is planned. The member rests.' : 'These meals are a guide. The member can eat freely today.'}</Text>
+          <View accessibilityRole="summary" style={{ minHeight: 380, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 }}>
+            <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+              {dayFlags[day] === 'rest' ? <Moon size={40} color={c.muted} strokeWidth={1.6} /> : <Cookie size={40} color={c.amber} strokeWidth={1.6} />}
             </View>
+            <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{dayFlags[day] === 'rest' ? 'Rest day' : 'Cheat day'}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted, textAlign: 'center' }}>{dayFlags[day] === 'rest' ? 'No workout is planned. The member rests.' : 'These meals are a guide. The member can eat freely today.'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'} onPress={() => setDayFlags((fl) => ({ ...fl, [day]: undefined }))} style={{ marginTop: 8, height: 48, borderRadius: 24, paddingHorizontal: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{dayFlags[day] === 'rest' ? 'Unmark rest day' : 'Unmark cheat day'}</Text>
+            </Pressable>
           </View>
-        ) : null}
+        ) : (
+        <>
         {diet ? <DaySummary day={dayTotals} kcalTarget={kcalTarget} preset={macroPreset} onKcal={setKcalTarget} onPreset={setMacroPreset} readOnly={locked || viewing} /> : null}
 
 
@@ -952,6 +968,8 @@ export default function PlanEditor() {
             </View>
           ) : null}
         </Card>}
+        </>
+        )}
       </ScrollView>
 
       {/* The day strip stays under the header and scrolls sideways through every day of the plan. It sits above the header blur. */}
@@ -970,7 +988,8 @@ export default function PlanEditor() {
         </View>
         )}
         <ScrollView ref={stripRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-          {Array.from({ length: weeks * N }, (_, n) => {
+          {(() => {
+            const chip = (n: number) => {
             const d = n % N;
             const w = Math.floor(n / N) + 1;
             const on = w === week && d === day;
@@ -997,7 +1016,33 @@ export default function PlanEditor() {
                 {dayFlags[d] === 'rest' ? <Moon size={11} color={on ? c.dark : c.muted} /> : dayFlags[d] === 'cheat' ? <Cookie size={11} color={on ? c.dark : c.amber} /> : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: planned ? (diet && dayK < kcalTarget ? c.amber : on ? c.btn : c.good) : 'transparent' }} />}
               </Pressable>
             );
-          })}
+            };
+            if (!cyc) return Array.from({ length: weeks * N }, (_, n) => chip(n));
+            const h = compact ? 52 : 60;
+            return Array.from({ length: weeks }, (_, cy) => {
+              const cur = cy + 1 === week;
+              const ink = cur ? c.dark : c.muted;
+              return (
+                <React.Fragment key={'cycle' + cy}>
+                  {/* the cycle's own pill: the cycle icon with its number inside. Tap it to go to the start of that cycle. */}
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Cycle ' + (cy + 1) + ' of ' + weeks} accessibilityHint="Goes to the first day of this cycle" accessibilityState={{ selected: cur }} onPress={() => { setDayMenu(null); setWeek(cy + 1); setDay(0); setSess(0); }} style={{ width: PILL_W, height: h, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: cur ? c.ink : c.surface3 }}>
+                    <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+                      <RefreshCw size={28} color={ink} strokeWidth={1.6} />
+                      <Text style={{ position: 'absolute', fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: cur ? c.dark : c.ink }}>{String(cy + 1)}</Text>
+                    </View>
+                  </Pressable>
+                  {Array.from({ length: N }, (_, d) => chip(cy * N + d))}
+                  {progAfter(cy) ? (
+                    <View accessible accessibilityLabel={'Progression after cycle ' + (cy + 1) + ': adds ' + (rp.kg ? rp.kg + ' kilograms' : '') + (rp.kg && rp.reps ? ' and ' : '') + (rp.reps ? rp.reps + (rp.reps === 1 ? ' rep' : ' reps') : '')} style={{ width: PROG_W, height: h, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.accent, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                      <ArrowUp size={15} color={c.accent} />
+                      {rp.kg ? <Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.accent }}>{'+' + rp.kg + ' kg'}</Text> : null}
+                      {rp.reps ? <Text style={{ fontFamily: font.geist500, fontSize: 11, lineHeight: 14, color: c.muted }}>{'+' + rp.reps + (rp.reps === 1 ? ' rep' : ' reps')}</Text> : null}
+                    </View>
+                  ) : null}
+                </React.Fragment>
+              );
+            });
+          })()}
         </ScrollView>
         {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 }} /> : null}
       </View>
@@ -1015,7 +1060,7 @@ export default function PlanEditor() {
           >
             <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.ink }}>Cancel</Text>
           </Pressable>
-        ) : (
+        ) : dayFlags[day] ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add an exercise"
