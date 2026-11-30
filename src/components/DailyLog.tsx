@@ -6,94 +6,191 @@ import { Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
 import { DayLog, LoggedEx, LoggedMeal, dayLogFor } from '@/mock/dayLogs';
 
-// Day by day, what the member logged: the workout (each exercise with its sets) and every meal (the foods eaten).
+// Day by day, what the member logged, drawn the way the member sees it in their own app: a logged workout (a green check, the name,
+// three big numbers, each exercise with its sets, how hard it felt) and the meals (each food with its calories and protein, the total).
 // A week of days to pick from, then the day you pick. Nothing is editable here: the trainer only reads.
 
-const WORKOUT_LINE: Record<string, { title: string; sub: string; warn?: boolean }> = {
-  done: { title: 'Workout logged', sub: 'Every exercise done' },
-  part: { title: 'Workout partly logged', sub: 'Some exercises are missing', warn: true },
+const effortWord = (n: number) => (n <= 2 ? 'Easy' : n <= 4 ? 'Moderate' : n <= 6 ? 'Hard' : n <= 8 ? 'Very hard' : 'Max');
+const kg = (n: number) => (Math.round(n * 10) / 10).toLocaleString('en-IN');
+const STATE_LINE: Record<string, { title: string; sub: string; warn?: boolean }> = {
   missed: { title: 'Workout not logged', sub: 'Planned, nothing logged', warn: true },
   rest: { title: 'Rest day', sub: 'Nothing planned' },
   later: { title: 'Workout planned for today', sub: 'Not started yet' },
   none: { title: 'No workout plan', sub: 'Nothing to log yet' },
 };
 
-const setText = (e: LoggedEx, s: { w: number; r: number }) => (e.type === 'Timed' ? s.r + ' sec' : e.type === 'Bodyweight' ? s.r + ' reps' : s.w + ' kg × ' + s.r);
+function Chip({ label }: { label: string }) {
+  return <View style={{ height: 34, borderRadius: 17, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line }}><Text style={{ fontFamily: font.geist500, fontSize: 13.5, lineHeight: 19, color: c.ink }}>{label}</Text></View>;
+}
 
-function ExerciseRow({ e, last }: { e: LoggedEx; last: boolean }) {
-  const none = e.sets.length === 0;
-  const short = !none && e.sets.length < e.planned;
+function Heading({ title, sub }: { title: string; sub?: string }) {
   return (
-    <View style={{ paddingVertical: 12, gap: 6, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: none ? 'transparent' : c.goodFill, borderWidth: none ? 1.5 : 0, borderStyle: 'dashed', borderColor: c.amber }}>
-          {none ? null : <Check size={13} color={c.good} />}
-        </View>
-        <Text numberOfLines={2} style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{e.name}</Text>
-        <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: none || short ? c.amber : c.muted }}>{none ? 'Not logged' : e.sets.length + ' of ' + e.planned + ' sets'}</Text>
-      </View>
-      {none ? null : (
-        <View style={{ marginLeft: 32, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2 }}>
-          {e.sets.map((s, i) => <Text key={i} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{setText(e, s)}</Text>)}
-        </View>
-      )}
+    <View style={{ gap: 2 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{title}</Text>
+      {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{sub}</Text> : null}
     </View>
   );
 }
 
-function MealRow({ ml, last }: { ml: LoggedMeal; last: boolean }) {
-  const missed = ml.state === 'missed';
-  const logged = ml.state === 'logged';
+// The top of a logged workout: a big check in a soft circle, the name, who planned it, and the day and the time as two chips.
+function WorkoutHeader({ log, first }: { log: DayLog; first: string }) {
+  const w = log.workout;
   return (
-    <View style={{ paddingVertical: 12, gap: 6, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: logged ? c.goodFill : 'transparent', borderWidth: logged ? 0 : 1.5, borderStyle: missed ? 'dashed' : 'solid', borderColor: missed ? c.amber : c.chipLine }}>
-          {logged ? <Check size={13} color={c.good} /> : null}
+    <View style={{ alignItems: 'center', gap: 6 }}>
+      {w.state === 'done' ? (
+        <View accessible accessibilityLabel="Completed" style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.goodFill, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.good, alignItems: 'center', justifyContent: 'center' }}><Check size={28} strokeWidth={3} color={c.bg} /></View>
         </View>
-        <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{ml.name}</Text>
-        <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: missed ? c.amber : c.muted }}>{logged ? ml.time + ', ' + ml.kcal + ' kcal' : missed ? 'Not logged' : 'Later today'}</Text>
+      ) : null}
+      <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 28, lineHeight: 37, letterSpacing: -0.8, color: c.ink, textAlign: 'center' }}>{w.title}</Text>
+      <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: w.state === 'part' ? c.amber : c.muted, textAlign: 'center' }}>{w.state === 'part' ? first + ' logged part of this workout' : 'Planned by you'}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 6 }}>
+        <Chip label={log.label + ' ' + log.day + ' ' + log.mon} />
+        <Chip label={w.span} />
+      </View>
+    </View>
+  );
+}
+
+// Volume, hard sets and kcal burned: three big numbers.
+function WorkoutNumbers({ log }: { log: DayLog }) {
+  const ex = log.workout.exercises;
+  const vol = ex.reduce((a, e) => a + (e.type === 'Weighted' ? e.sets.reduce((b, s) => b + s.w * s.r, 0) : 0), 0);
+  const sets = ex.reduce((a, e) => a + e.sets.length, 0);
+  const big = vol >= 1000 ? { n: (vol / 1000).toFixed(1), u: ' t' } : { n: String(Math.round(vol)), u: ' kg' };
+  const items = [{ n: big.n, u: big.u, l: 'Volume' }, { n: String(sets), u: '', l: 'Hard sets' }, { n: String(log.workout.burned), u: '', l: 'kcal' }];
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 4 }}>
+      {items.map((t) => (
+        <View key={t.l} accessible accessibilityLabel={t.l + ': ' + t.n + t.u} style={{ alignItems: 'center' }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 32, lineHeight: 40, letterSpacing: -0.8, color: c.ink }}>{t.n}<Text style={{ fontSize: 17, color: c.muted }}>{t.u}</Text></Text>
+          <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.l}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ExerciseRow({ e, n }: { e: LoggedEx; n: number }) {
+  const none = e.sets.length === 0;
+  const top = e.sets.reduce((a, s) => Math.max(a, e.type === 'Weighted' ? s.w : s.r), 0);
+  const total = e.sets.reduce((a, s) => a + s.w * s.r, 0);
+  const sub = none ? 'Not logged' : e.type === 'Weighted' ? e.sets.length + ' of ' + e.planned + ' sets, ' + kg(total) + ' kg total' : e.sets.length + ' of ' + e.planned + ' sets';
+  const right = none ? 'Skipped' : e.type === 'Weighted' ? kg(top) + ' kg' : e.type === 'Timed' ? top + ' sec' : top + ' reps';
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
+      <View accessibilityElementsHidden style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
+        <Dumbbell size={24} color={c.accent} />
+        <View style={{ position: 'absolute', left: 4, top: 4, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>{n}</Text></View>
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={2} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{e.name}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: none || e.sets.length < e.planned ? c.amber : c.muted }}>{sub}</Text>
+      </View>
+      <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: none ? c.amber : c.accent }}>{right}</Text>
+    </View>
+  );
+}
+
+// How it felt: the effort the member gave after the workout, as a word and a number.
+function Effort({ n }: { n: number }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Heading title="How hard was it?" sub="What the member said after the workout" />
+      <View accessible accessibilityLabel={'Effort: ' + effortWord(n) + ', ' + n + ' out of 10'} style={{ backgroundColor: c.surface2, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View>
+          <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>Effort</Text>
+          <Text style={{ fontFamily: font.geist600, fontSize: 28, lineHeight: 36, letterSpacing: -0.6, color: c.ink }}>{effortWord(n)}</Text>
+        </View>
+        <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}><Text style={{ fontFamily: font.geist600, color: c.ink }}>{n}</Text> / 10</Text>
+      </View>
+    </View>
+  );
+}
+
+function Workout({ log, first }: { log: DayLog; first: string }) {
+  const w = log.workout;
+  if (w.state === 'done' || w.state === 'part') {
+    return (
+      <View style={{ gap: 20 }}>
+        <WorkoutHeader log={log} first={first} />
+        <WorkoutNumbers log={log} />
+        <View style={{ gap: 8 }}>
+          <Heading title="Exercises" sub="What was lifted in each" />
+          {w.exercises.map((e, i) => <ExerciseRow key={e.name} e={e} n={i + 1} />)}
+        </View>
+        <Effort n={w.effort} />
+      </View>
+    );
+  }
+  const line = STATE_LINE[w.state];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={19} color={line.warn ? c.amber : c.muted} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{line.title}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: line.warn ? c.amber : c.muted }}>{line.sub}</Text>
+      </View>
+    </View>
+  );
+}
+
+// A veg, egg or non-veg mark: a small square with a dot.
+function Mark({ type }: { type: 'veg' | 'egg' | 'non' }) {
+  const col = type === 'veg' ? c.good : type === 'egg' ? c.amber : c.red;
+  return <View accessibilityLabel={type === 'non' ? 'Non-veg' : type === 'egg' ? 'Egg' : 'Veg'} style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: col, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col }} /></View>;
+}
+
+// One meal: its name, when it was logged, each food with calories and protein, and the total.
+function Meal({ ml }: { ml: LoggedMeal }) {
+  const logged = ml.state === 'logged';
+  const protein = ml.foods.reduce((a, f) => a + f.protein, 0);
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{ml.name}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: ml.state === 'missed' ? c.amber : c.muted }}>{logged ? 'Logged ' + ml.time : ml.state === 'missed' ? 'Not logged' : 'Later today'}</Text>
       </View>
       {logged ? (
-        <View style={{ marginLeft: 32, gap: 2 }}>
-          {ml.foods.map((f) => (
-            <View key={f.name} style={{ flexDirection: 'row', gap: 8 }}>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.ink }}>{f.name}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{f.qty + ', ' + f.kcal + ' kcal'}</Text>
+        <>
+          {ml.foods.map((f, i) => (
+            <View key={f.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderBottomWidth: i === ml.foods.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
+              <Mark type={f.mark} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.name}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{f.qty}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.kcal + ' kcal'}</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{f.protein + ' g protein'}</Text>
+              </View>
             </View>
           ))}
-        </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 }}>
+            <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>Total</Text>
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>{ml.kcal + ' kcal, ' + protein + ' g protein'}</Text>
+          </View>
+        </>
       ) : null}
     </View>
   );
 }
 
 function DayDetail({ log, first }: { log: DayLog; first: string }) {
-  const w = log.workout;
-  const line = WORKOUT_LINE[w.state];
   return (
-    <View style={{ padding: 16, gap: 16 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{(log.back === 0 ? 'Today, ' : '') + log.label + ' ' + log.day + ' ' + log.mon}</Text>
+    <View style={{ padding: 16, gap: 24 }}>
       {log.hasPlan ? (
         <>
-          <View>
+          <Workout log={log} first={first} />
+          <View style={{ gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Dumbbell size={18} color={line.warn ? c.amber : w.state === 'done' ? c.good : c.muted} /></View>
+              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={19} color={log.mealsDone >= 3 ? c.good : c.muted} /></View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{line.title}</Text>
-                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: line.warn ? c.amber : c.muted }}>{w.exercises.length ? w.title + (w.minutes ? ', ' + w.minutes + ' min' : '') : line.sub}</Text>
+                <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>{'Meals, ' + log.mealsDone + ' of 4 logged'}</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{log.kcal ? log.kcal.toLocaleString('en-IN') + ' of 1,800 kcal' : 'Nothing logged yet'}</Text>
               </View>
             </View>
-            {w.exercises.length ? <View style={{ marginTop: 8 }}>{w.exercises.map((e, i) => <ExerciseRow key={e.name} e={e} last={i === w.exercises.length - 1} />)}</View> : null}
-          </View>
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Utensils size={18} color={log.mealsDone >= 3 ? c.good : c.muted} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{log.mealsDone + ' of 4 meals logged'}</Text>
-                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{log.kcal ? log.kcal.toLocaleString('en-IN') + ' of 1,800 kcal' : 'Nothing logged yet'}</Text>
-              </View>
-            </View>
-            <View style={{ marginTop: 8 }}>{log.meals.map((ml, i) => <MealRow key={ml.name} ml={ml} last={i === log.meals.length - 1} />)}</View>
+            {log.meals.map((ml) => <Meal key={ml.name} ml={ml} />)}
           </View>
         </>
       ) : <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>}
