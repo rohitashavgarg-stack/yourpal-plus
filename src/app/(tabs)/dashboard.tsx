@@ -45,7 +45,7 @@ export default function Dashboard() {
   const rest = (sub: string) => { const t = sub.includes(', ') ? sub.slice(sub.indexOf(', ') + 2) : sub; return t.charAt(0).toUpperCase() + t.slice(1); };
   const ago = (t: string) => t.replace(/ h$/, ' hours ago').replace(/ d$/, ' day ago').replace(/^1 hours/, '1 hour');
   const todo: TodoRow[] = [
-    ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' wants a change', sub: r.tag + ', ' + ago(r.time) + '. “' + r.quote + '”', what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'] })),
+    ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' requested a ' + r.tag.toLowerCase() + ' change', sub: ago(r.time).replace(/^./, (x) => x.toUpperCase()) + '. “' + r.quote + '”', what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'] })),
     ...dash.pending.filter((p) => p.title !== 'Give a plan' && inProg(p.memberId)).map((p) => ({ id: p.id, title: p.icon === 'target' ? first(p.memberId) + ' needs a goal' : first(p.memberId) + '’s diet is ready', sub: p.icon === 'target' ? rest(p.sub) : rest(p.sub) + '. Approve it to share.', what: p.icon === 'target' ? 'a goal' : 'a diet plan to approve', memberId: p.memberId, route: p.route, action: p.icon === 'target' ? 'Set' : 'Review', type: (p.icon === 'target' ? 'goal' : 'plan') as TodoRow['type'] })),
     ...members.filter((m) => !m.plan).map((m) => ({ id: 'np' + m.id, title: first(m.id) + ' needs a plan', sub: rest(m.name + ', ' + m.footer), what: 'a plan', memberId: m.id, route: '/draft?m=' + m.id, action: 'Draft', type: 'plan' as TodoRow['type'] })),
   ];

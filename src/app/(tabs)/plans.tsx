@@ -35,16 +35,16 @@ function stamp(iso?: string) {
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 // "Men, 25-30 yrs, 160 to 185 cm, 70 to 95 kg"
 function whoLine(w: NonNullable<PlanTileT['who']>) {
-  return [w.gender === 'Any' ? 'Everyone' : w.gender === 'Male' ? 'Men' : 'Women', w.age === 'Any' ? '' : w.age + ' yrs', w.h[0] + ' to ' + w.h[1] + ' cm', w.w[0] + ' to ' + w.w[1] + ' kg'].filter(Boolean).join(', ');
+  return [GENDER_WORD[w.gender], w.age === 'Any' ? '' : w.age + ' yrs', w.h[0] + ' to ' + w.h[1] + ' cm', w.w[0] + ' to ' + w.w[1] + ' kg'].filter(Boolean).join(', ');
 }
 const H_MIN = 130, H_MAX = 210, W_MIN = 30, W_MAX = 130; // the ends of the height and weight sliders
-type PlanFilters = { gender: 'Any' | 'Male' | 'Female'; age: string; h: [number, number]; w: [number, number] };
+type PlanFilters = { gender: 'Any' | 'Male' | 'Female' | 'Other'; age: string; h: [number, number]; w: [number, number] };
 const NO_FILTERS: PlanFilters = { gender: 'Any', age: 'Any', h: [H_MIN, H_MAX], w: [W_MIN, W_MAX] };
 // does a plan suit the filters: its gender, age band and ranges have to fit what is asked for
 function suits(p: PlanTileT, f: PlanFilters) {
   const w = p.who;
   if (!w) return true;
-  if (f.gender !== 'Any' && w.gender !== 'Any' && w.gender !== f.gender) return false;
+  if (f.gender !== 'Any' && w.gender !== f.gender) return false;
   if (f.age !== 'Any' && w.age !== 'Any' && w.age !== f.age) return false;
   const overlap = (r: [number, number], q: [number, number]) => r[1] >= q[0] && r[0] <= q[1]; // the plan's range and the asked-for range share some of it
   return overlap(w.h, f.h) && overlap(w.w, f.w);
@@ -63,6 +63,8 @@ function LevelBars({ level, color }: { level?: string; color: string }) {
 }
 
 // the small food mark: a square with a dot (green, veg and vegan), an amber dot (egg) or a triangle (red, non-veg)
+// Who a plan is for, in words: a plan is for men, women or other, never everyone.
+const GENDER_WORD = { Male: 'Men', Female: 'Women', Other: 'Other' } as const;
 function foodTone(f: string) { return f === 'Non-veg' ? '#E5484D' : f === 'Eggetarian' ? '#E5A93D' : '#1FB67A'; }
 function FoodMark({ food }: { food: string }) {
   const col = foodTone(food);
@@ -156,7 +158,7 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
           {p.who ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 }}>
               {[
-                { Icon: Users, text: p.who.gender === 'Any' ? 'Everyone' : p.who.gender === 'Male' ? 'Men' : 'Women' },
+                { Icon: Users, text: GENDER_WORD[p.who.gender] },
                 { Icon: Cake, text: p.who.age === 'Any' ? 'Any age' : p.who.age + ' yrs' },
                 { Icon: Ruler, text: p.who.h[0] + '-' + p.who.h[1] + ' cm' },
                 { Icon: Scale, text: p.who.w[0] + '-' + p.who.w[1] + ' kg' },
@@ -361,7 +363,7 @@ export default function Plans() {
         {nFilters ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
             {[
-              fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : 'Women', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
+              fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : fl.gender === 'Female' ? 'Women' : 'Other', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
               fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
               fl.h[0] > H_MIN || fl.h[1] < H_MAX ? { k: 'h', label: 'Height ' + fl.h[0] + '-' + fl.h[1] + ' cm', off: () => setFl((x) => ({ ...x, h: [H_MIN, H_MAX] })) } : null,
               fl.w[0] > W_MIN || fl.w[1] < W_MAX ? { k: 'w', label: 'Weight ' + fl.w[0] + '-' + fl.w[1] + ' kg', off: () => setFl((x) => ({ ...x, w: [W_MIN, W_MAX] })) } : null,
@@ -401,7 +403,7 @@ export default function Plans() {
         </View>
         <View style={{ gap: 8 }}>
           <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Gender</Text>
-          <Segmented items={['Any', 'Male', 'Female']} value={fl.gender} onChange={(v) => setFl((x) => ({ ...x, gender: v as PlanFilters['gender'] }))} />
+          <Segmented items={['Any', 'Male', 'Female', 'Other']} value={fl.gender} onChange={(v) => setFl((x) => ({ ...x, gender: v as PlanFilters['gender'] }))} />
         </View>
         <View style={{ gap: 8 }}>
           <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Age range</Text>

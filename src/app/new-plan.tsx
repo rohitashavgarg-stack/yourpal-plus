@@ -108,7 +108,7 @@ export default function NewPlan() {
   const [minsText, setMinsText] = useState('45'); // session length in minutes
   const [prefs, setPrefs] = useState<string[]>([]);
   const [foodPref, setFoodPref] = useState<string[]>(['Veg']);
-  const [gender, setGender] = useState('Any');
+  const [gender, setGender] = useState('Male');
   const [ageR, setAgeR] = useState('25-30');
   const [hMin, setHMin] = useState('');
   const [hMax, setHMax] = useState('');
@@ -200,7 +200,7 @@ export default function NewPlan() {
               <Head title="Who is it for?" sub="Describe the people this plan suits. Skip what you do not know." />
               <View>
                 <Label>Gender</Label>
-                <GenderChips items={['Any', 'Male', 'Female']} value={gender} onChange={setGender} />
+                <GenderChips items={['Male', 'Female', 'Other']} value={gender} onChange={setGender} />
               </View>
               <View>
                 <Label>Age range</Label>
