@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient as SvgGrad, Path, Stop } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeftRight, ChevronsDown, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, ChevronRight, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -79,11 +80,12 @@ export type TodoRow = { id: string; title: string; sub: string; what: string; me
 const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', request: 'Requests' };
 const CHIP_ICON = { all: ListChecks, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
-// The tab that hangs under the To do card: a darker tab with rounded bottom corners and a thin edge, joined to the card on top. Pull it down (or tap it) to open the whole list, pull it up to close it.
-const PULL = 44;
+// The tab that hangs under the To do card: a curved rectangle with a gradient edge. Pull it down (or tap it) to open the whole list, pull it up to close it.
+const PULL = 36;
 function PullTab({ open, count, onChange }: { open: boolean; count: number; onChange: (v: boolean) => void }) {
   const [w, setW] = useState(240);
-  const r = 24;
+  const id = React.useId().replace(/:/g, '');
+  const r = 20;
   const pan = React.useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onPanResponderRelease: (_e, g) => {
@@ -91,19 +93,31 @@ function PullTab({ open, count, onChange }: { open: boolean; count: number; onCh
       else onChangeRef.current(g.dy > 0);
     },
   })).current;
+  // the arrow nudges in the direction the tab moves, over and over, so it reads as something to pull
+  const nudge = useSharedValue(0);
+  React.useEffect(() => { nudge.value = withRepeat(withSequence(withTiming(4, { duration: 650 }), withTiming(0, { duration: 650 })), -1, false); }, [nudge]);
+  const arrow = useAnimatedStyle(() => ({ transform: [{ translateY: (open ? -1 : 1) * nudge.value }] }));
   const openRef = React.useRef(open); openRef.current = open;
   const onChangeRef = React.useRef(onChange); onChangeRef.current = onChange;
-  const H = PULL - 1;
-  const side = 'M1 0 V' + (H - r) + ' Q1 ' + H + ' ' + (1 + r) + ' ' + H + ' H' + (w - 1 - r) + ' Q' + (w - 1) + ' ' + H + ' ' + (w - 1) + ' ' + (H - r) + ' V0';
   return (
     <View style={{ alignItems: 'center', marginTop: -13 }}>
-      <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={open ? 'Pull up to show fewer jobs' : 'Pull down to view all ' + count + ' jobs'} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: 240, height: PULL, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingTop: 2 }}>
+      <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={open ? 'Pull up to show fewer jobs' : 'Pull down to view all ' + count + ' jobs'} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ width: 250, height: PULL, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, paddingTop: 2 }}>
         <Svg width={w} height={PULL} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-          <Path d={side + ' Z'} fill="#12151B" />
-          <Path d={side} fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={1} />
+          <Defs>
+            <SvgGrad id={id} x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#4C82F7" stopOpacity={0.05} />
+              <Stop offset="0.5" stopColor="#4C82F7" stopOpacity={0.3} />
+              <Stop offset="1" stopColor="#4C82F7" stopOpacity={0.05} />
+            </SvgGrad>
+            <SvgGrad id={id + 'f'} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.09} />
+              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.03} />
+            </SvgGrad>
+          </Defs>
+          <Path d={'M0 0 C' + r * 0.6 + ' 0 ' + r * 0.4 + ' ' + (PULL - 1) + ' ' + r + ' ' + (PULL - 1) + ' L' + (w - r) + ' ' + (PULL - 1) + ' C' + (w - r * 0.4) + ' ' + (PULL - 1) + ' ' + (w - r * 0.6) + ' 0 ' + w + ' 0 Z'} fill={'url(#' + id + 'f)'} stroke={'url(#' + id + ')'} strokeWidth={1.6} />
         </Svg>
-        <Text style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{open ? 'Pull up to show fewer' : 'Pull to view all ' + count}</Text>
-        <ChevronsDown size={16} color={c.ink} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+        <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.ink }}>{open ? 'Pull up to show fewer' : 'Pull to view all ' + count}</Text>
+        <Animated.View style={arrow}><ChevronRight size={15} color={c.muted} style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }} /></Animated.View>
       </View>
     </View>
   );

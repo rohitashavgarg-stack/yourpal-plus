@@ -51,7 +51,7 @@ export default function Dashboard() {
 
   return (
     <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
-      <DashboardHero bleed={ins.top + 8 + 56 + 12} tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
+      <DashboardHero bleed={ins.top + 8 + 56 + 12} />
 
       {isEmpty ? (
         <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>
@@ -66,7 +66,7 @@ export default function Dashboard() {
 
       {sessions.length > 0 ? (
         <View {...mark('carried')}>
-          <View style={{ marginTop: 8 }}>
+          <View style={{ marginTop: -36 }}>
             <View accessibilityRole="header" style={{ alignItems: 'center', marginBottom: 12, gap: 6 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 28, color: c.ink, textAlign: 'center' }}>Sessions to Mark</Text>
               <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: 'center' }}>{sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting on you'}</Text>
