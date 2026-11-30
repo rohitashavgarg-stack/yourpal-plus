@@ -280,12 +280,12 @@ export default function NewPlan() {
                 <Field solid value={minsText} onChangeText={(v) => setMinsText(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="45" accessibilityLabel="Session length in minutes" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>min</Text>} />
               </View>
               <View style={{ zIndex: 30 }}>
-                <Label hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'}>Plan length</Label>
+                <Label hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'}>Plan duration</Label>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <View style={{ flex: 1 }}>
-                    <Field solid value={lenN} onChangeText={(v) => { setLenN(v.replace(/\D/g, '').slice(0, 3)); }} keyboardType="number-pad" placeholder="8" accessibilityLabel="Plan length" />
+                    <Field solid value={lenN} onChangeText={(v) => { setLenN(v.replace(/\D/g, '').slice(0, 3)); }} keyboardType="number-pad" placeholder="8" accessibilityLabel="Plan duration" />
                   </View>
-                  <UnitDropdown label="Plan length unit" value={lenUnit} options={['Days', 'Weeks', 'Months', 'Years']} onChange={setLenUnit} />
+                  <UnitDropdown label="Plan duration unit" value={lenUnit} options={['Days', 'Weeks', 'Months', 'Years']} onChange={setLenUnit} />
                 </View>
               </View>
             </>
@@ -293,8 +293,8 @@ export default function NewPlan() {
 
           {cur === 'length' ? (
             <>
-              <Head title="Length and food" sub="You can change these any time." />
-              <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setW(weeksN - 2)} onPlus={() => setW(weeksN + 2)} />
+              <Head title="Duration and food" sub="You can change these any time." />
+              <Stepper label="Plan duration" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setW(weeksN - 2)} onPlus={() => setW(weeksN + 2)} />
               <View>
                 <Label>Food preference</Label>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -6,6 +6,7 @@ import { c, font } from '@/theme/tokens';
 import { foodLibrary } from '@/mock/foods';
 import type { FoodItem } from '@/mock/structure';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
+import { Segmented } from '@/ui/Segmented';
 
 // ---- the numbers
 export const MACRO_PRESETS: Record<string, { p: number; c: number; f: number }> = {
@@ -152,18 +153,16 @@ export function DaySummary({ day, kcalTarget, preset, onKcal, onPreset, readOnly
       </View>
       {readOnly ? null : (
         <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14, overflow: 'hidden' }}>
+          <View>
+            <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Calorie target</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>The member sees this as their goal for the day.</Text>
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Calorie target</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>The member sees this as their goal for the day.</Text>
-            </View>
             <Step I={Minus} on={kcalTarget > 1000} press={() => onKcal(kcalTarget - 50)} name="Less calories" />
-            <View style={{ minWidth: 64, alignItems: 'center' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: c.ink }}>{kcalTarget.toLocaleString()}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>kcal</Text>
-            </View>
+            <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: font.geist600, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, color: c.ink }}>{kcalTarget.toLocaleString()}<Text style={{ fontFamily: font.geist400, fontSize: 14, color: c.muted }}>{' kcal'}</Text></Text>
             <Step I={Plus} on={kcalTarget < 4000} press={() => onKcal(kcalTarget + 50)} name="More calories" />
           </View>
+          <Segmented items={Object.keys(MACRO_PRESETS)} value={preset} onChange={onPreset} />
           <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{'Gives ' + t.p + ' g protein, ' + t.c + ' g carbs and ' + t.f + ' g fat a day.'}</Text>
           <CardEdge radius={24} />
         </View>

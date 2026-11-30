@@ -129,17 +129,17 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
           {/* the info strip: goal, length and level side by side */}
           <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: 'rgba(255,255,255,0.03)' }}>
             {p.goal ? (
-              <View style={{ flex: 1.15, minWidth: 0, padding: 12 }}>
+              <View style={{ flex: 1.1, minWidth: 0, paddingVertical: 12, paddingHorizontal: 10 }}>
                 <Fact icon={<Target size={12} color={tint} />} label="GOAL" value={p.goal} color={tint} />
               </View>
             ) : null}
             {p.goal ? divider : null}
-            <View style={{ flex: 0.95, minWidth: 0, padding: 12 }}>
-              <Fact icon={<CalendarDays size={12} color={c.muted} />} label="LENGTH" value={line} />
+            <View style={{ flex: 1.15, minWidth: 0, paddingVertical: 12, paddingHorizontal: 10 }}>
+              <Fact icon={<CalendarDays size={12} color={c.muted} />} label="DURATION" value={line} />
             </View>
             {diet && p.foodPref?.length ? divider : null}
             {diet && p.foodPref?.length ? (
-              <View style={{ flex: 1.15, minWidth: 0, padding: 12, gap: 5 }}>
+              <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingHorizontal: 10, gap: 5 }}>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.6, color: c.muted }}>FOOD</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <FoodMark food={p.foodPref[0]} />
@@ -149,7 +149,7 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
             ) : null}
             {!diet && p.level ? divider : null}
             {!diet && p.level ? (
-              <View style={{ flex: 1.15, minWidth: 0, padding: 12 }}>
+              <View style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingHorizontal: 10 }}>
                 <Fact icon={<LevelBars level={p.level} color={c.muted} />} label="LEVEL" value={p.level} />
               </View>
             ) : null}
