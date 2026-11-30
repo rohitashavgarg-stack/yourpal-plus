@@ -24,7 +24,7 @@ export default function ActivityLog() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 88, paddingHorizontal: 16, paddingBottom: 80 }}>
         <Animated.View entering={FadeIn.duration(180)}>
-          <ActivityDayPage kind={k} m={m} first={m.name.split(' ')[0]} />
+          <ActivityDayPage kind={k} m={m} first={m.name.split(' ')[0]} week={m.week} weeks={m.weeks} />
         </Animated.View>
       </ScrollView>
       <PageHeader title={k === 'workout' ? 'Workout' : 'Meals'} sub={m.name} onBack={() => goBack('/member/' + id)} />

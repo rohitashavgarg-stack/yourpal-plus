@@ -30,9 +30,9 @@ export function dayFacts(m: { id: string; plan?: string | null }, back: number) 
   const trains = m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]).includes(wd) : false;
   const h = hashOf(m.id + back);
   const total = 6;
-  const workout: WorkoutState = !m.plan ? 'none' : !trains ? 'rest' : back === 0 ? 'later' : h % 5 === 0 ? 'missed' : h % 4 === 0 ? 'part' : 'done';
+  const workout: WorkoutState = !m.plan ? 'none' : !trains ? 'rest' : back <= 0 ? 'later' : h % 5 === 0 ? 'missed' : h % 4 === 0 ? 'part' : 'done';
   const done = workout === 'done' ? total : workout === 'part' ? 3 + (h % 2) : 0;
-  const meals = !m.plan ? 0 : back === 0 ? Math.min(4, 1 + (h % 3)) : h % 6 === 0 ? 1 : 2 + (h % 3);
+  const meals = !m.plan || back < 0 ? 0 : back === 0 ? Math.min(4, 1 + (h % 3)) : h % 6 === 0 ? 1 : 2 + (h % 3);
   return { d, label: DAY[d.getDay()], date: d.getDate(), mon: d.toLocaleString('en', { month: 'short' }), workout, done, total, meals, water: (1.4 + (h % 15) / 10).toFixed(1), steps: 3200 + (h % 6500) };
 }
 
@@ -55,8 +55,8 @@ export function dayLogFor(m: { id: string; plan?: string | null }, back: number)
     const pool = foodLibrary.filter((x) => x.cat === ml.cat);
     const foods = loggedIdx.includes(i) && pool.length ? Array.from({ length: ml.n }, (_, k) => pool[(h + i * 3 + k * 5) % pool.length]).filter((x, k, a) => a.indexOf(x) === k).map((x) => ({ name: x.name, qty: x.serving, kcal: x.kcal, protein: x.protein, carbs: x.carbs ?? Math.round(((x.kcal - x.protein * 4) * 0.75) / 4), fat: x.fat ?? Math.round(((x.kcal - x.protein * 4) * 0.25) / 9), mark: x.mark })) : [];
     const logged = foods.length > 0;
-    return { name: ml.name, time: logged ? clock(ml.time[0], (ml.time[1] + (h % 20)) % 60) : '', state: logged ? 'logged' : back === 0 ? 'later' : 'missed', foods, kcal: foods.reduce((a, x) => a + x.kcal, 0) };
+    return { name: ml.name, time: logged ? clock(ml.time[0], (ml.time[1] + (h % 20)) % 60) : '', state: logged ? 'logged' : back <= 0 ? 'later' : 'missed', foods, kcal: foods.reduce((a, x) => a + x.kcal, 0) };
   });
 
-  return { back, date: f.d, label: f.label, day: f.date, mon: f.mon, hasPlan, workout: { state: f.workout, title: day.title, minutes, span: minutes ? clock(18, h % 30).replace(/ pm$/, '') + ' to ' + clock(18 + Math.floor(((h % 30) + minutes) / 60), ((h % 30) + minutes) % 60) : '', burned: minutes * 7, effort: 5 + (h % 4), exercises }, meals, mealsDone: meals.filter((x) => x.state === 'logged').length, kcal: meals.reduce((a, x) => a + x.kcal, 0), water: f.water, steps: f.steps };
+  return { back, date: f.d, label: f.label, day: f.date, mon: f.mon, hasPlan, workout: { state: f.workout, title: day.title, minutes, span: minutes ? clock(18, h % 30).replace(/ pm$/, '') + ' – ' + clock(18 + Math.floor(((h % 30) + minutes) / 60), ((h % 30) + minutes) % 60) : '', burned: minutes * 7, effort: 5 + (h % 4), exercises }, meals, mealsDone: meals.filter((x) => x.state === 'logged').length, kcal: meals.reduce((a, x) => a + x.kcal, 0), water: f.water, steps: f.steps };
 }
