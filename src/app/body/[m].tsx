@@ -35,9 +35,7 @@ export default function BodyPage() {
         <SoftGlow color="#FFFFFF" size={460} opacity={0.18} />
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 88, paddingHorizontal: 16, paddingBottom: 60, gap: 12 }}>
-        <Card pad={16}>
-          <BodyHero heightCm={m.heightCm} weightKg={m.weightKg} fat={fatNow} />
-        </Card>
+        <BodyHero heightCm={m.heightCm} weightKg={m.weightKg} fat={fatNow} />
         <Card pad={16}>
           <BmiBar bmi={bmi} />
         </Card>

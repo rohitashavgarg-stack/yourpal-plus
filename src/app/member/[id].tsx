@@ -358,10 +358,10 @@ export default function MemberPage() {
         {assessed ? (
           <View style={show('overview')}>
             <H>Body composition</H>
+            <BodyHero heightCm={m.heightCm} weightKg={m.weightKg} fat={24.5 + (m.age % 4) / 2} />
             <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
               <Card pad={16}>
                 <View style={{ gap: 12 }}>
-                  <BodyHero heightCm={m.heightCm} weightKg={m.weightKg} fat={24.5 + (m.age % 4) / 2} />
                   <BmiBar bmi={bmi} />
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                     <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>See the full composition</Text>
