@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import { c } from '@/theme/tokens';
+import { c, font } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  DateCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, ThreadRow,
+  DateCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, SeeAllCard, ThreadRow,
 } from '@/components/dashboardCards';
 
 export default function Dashboard() {
@@ -68,8 +68,8 @@ export default function Dashboard() {
 
       {sessions.length > 0 ? (
         <View {...mark('carried')}>
-          <Section title="Sessions to mark">
-            <Rail snap={320}>{sessions.map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+          <Section title="Sessions to mark" sub={sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting'} onPress={sessions.length > 4 ? () => router.push('/list/sessions' as never) : undefined}>
+            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}{sessions.length > 5 ? <SeeAllCard label="Sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}</Rail>
           </Section>
         </View>
       ) : null}
@@ -77,8 +77,8 @@ export default function Dashboard() {
       {dash.reassessments.length ? (
         <View {...mark('reassess')}>
           <SectionBand hue="orange">
-            <SectionBanner title="Reassessments" sub={dash.reassessments.length + ' due, overdue first'} hue="orange" onPress={() => router.navigate('/members')} />
-            <Rail snap={264}>{dash.reassessments.map((r) => <DateCard key={r.id} r={r} />)}</Rail>
+            <SectionBanner title="Reassessments" sub={dash.reassessments.length + ' due, overdue first'} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
+            <Rail snap={264}>{dash.reassessments.slice(0, 5).map((r) => <DateCard key={r.id} r={r} />)}{dash.reassessments.length > 5 ? <SeeAllCard label="Reassessments" count={dash.reassessments.length} onPress={() => router.push('/list/reassess' as never)} width={140} /> : null}</Rail>
           </SectionBand>
         </View>
       ) : null}
@@ -86,8 +86,8 @@ export default function Dashboard() {
       {dash.requests.length ? (
         <View {...mark('requests')}>
           <SectionBand hue="blue">
-            <SectionBanner title="Plan change requests" sub={dash.requests.length + (dash.requests.length === 1 ? ' member is' : ' members are') + ' asking for a change'} hue="blue" onPress={() => router.navigate('/plans')} />
-            <Rail snap={288}>{dash.requests.map((r) => <RequestCard key={r.id} r={r} />)}</Rail>
+            <SectionBanner title="Plan change requests" sub={dash.requests.length + (dash.requests.length === 1 ? ' member is' : ' members are') + ' asking for a change'} hue="blue" onPress={() => router.push('/list/requests' as never)} />
+            <Rail snap={288}>{dash.requests.slice(0, 4).map((r) => <RequestCard key={r.id} r={r} />)}{dash.requests.length > 4 ? <SeeAllCard label="Plan change requests" count={dash.requests.length} onPress={() => router.push('/list/requests' as never)} width={140} /> : null}</Rail>
           </SectionBand>
         </View>
       ) : null}
@@ -97,7 +97,7 @@ export default function Dashboard() {
           <Section title="Needs a reply" sub="Unread and waiting on you" onPress={() => router.navigate('/chat')}>
             <Card pad={0}>
               <View style={{ paddingHorizontal: 16 }}>
-                {dash.replies.map((t) => <ThreadRow key={t.id} t={t} />)}
+                {dash.replies.slice(0, 4).map((t) => <ThreadRow key={t.id} t={t} />)}
               </View>
             </Card>
           </Section>
@@ -112,15 +112,20 @@ export default function Dashboard() {
 
       {dash.milestones.length ? (
         <SectionBand hue="gold" backdrop={<Celebrate hue="gold" />}>
-          <SectionBanner title="Milestones" sub="Good news to cheer" hue="gold" />
-          <Rail snap={158}>{dash.milestones.map((m) => <MilestoneCard key={m.id} m={m as never} />)}</Rail>
+          <SectionBanner title="Milestones" sub="Good news to cheer" hue="gold" onPress={() => router.push('/list/milestones' as never)} />
+          <Rail snap={158}>{dash.milestones.slice(0, 6).map((m) => <MilestoneCard key={m.id} m={m as never} />)}{dash.milestones.length > 6 ? <SeeAllCard label="Milestones" count={dash.milestones.length} width={158} onPress={() => router.push('/list/milestones' as never)} /> : null}</Rail>
         </SectionBand>
       ) : null}
 
       {dash.goalsBehind.length ? (
         <SectionBand hue="violet">
-          <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" />
-          <PaceRows rows={dash.goalsBehind} />
+          <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" onPress={() => router.push('/list/goals' as never)} />
+          <PaceRows rows={dash.goalsBehind.slice(0, 4)} />
+          {dash.goalsBehind.length > 4 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={'See all ' + dash.goalsBehind.length + ' members behind on goals'} onPress={() => router.push('/list/goals' as never)} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'See all ' + dash.goalsBehind.length}</Text>
+            </Pressable>
+          ) : null}
         </SectionBand>
       ) : null}
 

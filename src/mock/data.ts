@@ -250,3 +250,58 @@ export const aiOptions = [
   { id: 'mus', title: 'Muscle gain, 3 days', sub: 'Upper and lower split' },
   { id: 'beg', title: 'Beginner full body', sub: 'Start light, build over 8 weeks' },
 ];
+
+// ---- more of everything, so the lists on the dashboard have something to show (a trainer can look after 20 or more members)
+const ptMember = (id: string) => members.find((m) => m.id === id)!;
+const mkPt = (id: string, strip: string, tone: 'warn' | 'good', carried?: boolean): PtCard => {
+  const m = ptMember(id);
+  const w = m.weightKg;
+  return { memberId: id, strip, stripTone: tone, week: 'Week ' + m.week + ' of ' + m.weeks, goalLabel: 'Goal progress', goalNow: String(m.week), goalOf: 'of ' + m.weeks + ' weeks', progress: m.goalDone, weightNow: w.toFixed(1) + ' kg now', trend: [w + 1.6, w + 1.2, w + 0.8, w + 0.4, w], carried };
+};
+ptCards.push(
+  mkPt('rahul', 'Carried over from Monday', 'warn', true),
+  mkPt('karan', 'Carried over from Tuesday', 'warn', true),
+  mkPt('sneha', 'Checked in 7:40 AM', 'good'),
+  mkPt('nikhil', 'Pack ending, 3 left', 'warn'),
+  mkPt('mohit', 'Checked in 9:05 AM', 'good'),
+  mkPt('rohan', 'Checked in 6:30 AM', 'good'),
+  mkPt('nisha', 'Pack ending, 1 left', 'warn'),
+);
+const lastW = (id: string, d: string) => 'Last ' + ptMember(id).weightKg.toFixed(1) + ' kg, ' + d;
+reassessments.push(
+  { id: 'a4', memberId: 'pooja', day: '25', month: 'Nov', kind: 'First assessment', last: 'Never measured', status: 'Overdue 5 days', tone: 'warn' as const },
+  { id: 'a5', memberId: 'tanvi', day: '27', month: 'Nov', kind: 'First assessment', last: 'Never measured', status: 'Overdue 3 days', tone: 'warn' as const },
+  { id: 'a6', memberId: 'nikhil', day: '28', month: 'Nov', kind: 'Reassessment 4', last: lastW('nikhil', '31 Oct'), status: 'Overdue 2 days', tone: 'warn' as const },
+  { id: 'a7', memberId: 'arjun', day: '1', month: 'Dec', kind: 'Reassessment 2', last: lastW('arjun', '3 Nov'), status: 'In 1 day', tone: 'accent' as const },
+  { id: 'a8', memberId: 'kabir', day: '3', month: 'Dec', kind: 'Reassessment 2', last: lastW('kabir', '5 Nov'), status: 'In 3 days', tone: 'accent' as const },
+  { id: 'a9', memberId: 'rahul', day: '4', month: 'Dec', kind: 'Reassessment 3', last: lastW('rahul', '6 Nov'), status: 'In 4 days', tone: 'accent' as const },
+  { id: 'a10', memberId: 'sneha', day: '5', month: 'Dec', kind: 'Reassessment 2', last: lastW('sneha', '7 Nov'), status: 'In 5 days', tone: 'accent' as const },
+  { id: 'a11', memberId: 'isha', day: '6', month: 'Dec', kind: 'Reassessment 2', last: lastW('isha', '8 Nov'), status: 'In 6 days', tone: 'accent' as const },
+  { id: 'a12', memberId: 'mohit', day: '8', month: 'Dec', kind: 'Reassessment 2', last: lastW('mohit', '10 Nov'), status: 'In 8 days', tone: 'accent' as const },
+  { id: 'a13', memberId: 'ananya', day: '12', month: 'Dec', kind: 'Reassessment 3', last: lastW('ananya', '14 Nov'), status: 'In 12 days', tone: 'accent' as const },
+  { id: 'a14', memberId: 'simran', day: '15', month: 'Dec', kind: 'Reassessment 2', last: lastW('simran', '17 Nov'), status: 'In 15 days', tone: 'accent' as const },
+);
+requests.push(
+  { id: 'r4', tag: 'Workout plan', time: '2 d', memberId: 'kabir', quote: 'Can we add one more leg day?', from: '4 days a week', to: '5 days a week' },
+  { id: 'r5', tag: 'Diet plan', time: '2 d', memberId: 'sneha', quote: 'I am allergic to peanuts now.', from: 'Balanced 1,800', to: 'Peanut free 1,800' },
+  { id: 'r6', tag: 'Goal', time: '3 d', memberId: 'mohit', quote: 'I want to focus on strength next.', from: 'Lose 6 kg', to: 'Build strength' },
+  { id: 'r7', tag: 'Workout plan', time: '3 d', memberId: 'ananya', quote: 'I only have 30 minutes now.', from: '45 min', to: '30 min' },
+  { id: 'r8', tag: 'Diet plan', time: '4 d', memberId: 'karan', quote: 'Can I have more protein in dinner?', from: 'Balanced 1,800', to: 'High protein 1,800' },
+  { id: 'r9', tag: 'Workout plan', time: '4 d', memberId: 'arjun', quote: 'Can I skip Sunday workouts?', from: '5 days a week', to: '4 days a week' },
+  { id: 'r10', tag: 'Goal', time: '5 d', memberId: 'simran', quote: 'Can I aim for 6 kg instead of 4?', from: 'Lose 4 kg', to: 'Lose 6 kg' },
+);
+milestones.push(
+  { id: 'm5', icon: 'trophy', big: '140 kg', label: 'Leg press PR', memberId: 'rahul' },
+  { id: 'm6', icon: 'target', big: '3 kg', label: 'Goal reached', memberId: 'sneha' },
+  { id: 'm7', icon: 'flame', big: '5 weeks', label: 'Streak', memberId: 'nikhil' },
+  { id: 'm8', icon: 'check', big: '4 of 4', label: 'Workouts done', memberId: 'mohit' },
+  { id: 'm9', icon: 'trophy', big: '60 kg', label: 'Bench press PR', memberId: 'rohan' },
+  { id: 'm10', icon: 'flame', big: '9 weeks', label: 'Streak', memberId: 'ananya' },
+);
+behind.push(
+  { memberId: 'karan', goal: 'Lose 10 kg by 31 Jan', done: 0.2, expect: 0.35, amount: '2 of 10 kg' },
+  { memberId: 'arjun', goal: 'Gain 4 kg by 15 Jan', done: 0.5, expect: 0.65, amount: '2 of 4 kg' },
+  { memberId: 'simran', goal: 'Build strength by 20 Jan', done: 0.33, expect: 0.5, amount: '4 of 12 weeks' },
+  { memberId: 'tanvi', goal: 'Tone up by 10 Jan', done: 0.1, expect: 0.25, amount: '1 of 6 weeks' },
+  { memberId: 'pooja', goal: 'Lose 5 kg by 31 Jan', done: 0.12, expect: 0.25, amount: '0.6 of 5 kg' },
+);

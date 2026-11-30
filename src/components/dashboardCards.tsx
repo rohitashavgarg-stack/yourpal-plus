@@ -55,13 +55,13 @@ export function CountTiles({ items }: { items: { n: number; label: string; tone?
   );
 }
 
-export function PtActionCard({ p }: { p: PtCard }) {
+export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
   const m = memberById(p.memberId);
   const { done } = useStore();
   const isDone = done[m.id];
   const warn = p.stripTone === 'warn';
   return (
-    <View style={{ width: 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, gap: 16 }}>
+    <View style={{ width: full ? '100%' : 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: warn ? c.amber : c.good }} />
@@ -136,12 +136,12 @@ export function ThreadRow({ t, last }: { t: Thread; last?: boolean }) {
   );
 }
 
-export function RequestCard({ r }: { r: Request }) {
+export function RequestCard({ r, full }: { r: Request; full?: boolean }) {
   const m = memberById(r.memberId);
   const Icon = r.tag === 'Diet plan' ? Utensils : r.tag === 'Goal' ? Target : Dumbbell;
   const { showToast } = useStore();
   return (
-    <Card style={{ width: 288 }} pad={16}>
+    <Card style={{ width: full ? '100%' : 288 }} pad={16}>
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ height: 28, borderRadius: 14, backgroundColor: c.accentFill, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -169,7 +169,7 @@ export function RequestCard({ r }: { r: Request }) {
   );
 }
 
-export function DateCard({ r }: { r: { memberId: string; day: string; month: string; kind: string; last: string; status: string; tone: 'warn' | 'accent' } }) {
+export function DateCard({ r, full }: { full?: boolean; r: { memberId: string; day: string; month: string; kind: string; last: string; status: string; tone: 'warn' | 'accent' } }) {
   const m = memberById(r.memberId);
   const warn = r.tone === 'warn';
   const col = warn ? c.amber : c.accent;
@@ -179,7 +179,7 @@ export function DateCard({ r }: { r: { memberId: string; day: string; month: str
       onPress={() => router.push('/member/' + m.id)}
       accessibilityRole="button"
       accessibilityLabel={m.name + ', ' + r.kind + ', ' + r.status}
-      style={{ width: 264, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, gap: 12 }}
+      style={{ width: full ? '100%' : 264, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, gap: 12 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar name={m.name} size={44} />
@@ -307,12 +307,12 @@ const MS_ART: Record<string, { kind: HeroKind; hue: Hue }> = {
 };
 
 // One milestone, with its own solid object: a trophy for a PR, a target for a goal, a flame for a streak, a tick for finished workouts.
-export function MilestoneCard({ m }: { m: { icon: string; big: string; label: string; memberId: string } }) {
+export function MilestoneCard({ m, full }: { m: { icon: string; big: string; label: string; memberId: string }; full?: boolean }) {
   const art = MS_ART[m.icon] ?? MS_ART.trophy;
   const mem = memberById(m.memberId);
   const { showToast } = useStore();
   return (
-    <View style={{ width: 158, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden' }}>
+    <View style={{ width: full ? '100%' : 158, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden' }}>
       <View style={{ height: 78, alignItems: 'flex-end', paddingRight: 8, paddingTop: 6 }}>
         <Hero3D kind={art.kind} hue={art.hue} size={72} />
       </View>
@@ -426,5 +426,18 @@ export function MemberRailCard({ id }: { id: string }) {
         <PinButton pinned={pinned} name={m.name} top={44} onPress={() => setPinned((p) => !p)} />
       </View>
     </View>
+  );
+}
+
+// The last card of a rail: how many more there are, and a way to the whole list.
+export function SeeAllCard({ label, count, onPress, width = 150 }: { label: string; count: number; onPress: () => void; width?: number }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label + ', see all ' + count} onPress={onPress} style={{ width, alignSelf: 'stretch', minHeight: 140, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+        <ArrowRight size={20} color={c.ink} />
+      </View>
+      <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink, textAlign: 'center' }}>{'See all ' + count}</Text>
+      <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted, textAlign: 'center' }}>{label}</Text>
+    </Pressable>
   );
 }
