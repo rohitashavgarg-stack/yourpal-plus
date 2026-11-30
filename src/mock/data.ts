@@ -89,7 +89,7 @@ export type Thread = {
   flag?: string;
 };
 export const threads: Thread[] = [
-  { id: 'aarav', memberId: 'aarav', name: 'Aarav Mehta', last: 'Knee felt tight on squats today.', time: '2 min', unread: 1, flag: 'Mentions pain' },
+  { id: 'aarav', memberId: 'aarav', name: 'Aarav Mehta', last: 'Knee felt tight on squats today.', time: '2 min', unread: 4, flag: 'Mentions pain' },
   { id: 'diya', memberId: 'diya', name: 'Diya Nair', last: 'Did my protein plan change?', time: '1 h', unread: 1 },
   { id: 'vikram', memberId: 'vikram', name: 'Vikram Joshi', last: 'Can we shift Friday\'s session?', time: 'Sun', unread: 2, flag: 'No reply for 4 days' },
   { id: 'kabir', memberId: 'kabir', name: 'Kabir Shah', last: 'Thanks, see you Thursday.', time: 'Sat', unread: 0 },

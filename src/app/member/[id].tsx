@@ -137,8 +137,8 @@ function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ s
         <CardEdge radius={20} />
       </Pressable>
       {count ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: -8, right: -6, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.btn, borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 12, lineHeight: 16, color: c.white }}>{count}</Text>
+        <View pointerEvents="none" style={{ position: 'absolute', top: -11, right: -9, minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 8, backgroundColor: '#E5484D', borderWidth: 3, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 20, color: '#FFFFFF' }}>{count}</Text>
         </View>
       ) : null}
     </View>
