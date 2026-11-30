@@ -6,7 +6,7 @@ import { c } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
-import { FloorBanner, NewMembersDeck } from '@/components/memberCards';
+import { NewMembersDeck } from '@/components/memberCards';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
@@ -50,8 +50,6 @@ export default function Dashboard() {
 
   return (
     <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
-      <FloorBanner bleed={ins.top + 8 + 56 + 12} tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
-
       {isEmpty ? (
         <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.goodFill, alignItems: 'center', justifyContent: 'center' }}><Check size={32} color={c.good} /></View>

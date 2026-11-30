@@ -9,11 +9,11 @@ function Caret() {
     o.value = withRepeat(withSequence(withTiming(0, { duration: 500 }), withTiming(1, { duration: 500 })), -1);
   }, [o]);
   const st = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={[{ width: 2, height: 26, borderRadius: 1, backgroundColor: c.btn }, st]} />;
+  return <Animated.View style={[{ width: 2, height: 26, borderRadius: 1, backgroundColor: c.white }, st]} />;
 }
 
 // Six boxes over one hidden input, as in the member app: it works with paste, SMS autofill and every keyboard.
-export function OtpInput({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+export function OtpInput({ value, onChange, autoFocus, glass }: { value: string; onChange: (v: string) => void; autoFocus?: boolean; glass?: boolean }) {
   const ref = useRef<TextInputInstance>(null);
   return (
     <Pressable accessibilityLabel="Verification code" onPress={() => ref.current?.focus()}>
@@ -29,8 +29,8 @@ export function OtpInput({ value, onChange, autoFocus }: { value: string; onChan
                 height: 58,
                 borderRadius: radii.md,
                 borderWidth: 1,
-                borderColor: cur ? c.btn : d ? 'rgba(255,255,255,0.5)' : c.line,
-                backgroundColor: cur ? 'rgba(76,130,247,0.14)' : c.surface,
+                borderColor: glass ? (cur ? 'rgba(255,255,255,0.6)' : d ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.26)') : cur ? c.btn : d ? 'rgba(255,255,255,0.5)' : c.line,
+                backgroundColor: glass ? (cur ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.1)') : cur ? 'rgba(76,130,247,0.14)' : c.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}

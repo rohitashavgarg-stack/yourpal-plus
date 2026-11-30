@@ -243,9 +243,14 @@ export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', b
         <ProgressiveBlur height={ins.top + 8 + 56 + extra + 28} solid={ins.top + 8 + 56 + extra} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <GlassBtn label={backText ?? (close ? 'Close' : 'Back')} width={backText ? 88 : undefined} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
-          {backText ? <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{backText}</Text> : close ? <X size={20} color={c.ink} /> : <ArrowLeft size={20} color={c.ink} />}
-        </GlassBtn>
+        {/* with backText the page is being edited: that word (Cancel) is a pill on the right, and the left stays empty so the title stays centred */}
+        {backText ? (
+          <View style={{ width: 88 }} />
+        ) : (
+          <GlassBtn label={close ? 'Close' : 'Back'} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
+            {close ? <X size={20} color={c.ink} /> : <ArrowLeft size={20} color={c.ink} />}
+          </GlassBtn>
+        )}
         {person ? (
           <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + person.name} disabled={!person.onPress} onPress={person.onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 44 }}>
             <Avatar name={person.name} size={40} />
@@ -261,7 +266,11 @@ export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', b
           </Pressable>
         )}
         {right}
-        {onMore ? (
+        {backText ? (
+          <GlassBtn label={backText} width={88} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{backText}</Text>
+          </GlassBtn>
+        ) : onMore ? (
           <GlassBtn label={moreLabel} onPress={onMore}>
             {moreIcon ?? <MoreHorizontal size={20} color={c.ink} />}
           </GlassBtn>

@@ -10,7 +10,7 @@ const EDGE = hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)';
 // Same text fields as the member app (design-system Input): 56 px, radius 28, glass fill, Geist medium 16 for the text.
 // The focus outline is drawn over the edge by its own layer (a 1.5 px blue line and a soft outer halo) that fades in, so the box never changes size
 // and the line is even all the way round. Amber on error.
-export function Field({ error, leading, trailing, style, solid, ...rest }: TextInputProps & { error?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; solid?: boolean }) {
+export function Field({ error, leading, trailing, style, solid, glass, ...rest }: TextInputProps & { error?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; solid?: boolean; glass?: boolean }) {
   const [focus, setFocus] = useState(false);
   const f = useSharedValue(0);
   useEffect(() => {
@@ -24,11 +24,11 @@ export function Field({ error, leading, trailing, style, solid, ...rest }: TextI
   return (
     <View style={{ height: H }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: RAD + 4, borderWidth: 3, borderColor: col + '33' }, show]} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: H, borderRadius: RAD, borderWidth: 1, borderColor: solid ? c.line : EDGE, backgroundColor: solid ? (focus ? 'rgba(76,130,247,0.14)' : c.surface) : undefined, overflow: 'hidden', paddingHorizontal: 18, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: H, borderRadius: RAD, borderWidth: 1, borderColor: glass ? (focus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.26)') : solid ? c.line : EDGE, backgroundColor: glass ? (focus ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.1)') : solid ? (focus ? 'rgba(76,130,247,0.14)' : c.surface) : undefined, overflow: 'hidden', paddingHorizontal: 18, gap: 10 }}>
         {solid ? null : <GlassBackdrop radius={radii.xl} tint="rgba(26,31,40,0.62)" />}
         {leading}
         <TextInput
-          placeholderTextColor="#B4BBC8"
+          placeholderTextColor={glass ? 'rgba(255,255,255,0.6)' : '#B4BBC8'}
           {...rest}
           onFocus={(e) => {
             setFocus(true);
@@ -48,9 +48,9 @@ export function Field({ error, leading, trailing, style, solid, ...rest }: TextI
 }
 
 // The box of a field without a text input (a button that looks like a field, like the country code).
-export function FieldBox({ children, style, solid }: { children: React.ReactNode; style?: object; solid?: boolean }) {
+export function FieldBox({ children, style, solid, glass }: { children: React.ReactNode; style?: object; solid?: boolean; glass?: boolean }) {
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', height: solid ? 58 : 56, borderRadius: solid ? radii.md : radii.xl, borderWidth: 1, borderColor: solid ? c.line : EDGE, backgroundColor: solid ? c.surface : undefined, overflow: 'hidden', paddingHorizontal: 14, gap: 8 }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', height: solid ? 58 : 56, borderRadius: solid ? radii.md : radii.xl, borderWidth: 1, borderColor: glass ? 'rgba(255,255,255,0.26)' : solid ? c.line : EDGE, backgroundColor: glass ? 'rgba(255,255,255,0.1)' : solid ? c.surface : undefined, overflow: 'hidden', paddingHorizontal: 14, gap: 8 }, style]}>
       {solid ? null : <GlassBackdrop radius={radii.xl} tint="rgba(26,31,40,0.62)" />}
       {children}
     </View>
