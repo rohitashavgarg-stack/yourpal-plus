@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -65,7 +65,6 @@ function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: s
   return (
     <Animated.View style={[{ position: 'absolute', left, top, width: cardW, transformOrigin: '50% 9.5px' } as never, st]}>
       <Pressable accessibilityRole="button" accessibilityLabel={it.pose + ' picture, ' + it.date} onPress={it.onPress} style={{ width: cardW, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 12 }}>
-        <View style={{ position: 'absolute', top: 4, left: cardW / 2 - 6, width: 9, height: 9, borderRadius: 5, backgroundColor: c.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }} />
         <Image source={{ uri: it.uri }} resizeMode="cover" style={{ width: '100%', height: imgH, marginTop: 8, borderRadius: 12, backgroundColor: c.surface2 }} />
         <Text style={{ marginTop: 10, fontFamily: font.geist600, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{it.pose}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{it.date}</Text>
@@ -87,6 +86,7 @@ function HangingRow({ items, cardW, sway }: { items: { pose: string; date: strin
       })}
       {/* the thread runs in front of the cards, through each hole, so it is one unbroken line from end to end */}
       <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0, zIndex: 5 }} pointerEvents="none">
+        {items.map((_, i) => { const cx = pad + i * (cardW + gap) + cardW / 2; return <Circle key={i} cx={cx} cy={threadY(cx)} r={5.5} fill={c.bg} stroke="rgba(255,255,255,0.18)" strokeWidth={1} />; })}
         <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
       </Svg>
     </View>
