@@ -423,7 +423,7 @@ export default function Draft() {
                   <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
                 </View>
                 <View style={{ gap: 12 }}>
-                  <Stepper label="Plan length" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setWeeksN((x) => x - 2)} onPlus={() => setWeeksN((x) => x + 2)} />
+                  <Stepper label="Plan duration" value={String(weeksN)} unit="weeks" canMinus={weeksN > 2} canPlus={weeksN < 24} onMinus={() => setWeeksN((x) => x - 2)} onPlus={() => setWeeksN((x) => x + 2)} />
                 </View>
                 <View>
                   <Label value={cycle + (cycle === 1 ? ' day' : ' days')} hint="After how many days the workout starts over. For example 7 days repeats every 7 days.">Repetition cycle</Label>
