@@ -11,14 +11,14 @@ type P = { x: X; set: (k: string, v: any) => void };
 const Group = ({ t, children }: { t: string; children: React.ReactNode }) => <View style={{ gap: 10 }}><Caps t={t} />{children}</View>;
 
 /** Pick one number from a short run, as round buttons. */
-function Grid({ values, value, onChange, label, suffix }: { values: number[]; value: number | null; onChange: (n: number) => void; label: string; suffix?: string }) {
+function Grid({ values, value, onChange, label, suffix, text }: { values: number[]; value: number | null; onChange: (n: number) => void; label: string; suffix?: string; text?: (n: number) => string }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {values.map((n) => {
         const on = n === value;
         return (
-          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={n + (suffix ? ' ' + suffix : '')} onPress={() => onChange(n)} style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-            <Text style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 26, color: on ? c.dark : c.ink }}>{n}</Text>
+          <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={text ? text(n) : n + (suffix ? ' ' + suffix : '')} onPress={() => onChange(n)} style={{ minWidth: 64, height: 64, paddingHorizontal: 16, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 26, color: on ? c.dark : c.ink }}>{text ? text(n) : n}</Text>
           </Pressable>
         );
       })}
@@ -62,8 +62,8 @@ export function FrequencyStep({ x, set }: P) {
   return (
     <View style={{ gap: 24 }}>
       <Heading title="Workouts a week" sub="How many days can your client train?" />
-      <Grid label="Workouts a week" suffix="days" values={[1, 2, 3, 4, 5, 6, 7]} value={x.freq ?? null} onChange={(n) => set('freq', n)} />
-      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{x.freq ? x.freq + (x.freq === 1 ? ' day' : ' days') + ' a week' : 'Pick the number of days'}</Text>
+      <Grid label="Workouts a week" text={(n) => (n === 7 ? 'Daily' : n + 'x')} values={[1, 2, 3, 4, 5, 6, 7]} value={x.freq ?? null} onChange={(n) => set('freq', n)} />
+      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{x.freq ? (x.freq === 7 ? 'Every day' : x.freq + (x.freq === 1 ? ' day' : ' days') + ' a week') : 'Pick the number of days'}</Text>
     </View>
   );
 }

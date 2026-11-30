@@ -48,7 +48,7 @@ function Summary({ a }: { a: Answers }) {
           row('Body fat', a.fatNotSure ? 'Not sure' : a.bodyFat == null ? 'Not entered' : a.bodyFat + '%'),
           row('Sleep and water', n(x.sleep, 'h') + ', ' + n(x.water, 'L')),
           row('Activity level', x.activity ?? 'Not entered'),
-          row('Workouts a week', n(x.freq, 'days')),
+          row('Workouts a week', (x.freq == null ? 'Not entered' : x.freq === 7 ? 'Daily' : x.freq + 'x a week')),
           row('Injuries and diseases', list(x.injury)),
           row('Next assessment', x.next ? 'In ' + x.next + ' weeks' : 'Not entered'),
         ]}
