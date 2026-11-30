@@ -7,7 +7,7 @@ import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { Card } from '@/ui/primitives';
 import { BmiBar } from '@/ui/BmiBar';
-import { BodyFigure } from '@/ui/BodyFigure';
+import { BodyHero } from '@/components/BodyHero';
 import { PageHeader } from '@/ui/Shell';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 
@@ -36,19 +36,7 @@ export default function BodyPage() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 88, paddingHorizontal: 16, paddingBottom: 60, gap: 12 }}>
         <Card pad={16}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1, gap: 12 }}>
-              <View style={{ borderRadius: 18, backgroundColor: c.surface2, padding: 14, gap: 2 }}>
-                <Text style={{ fontFamily: font.geist400, fontSize: 12.5, color: c.muted }}>Height</Text>
-                <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 30, color: c.ink }}>{m.heightCm}<Text style={{ fontSize: 14, color: c.muted }}> cm</Text></Text>
-              </View>
-              <View style={{ borderRadius: 18, backgroundColor: c.surface2, padding: 14, gap: 2 }}>
-                <Text style={{ fontFamily: font.geist400, fontSize: 12.5, color: c.muted }}>Weight</Text>
-                <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 30, color: c.ink }}>{m.weightKg.toFixed(1)}<Text style={{ fontSize: 14, color: c.muted }}> kg</Text></Text>
-              </View>
-            </View>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><BodyFigure width={110} height={280} /></View>
-          </View>
+          <BodyHero heightCm={m.heightCm} weightKg={m.weightKg} fat={fatNow} />
         </Card>
         <Card pad={16}>
           <BmiBar bmi={bmi} />

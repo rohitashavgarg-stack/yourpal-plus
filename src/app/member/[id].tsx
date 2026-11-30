@@ -20,6 +20,7 @@ import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { ContextMenu } from '@/ui/ContextMenu';
 import { BmiBar } from '@/ui/BmiBar';
+import { BodyHero } from '@/components/BodyHero';
 import { sharedPhotos } from '@/mock/photos';
 
 // The member page, kept lean: who they are, the goal, the assessments, the plans, the sessions and the progress.
@@ -372,14 +373,7 @@ export default function MemberPage() {
             <Pressable onPress={() => router.push(('/body/' + m.id) as never)} accessibilityRole="button" accessibilityLabel={'Body composition, BMI ' + bmi.toFixed(1) + ', open'}>
               <Card pad={16}>
                 <View style={{ gap: 12 }}>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    {[{ k: 'Height', v: m.heightCm + ' cm' }, { k: 'Weight', v: m.weightKg.toFixed(1) + ' kg' }, { k: 'Body fat', v: 24.5 + (m.age % 4) / 2 + '%' }].map((x) => (
-                      <View key={x.k} style={{ flex: 1, borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 2 }}>
-                        <Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}>{x.k}</Text>
-                        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.v}</Text>
-                      </View>
-                    ))}
-                  </View>
+                  <BodyHero heightCm={m.heightCm} weightKg={m.weightKg} fat={24.5 + (m.age % 4) / 2} />
                   <BmiBar bmi={bmi} />
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                     <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>See the full composition</Text>
