@@ -11,21 +11,23 @@ import { goBack } from '@/ui/nav';
 import { Answers, Kind, StepKey, TITLE, stepsFor } from '@/features/assess/flow';
 import { HeightStep } from '@/features/assess/HeightStep';
 import { DaysStep, GoalStep, WeightStep } from '@/features/assess/GoalSteps';
+import { DEFAULT_MEASURES, MeasureStep } from '@/features/assess/MeasureStep';
 
 // The first assessment, one flow for diet and workout: the screens the trainer sees depend on the programme. Close on top, a progress bar, the screen, Back and Continue at the bottom.
 // Screens we have not designed yet show a placeholder; each is replaced as its design is agreed.
 export default function Assess() {
-  const { m: mid, kind: kindParam } = useLocalSearchParams<{ m: string; kind?: string }>();
+  const { m: mid, kind: kindParam, step: stepParam } = useLocalSearchParams<{ m: string; kind?: string; step?: string }>();
   const id = (mid as string) ?? 'aarav';
   const m = memberById(id);
   const kind: Kind = kindParam === 'diet' ? 'diet' : 'workout';
   const ins = useSafeAreaInsets();
-  const [i, setI] = useState(0);
+  // ?step=measure opens the flow on that screen, so a screen can be looked at on its own
+  const [i, setI] = useState(() => Math.max(0, stepsFor(kind, 'Weight loss').indexOf(stepParam as StepKey)));
   // the goal starts from what the member already has on file, and the target from the kilos in it
   const [a, setA] = useState<Answers>(() => {
     const goal = /lose/i.test(m.goal) ? 'Weight loss' : /gain/i.test(m.goal) ? (/muscle/i.test(m.goal) ? 'Muscle gain' : 'Weight gain') : /strength/i.test(m.goal) ? 'Strength' : 'General fitness';
     const kg = parseFloat((/(d+(?:.d+)?)s*kg/.exec(m.goal) ?? [])[1] ?? '5');
-    return { goal, targetKg: Math.round((m.weightKg + (goal === 'Weight gain' ? kg : -kg)) * 10) / 10, days: 90, heightCm: m.heightCm, weightKg: m.weightKg };
+    return { goal, targetKg: Math.round((m.weightKg + (goal === 'Weight gain' ? kg : -kg)) * 10) / 10, days: 90, heightCm: m.heightCm, weightKg: m.weightKg, measures: DEFAULT_MEASURES };
   });
   const steps = stepsFor(kind, a.goal);
   const step: StepKey = steps[i];
@@ -44,6 +46,8 @@ export default function Assess() {
     <DaysStep days={a.days} onChange={(v) => setA((x) => ({ ...x, days: v }))} />
   ) : step === 'weight' ? (
     <WeightStep title="What is the weight today?" sub="Step on the scale and enter it." label="Weight" kg={a.weightKg} onChange={(v) => setA((x) => ({ ...x, weightKg: v }))} />
+  ) : step === 'measure' ? (
+    <MeasureStep values={a.measures} onChange={(v) => setA((x) => ({ ...x, measures: v }))} />
   ) : step === 'height' ? (
     <HeightStep cm={a.heightCm} onChange={(v) => setA((x) => ({ ...x, heightCm: v }))} />
   ) : (

@@ -1,5 +1,6 @@
 // The first assessment of a member as one flow. It starts with the goal, then (for a weight goal) the target weight, then the days to reach it, then the numbers about the body today.
 // The screens a trainer sees depend on the programme (diet or workout) and on the goal. A screen not designed yet shows a placeholder until its look is agreed.
+import type { Measures } from './MeasureStep';
 export type Kind = 'diet' | 'workout';
 export type StepKey = 'goal' | 'target' | 'days' | 'weight' | 'height' | 'measure' | 'bodyfat' | 'sleep' | 'activity' | 'frequency' | 'water' | 'habits' | 'dietpref' | 'disliked' | 'level' | 'bca' | 'cardio' | 'strength' | 'flex' | 'breath' | 'injury' | 'bp' | 'glucose' | 'next';
 
@@ -22,4 +23,4 @@ export const TITLE: Record<StepKey, string> = {
 };
 
 /** What has been entered so far, kept while the flow is open. */
-export type Answers = { goal: string; targetKg: number; days: number; heightCm: number; weightKg: number };
+export type Answers = { goal: string; targetKg: number; days: number; heightCm: number; weightKg: number; measures: Measures };
