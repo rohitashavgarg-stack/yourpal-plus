@@ -9,13 +9,53 @@ import { Button } from '@/ui/primitives';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 import { Answers, Kind, StepKey, TITLE, isWeightGoal, stepsFor } from '@/features/assess/flow';
-import { GoalTimeStep } from '@/features/assess/GoalTimeStep';
+import { DurationStep, TargetStep } from '@/features/assess/TargetStep';
+import { BodyFatStep } from '@/features/assess/BodyFatStep';
+import * as M from '@/features/assess/MoreSteps';
+import { genderOf } from '@/mock/activity';
 import { HeightStep } from '@/features/assess/HeightStep';
 import { GoalStep, WeightStep } from '@/features/assess/GoalSteps';
 import { DEFAULT_MEASURES, MeasureStep } from '@/features/assess/MeasureStep';
+import { Heading } from '@/features/assess/parts';
 
 // The first assessment, one flow for diet and workout: the screens the trainer sees depend on the programme. Close on top, a progress bar, the screen, Back and Continue at the bottom.
 // Screens we have not designed yet show a placeholder; each is replaced as its design is agreed.
+const row = (l: string, v: string) => (
+  <View key={l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.line }}>
+    <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{l}</Text>
+    <Text style={{ flexShrink: 1, textAlign: 'right', fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>{v}</Text>
+  </View>
+);
+
+/** What was entered, in one list, before it is saved. */
+function Summary({ a }: { a: Answers }) {
+  const x = a.x;
+  const list = (v?: string[]) => (v && v.length ? v.join(', ') : 'Not entered');
+  const n = (v: unknown, u: string) => (v == null || v === '' ? 'Not entered' : v + ' ' + u);
+  const ms = Object.entries(a.measures).filter(([, v]) => v != null).length;
+  return (
+    <View style={{ gap: 20 }}>
+      <Heading title="Review" sub="Check the numbers, then finish. Coach Vikram sees them straight away." />
+      <View>
+        {[
+          row('Goal', a.goal),
+          ...(isWeightGoal(a.goal) ? [row('Target weight', a.targetKg + ' kg')] : []),
+          row('Duration', a.days + ' days'),
+          row('Weight', a.weightKg + ' kg'),
+          row('Height', a.heightCm + ' cm'),
+          row('Body measurements', ms ? ms + ' of 6 taken' : 'Not entered'),
+          row('Body fat', a.fatNotSure ? 'Not sure' : a.bodyFat == null ? 'Not entered' : a.bodyFat + '%'),
+          row('Sleep and water', n(x.sleep, 'h') + ', ' + n(x.water, 'L')),
+          row('Activity level', x.activity ?? 'Not entered'),
+          row('Workouts a week', n(x.freq, 'days')),
+          row('Injuries and diseases', list(x.injury)),
+          row('Next assessment', x.next ? 'In ' + x.next + ' weeks' : 'Not entered'),
+        ]}
+      </View>
+    </View>
+  );
+}
+
 export default function Assess() {
   const { m: mid, kind: kindParam, step: stepParam } = useLocalSearchParams<{ m: string; kind?: string; step?: string }>();
   const id = (mid as string) ?? 'aarav';
@@ -28,7 +68,7 @@ export default function Assess() {
   const [a, setA] = useState<Answers>(() => {
     const goal = /lose/i.test(m.goal) ? 'Weight loss' : /gain/i.test(m.goal) ? (/muscle/i.test(m.goal) ? 'Muscle gain' : 'Weight gain') : /strength/i.test(m.goal) ? 'Strength' : 'General fitness';
     const kg = parseFloat((/(d+(?:.d+)?)s*kg/.exec(m.goal) ?? [])[1] ?? '5');
-    return { goal, targetKg: Math.round((m.weightKg + (goal === 'Weight gain' ? kg : -kg)) * 10) / 10, days: 90, heightCm: m.heightCm, weightKg: m.weightKg, measures: DEFAULT_MEASURES };
+    return { goal, targetKg: Math.round((m.weightKg + (goal === 'Weight gain' ? kg : -kg)) * 10) / 10, days: 90, heightCm: m.heightCm, weightKg: m.weightKg, measures: DEFAULT_MEASURES, bodyFat: null, fatNotSure: false, x: {} };
   });
   const steps = stepsFor(kind, a.goal);
   const step: StepKey = steps[i];
@@ -37,10 +77,25 @@ export default function Assess() {
   const next = () => (last ? goBack('/member/' + id) : setI((v) => v + 1));
   const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
 
+  const px = { x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
+  const MORE: Partial<Record<StepKey, React.ReactNode>> = {
+    sleepwater: <M.SleepWaterStep {...px} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
+    bca: <M.BcaStep {...px} />, cardio: <M.CardioStep {...px} />, strength: <M.StrengthStep {...px} />, flex: <M.FlexStep {...px} />, breath: <M.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
+  };
+  const more = MORE[step];
+
   const body = step === 'goal' ? (
     <GoalStep goal={a.goal} onChange={(g) => setA((x) => ({ ...x, goal: g }))} />
-  ) : step === 'goaltime' ? (
-    <GoalTimeStep goal={a.goal} weighGoal={isWeightGoal(a.goal)} targetKg={a.targetKg} onTarget={(v) => setA((x) => ({ ...x, targetKg: v }))} days={a.days} onDays={(d) => setA((x) => ({ ...x, days: d }))} fromKg={m.weightKg} />
+  ) : step === 'target' ? (
+    <TargetStep goal={a.goal} targetKg={a.targetKg} onTarget={(v) => setA((x) => ({ ...x, targetKg: v }))} fromKg={m.weightKg} />
+  ) : step === 'days' ? (
+    <DurationStep goal={a.goal} weighGoal={isWeightGoal(a.goal)} days={a.days} onDays={(d) => setA((x) => ({ ...x, days: d }))} targetKg={a.targetKg} fromKg={m.weightKg} />
+  ) : step === 'bodyfat' ? (
+    <BodyFatStep female={genderOf(m) === 'Female'} pct={a.bodyFat} notSure={a.fatNotSure} onChange={(p, n) => setA((x) => ({ ...x, bodyFat: p, fatNotSure: n }))} />
+  ) : step === 'summary' ? (
+    <Summary a={a} />
+  ) : more ? (
+    more
   ) : step === 'weight' ? (
     <WeightStep title="What is the weight today?" sub="Step on the scale and enter it." label="Weight" kg={a.weightKg} onChange={(v) => setA((x) => ({ ...x, weightKg: v }))} />
   ) : step === 'measure' ? (

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { c, font } from '@/theme/tokens';
+import { Field } from '@/ui/Field';
 
 // Small pieces the assessment screens share.
 
@@ -31,6 +32,70 @@ export function BigNumber({ title, big, unit, hint, size = 76, align = 'center',
     </View>
   );
 }
+
+/** The title and one sentence at the top of every screen. */
+export const Heading = ({ title, sub }: { title: string; sub?: string }) => (
+  <View style={{ gap: 4 }}>
+    <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{title}</Text>
+    {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{sub}</Text> : null}
+  </View>
+);
+
+/** A text field for a number with its unit on the right. Outside its limits it turns amber and the value is not taken; empty is allowed while typing. */
+export function NumField({ label, value, onChange, unit, lo, hi, decimal, placeholder, hint }: { label: string; value: number | null; onChange: (n: number | null) => void; unit: string; lo: number; hi: number; decimal?: boolean; placeholder?: string; hint?: boolean }) {
+  const [text, setText] = useState(value == null ? '' : String(value));
+  const [bad, setBad] = useState(false);
+  const take = (t: string) => {
+    const clean = t.replace(',', '.').replace(decimal ? /[^\d.]/g : /\D/g, '');
+    setText(clean);
+    if (clean === '') { setBad(false); onChange(null); return; }
+    const n = parseFloat(clean);
+    if (!isFinite(n) || n < lo || n > hi) { setBad(true); return; }
+    setBad(false); onChange(n);
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Field solid error={bad} value={text} onChangeText={take} keyboardType={decimal ? 'decimal-pad' : 'number-pad'} placeholder={placeholder ?? label} accessibilityLabel={label + ' in ' + unit} trailing={<Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.muted }}>{unit}</Text>} />
+      {bad || hint ? <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: bad ? c.amber : c.muted }}>{'Between ' + lo + ' and ' + hi + ' ' + unit}</Text> : null}
+    </View>
+  );
+}
+
+/** One of several choices as full-width cards with a title and a quiet line. */
+export function Options<T extends string>({ value, onChange, options, label }: { value: T | null; onChange: (v: T) => void; options: { value: T; title: string; sub?: string }[]; label: string }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: 10 }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={o.title} onPress={() => { try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch { /* no haptics */ } onChange(o.value); }} style={{ minHeight: 64, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, justifyContent: 'center', gap: 2, backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.white : c.line }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{o.title}</Text>
+            {o.sub ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{o.sub}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Any number of choices as pills (several can be on). */
+export function Pills({ values, onChange, options, label }: { values: string[]; onChange: (v: string[]) => void; options: string[]; label: string }) {
+  return (
+    <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map((o) => {
+        const on = values.includes(o);
+        return (
+          <Pressable key={o} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={o} onPress={() => onChange(on ? values.filter((v) => v !== o) : [...values, o])} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{o}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A small caps label above a group. */
+export const Caps = ({ t }: { t: string }) => <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, letterSpacing: 1.2, color: c.muted }}>{t.toUpperCase()}</Text>;
 
 /** A compact switch between two units, such as cm and ft + in. */
 export function UnitPill<T extends string>({ options, value, onChange, label, center }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; center?: boolean }) {
