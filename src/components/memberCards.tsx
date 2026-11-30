@@ -3,7 +3,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
-import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { ArrowRight, Check, ChevronRight, Pin, UserPlus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
@@ -28,18 +28,19 @@ function SharedPair({ shots, name, onLift, onTap }: { shots: string[]; name: str
     .minDistance(3)
     .onStart(() => { runOnJS(onLift)(true); })
     .onUpdate((e) => { tx.value = e.translationX; ty.value = e.translationY; p.value = Math.min(Math.hypot(e.translationX, e.translationY) / 120, 1); })
-    .onFinalize(() => { tx.value = withSpring(0, { damping: 16 }); ty.value = withSpring(0, { damping: 16 }); p.value = withSpring(0, { damping: 16 }, (done) => { if (done) runOnJS(onLift)(false); }); });
+    .onFinalize(() => { const t = { duration: 220, easing: Easing.out(Easing.quad) }; tx.value = withTiming(0, t); ty.value = withTiming(0, t); p.value = withTiming(0, t, (done) => { if (done) runOnJS(onLift)(false); }); });
   const tap = Gesture.Tap().maxDistance(6).onEnd(() => { runOnJS(onTap)(); });
   const box = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: 1 + p.value * 2.6 }] }));
-  const one = useAnimatedStyle(() => ({ left: p.value * -2, transform: [{ rotate: -8 * (1 - p.value) + 'deg' }] }));
-  const two = useAnimatedStyle(() => ({ left: 22 + p.value * 24, transform: [{ rotate: 7 * (1 - p.value) + 'deg' }] }));
+  const edge = (q: number) => ({ borderWidth: 2 * (1 - q), borderRadius: 11 - 8 * q });
+  const one = useAnimatedStyle(() => ({ left: p.value * -2, ...edge(p.value), transform: [{ rotate: -8 * (1 - p.value) + 'deg' }] }));
+  const two = useAnimatedStyle(() => ({ left: 22 + p.value * 24, ...edge(p.value), transform: [{ rotate: 7 * (1 - p.value) + 'deg' }] }));
   const styles = [one, two];
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
       <Animated.View accessible accessibilityRole="button" accessibilityLabel={'Pictures shared by ' + name + '. Drag to look closer.'} style={[{ position: 'absolute', right: 22, bottom: 8, height: 48, width: 62, zIndex: 60 }, box]}>
         {shots.map((u, i) => (
-          <Animated.View key={i} style={[{ position: 'absolute', top: 0, width: 40, height: 48, borderRadius: 11, overflow: 'hidden', backgroundColor: c.surface2, borderWidth: 2, borderColor: c.card, zIndex: i }, styles[i]]}>
-            <Image source={{ uri: u }} {...({ draggable: false } as object)} style={{ width: 36, height: 44 }} />
+          <Animated.View key={i} style={[{ position: 'absolute', top: 0, width: 40, height: 48, overflow: 'hidden', backgroundColor: c.surface2, borderColor: c.card, zIndex: i }, styles[i]]}>
+            <Image source={{ uri: u }} {...({ draggable: false } as object)} style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         ))}
       </Animated.View>
@@ -51,10 +52,10 @@ function SharedPair({ shots, name, onLift, onTap }: { shots: string[]; name: str
 const GOLD = '#F2C94C';
 function PtTab() {
   const [w, setW] = useState(300);
-  const h = 30, r = 22;
+  const h = 28, r = 16;
   const id = useId().replace(/:/g, '');
   return (
-    <View accessible accessibilityLabel="Personal training with Coach Vikram" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: -16, height: h, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityLabel="Personal training with Coach Vikram" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: 10, height: h, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
         <Defs>
           <SvgGrad id={id} x1="0" y1="0" x2="0" y2="1">
