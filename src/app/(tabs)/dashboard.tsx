@@ -90,7 +90,7 @@ export default function Dashboard() {
         <View {...mark('reassess')}>
           <SectionBand hue="orange">
             <SectionBanner title="Assessments" sub={dash.reassessments.length + ' due, first assessments and reassessments'} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
-            <Rail snap={320}>{assessGroups.map((g) => <GroupCard key={g.title} g={g} to="/list/reassess" tint={g.tint} />)}</Rail>
+            <Rail snap={320}>{assessGroups.map((g) => <GroupCard key={g.title} g={g} to="/list/reassess" tint={g.tint} action="Start" />)}</Rail>
           </SectionBand>
         </View>
       ) : null}

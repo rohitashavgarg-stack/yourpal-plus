@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
+import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeftRight, Calendar, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils } from 'lucide-react-native';
@@ -53,16 +55,41 @@ function Blocks({ v, t }: { v: number; t: number }) {
 
 // The pictures the member shared, newest first: the pose and the day.
 const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct'], ['Back', '20 Oct'], ['Front', '20 Sep'], ['Side', '20 Sep'], ['Back', '20 Sep']];
-function PicCard({ pose, date, uri, onPress, width }: { pose: string; date: string; uri: string; onPress: () => void; width?: number }) {
+// The shared pictures hang from a thin wavy thread, like a wall of prints: each card has a hole at the top where the thread passes, and hangs a little crooked.
+const TILT = [-1.4, 1, -0.7, 1.3, -1.1, 0.8, -0.9, 1.2, -0.6];
+const threadY = (x: number) => 22 + 9 * Math.sin(x / 38 + 0.6);
+function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: string; date: string; uri: string; onPress: () => void }; left: number; top: number; cardW: number; imgH: number; tilt: number; k: number; sway?: SharedValue<number> }) {
+  // hangs crooked by its own tilt, and swings a little against the scroll (each card a touch differently)
+  const st = useAnimatedStyle(() => ({ transform: [{ rotate: tilt + (sway ? sway.value * k : 0) + 'deg' }] }));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={pose + ' picture, ' + date} onPress={onPress} style={{ width, borderRadius: 22, backgroundColor: c.card, padding: 8, overflow: 'hidden' }}>
-      <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', aspectRatio: 0.85, borderRadius: 16, backgroundColor: c.surface2 }} />
-      <View style={{ paddingHorizontal: 6, paddingTop: 10, paddingBottom: 6 }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{pose}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{date}</Text>
-      </View>
-      <CardEdge radius={22} />
-    </Pressable>
+    <Animated.View style={[{ position: 'absolute', left, top, width: cardW, transformOrigin: '50% 9.5px' } as never, st]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={it.pose + ' picture, ' + it.date} onPress={it.onPress} style={{ width: cardW, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 12 }}>
+        <View style={{ position: 'absolute', top: 4, left: cardW / 2 - 6, width: 9, height: 9, borderRadius: 5, backgroundColor: c.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 9, height: 1.4, backgroundColor: 'rgba(255,255,255,0.55)' }} />
+        </View>
+        <Image source={{ uri: it.uri }} resizeMode="cover" style={{ width: '100%', height: imgH, marginTop: 8, borderRadius: 12, backgroundColor: c.surface2 }} />
+        <Text style={{ marginTop: 10, fontFamily: font.geist600, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{it.pose}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{it.date}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+function HangingRow({ items, cardW, sway }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number> }) {
+  const gap = 14, pad = 16;
+  const imgH = Math.round((cardW - 24) / 0.95);
+  const total = pad * 2 + items.length * cardW + (items.length - 1) * gap;
+  let d = 'M0 ' + threadY(0).toFixed(1);
+  for (let x = 6; x <= total; x += 6) d += ' L' + x + ' ' + threadY(x).toFixed(1);
+  return (
+    <View style={{ width: total, height: 34 + imgH + 24 + 10 + 44 + 16 }}>
+      <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none">
+        <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+      </Svg>
+      {items.map((it, i) => {
+        const left = pad + i * (cardW + gap);
+        return <HangCard key={i} it={it} left={left} top={threadY(left + cardW / 2) - 9.5} cardW={cardW} imgH={imgH} tilt={TILT[i % TILT.length]} k={0.8 + (i % 3) * 0.25} sway={sway} />;
+      })}
+    </View>
   );
 }
 function H({ children, action, onAction }: { children: string; action?: string; onAction?: () => void }) {
@@ -117,6 +144,15 @@ export default function MemberPage() {
   const [active, setActive] = useState('goal');
   const [scrolled, setScrolled] = useState(false);
   const [allPics, setAllPics] = useState(false);
+  const [rowW, setRowW] = useState(390);
+  // the rail's swing: the faster it scrolls, the further the cards lean back, then they settle with a small wobble
+  const sway = useSharedValue(0);
+  const lastX = useSharedValue(0);
+  const onRailScroll = useAnimatedScrollHandler({
+    onScroll: (e) => { const v = e.contentOffset.x - lastX.value; lastX.value = e.contentOffset.x; sway.value = withTiming(Math.max(-7, Math.min(7, -v * 0.5)), { duration: 80 }); },
+    onEndDrag: () => { sway.value = withSpring(0, { damping: 5, stiffness: 70, mass: 0.8 }); },
+    onMomentumEnd: () => { sway.value = withSpring(0, { damping: 5, stiffness: 70, mass: 0.8 }); },
+  });
   const openPic = (u: string) => router.push(('/photo?uris=' + encodeURIComponent(u)) as never);
   const picUris = sharedPhotos(m.name, PICS.length);
   const pt = m.pt;
@@ -636,13 +672,15 @@ export default function MemberPage() {
             <H>Shared pictures</H>
             <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures, only what ' + first + ' chose to share'}</Text>
             {allPics ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                {PICS.map((p, i) => <View key={i} style={{ width: '47.5%', flexGrow: 1 }}><PicCard pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => openPic(picUris[i])} /></View>)}
+              <View style={{ marginHorizontal: -16 }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
+                {Array.from({ length: Math.ceil(PICS.length / 2) }, (_, r) => (
+                  <HangingRow key={r} cardW={Math.floor((rowW - 32 - 14) / 2)} items={PICS.slice(r * 2, r * 2 + 2).map((p, k) => ({ pose: p[0], date: p[1], uri: picUris[r * 2 + k], onPress: () => openPic(picUris[r * 2 + k]) }))} />
+                ))}
               </View>
             ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-                {PICS.slice(0, 5).map((p, i) => <PicCard key={i} width={150} pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => openPic(picUris[i])} />)}
-              </ScrollView>
+              <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ marginHorizontal: -16, flexGrow: 0 }}>
+                <HangingRow sway={sway} cardW={158} items={PICS.slice(0, 5).map((p, k) => ({ pose: p[0], date: p[1], uri: picUris[k], onPress: () => openPic(picUris[k]) }))} />
+              </Animated.ScrollView>
             )}
             <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show fewer pictures' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{allPics ? 'Show fewer' : 'View all ' + PICS.length}</Text>

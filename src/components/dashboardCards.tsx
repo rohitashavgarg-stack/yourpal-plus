@@ -347,7 +347,7 @@ export function WatchCard({ ids }: { ids: string[] }) {
   );
 }
 
-export function GroupCard({ g, to = '/members', tint }: { g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string }) {
+export function GroupCard({ g, to = '/members', tint, action }: { g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
   // The District "offers" card: a coloured title with a chevron, one line under it, then rows of a 64 px tile, the name, a quiet line and a coloured tag line.
   return (
     <View style={{ width: 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16 }}>
@@ -360,23 +360,29 @@ export function GroupCard({ g, to = '/members', tint }: { g: { title: string; su
         {g.rows.slice(0, 4).map((r, i) => {
           const m = memberById(r.memberId);
           return (
-            <Pressable
-              key={r.memberId + i}
-              onPress={() => router.push('/member/' + m.id)}
-              accessibilityRole="button"
-              accessibilityLabel={m.name + ', ' + r.status}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}
-            >
-              <MemberTile name={m.name} w={64} h={64} radius={12} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{m.name}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{r.line}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: r.tone === 'warn' ? c.amber : c.good }} />
-                  <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: r.tone === 'warn' ? c.amber : c.good }}>{r.status}</Text>
+            <View key={r.memberId + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64 }}>
+              <Pressable
+                onPress={() => router.push('/member/' + m.id)}
+                accessibilityRole="button"
+                accessibilityLabel={m.name + ', ' + r.status}
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}
+              >
+                <MemberTile name={m.name} w={64} h={64} radius={12} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{m.name}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{r.line}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: r.tone === 'warn' ? c.amber : c.good }} />
+                    <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: r.tone === 'warn' ? c.amber : c.good }}>{r.status}</Text>
+                  </View>
                 </View>
-              </View>
-            </Pressable>
+              </Pressable>
+              {action ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={action + ', ' + m.name} onPress={() => router.push('/member/' + m.id)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{action}</Text>
+                </Pressable>
+              ) : null}
+            </View>
           );
         })}
       </View>
