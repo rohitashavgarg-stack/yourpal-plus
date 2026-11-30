@@ -56,7 +56,7 @@ function Blocks({ v, t }: { v: number; t: number }) {
 // The pictures the member shared, newest first: the pose and the day. A set is one day's front, side and back, and hangs on its own thread.
 const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct'], ['Back', '20 Oct'], ['Front', '20 Sep'], ['Side', '20 Sep'], ['Back', '20 Sep']];
 const PIC_SETS = PICS.reduce<{ date: string; idx: number[] }[]>((out, p, i) => { const g = out.find((x) => x.date === p[1]); if (g) g.idx.push(i); else out.push({ date: p[1], idx: [i] }); return out; }, []);
-// The shared pictures hang from a thin wavy thread, like a wall of prints: each card has a hole at the top where the thread passes, and hangs a little crooked.
+// The shared pictures hang from one thin wavy thread that runs the whole row, like a wall of prints: each card has a hole at the top where the thread passes behind it, and hangs a little crooked.
 const TILT = [-1.4, 1, -0.7, 1.3, -1.1, 0.8, -0.9, 1.2, -0.6];
 const threadY = (x: number) => 22 + 9 * Math.sin(x / 38 + 0.6);
 function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: string; date: string; uri: string; onPress: () => void }; left: number; top: number; cardW: number; imgH: number; tilt: number; k: number; sway?: SharedValue<number> }) {
@@ -70,20 +70,7 @@ function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: s
         <Text style={{ marginTop: 10, fontFamily: font.geist600, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{it.pose}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{it.date}</Text>
       </Pressable>
-      <ThreadIn left={left} top={top} cardW={cardW} />
     </Animated.View>
-  );
-}
-// The thread comes out from behind the card before, runs over the top of this card and goes into its hole (the part behind the card is the long thread under the cards).
-function ThreadIn({ left, top, cardW }: { left: number; top: number; cardW: number }) {
-  const H = 48, Y0 = 30; // the little drawing starts 30 px above the card so the thread can come from above
-  const cx = left + cardW / 2;
-  let d = '';
-  for (let x = left - 14; x <= cx; x += 4) d += (d ? ' L' : 'M') + (x - left + 14) + ' ' + (threadY(x) - top + Y0).toFixed(1);
-  return (
-    <Svg width={cardW + 28} height={H} pointerEvents="none" style={{ position: 'absolute', left: -14, top: -Y0, overflow: 'visible' } as never}>
-      <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
-    </Svg>
   );
 }
 function HangingRow({ items, cardW, sway }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number> }) {
