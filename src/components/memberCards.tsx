@@ -78,7 +78,7 @@ function PtTab() {
 export function MemberListCard({ m }: { m: Member }) {
   const [pinned, setPinned] = useState(false);
   const [lifted, setLifted] = useState(false);
-  const shots = m.plan ? sharedPhotos(m.name) : [];
+  const shots = m.plan ? sharedPhotos(m.name, 2, genderOf(m) === 'Female') : [];
   const days = trainingDays(m);
   const act = activityFor(m);
   const line = m.pt && m.left != null ? `${m.left} sessions left` : m.plan ? 'Floor member with a plan' : 'No plan yet';

@@ -154,7 +154,7 @@ export default function MemberPage() {
     onMomentumEnd: () => { sway.value = withSpring(0, { damping: 5, stiffness: 70, mass: 0.8 }); },
   });
   const openPic = (u: string) => router.push(('/photo?uris=' + encodeURIComponent(u)) as never);
-  const picUris = sharedPhotos(m.name, PICS.length);
+  const picUris = sharedPhotos(m.name, PICS.length, genderOf(m) === 'Female');
   const pt = m.pt;
   const top = Math.max(ins.top, 0);
   const first = m.name.split(' ')[0];

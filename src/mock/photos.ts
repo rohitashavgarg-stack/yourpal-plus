@@ -22,8 +22,13 @@ export const photos: Record<string, ImageSourcePropType> = {
   'Simran Kaur': { uri: 'https://randomuser.me/api/portraits/women/79.jpg' },
 };
 
-// The last two pictures a member chose to share with the coach (stand-ins for progress photos).
-export const sharedPhotos = (name: string, n = 2): string[] => {
-  const seed = encodeURIComponent(name.toLowerCase().replace(/\s+/g, '-'));
-  return Array.from({ length: n }, (_, i) => 'https://picsum.photos/seed/' + seed + '-' + 'abcdefghi'[i] + '/900/1200');
+// Stand-in transformation photos (workout and physique shots) until members' real progress pictures exist. Men and women get their own sets;
+// each member starts at a different place in the set, so the Members list is not the same pair on every card.
+const MEN = ['1605296867304-46d5465a13f1', '1581009146145-b5ef050c2e1e', '1507398941214-572c25f4b1dc'];
+const WOMEN = ['1594381898411-846e7d193883', '1518611012118-696072aa579a', '1571019614242-c5c5dee9f50b'];
+export const sharedPhotos = (name: string, n = 2, female = false): string[] => {
+  const set = female ? WOMEN : MEN;
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return Array.from({ length: n }, (_, i) => 'https://images.unsplash.com/photo-' + set[(h + i) % set.length] + '?w=700&h=900&fit=crop');
 };

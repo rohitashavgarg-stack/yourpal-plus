@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeftRight, ClipboardList, Flame, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -76,6 +76,7 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
 
 export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' };
 const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', request: 'Requests' };
+const CHIP_ICON = { all: ListChecks, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
 // The icon and colour that say what kind of job a row is (the first thing a trainer scans for).
 function typeLook(r: TodoRow) {
@@ -98,12 +99,15 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
   }
   return (
     <View style={{ gap: 12 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
         {[{ k: 'all' as const, label: 'All ' + rows.length }, ...types.map((t) => ({ k: t, label: TYPE_LABEL[t] + ' ' + rows.filter((r) => r.type === t).length }))].map((x) => {
           const on = f === x.k;
           return (
-            <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: on ? c.white : c.surface2, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{x.label}</Text>
+            <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 36, paddingHorizontal: 11, borderRadius: 18, backgroundColor: on ? c.white : c.surface2, justifyContent: 'center' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                {React.createElement(CHIP_ICON[x.k], { size: 14, color: on ? c.dark : c.muted })}
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: on ? c.dark : c.ink }}>{x.label}</Text>
+              </View>
             </Pressable>
           );
         })}
