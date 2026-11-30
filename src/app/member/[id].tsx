@@ -644,8 +644,9 @@ export default function MemberPage() {
                 {PICS.slice(0, 5).map((p, i) => <PicCard key={i} width={150} pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => openPic(picUris[i])} />)}
               </ScrollView>
             )}
-            <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show fewer pictures' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show fewer pictures' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'center', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{allPics ? 'Show fewer' : 'View all ' + PICS.length}</Text>
+              <ChevronRight size={16} color={c.muted} style={{ transform: [{ rotate: allPics ? '-90deg' : '0deg' }] }} />
             </Pressable>
           </View>
         ) : null}

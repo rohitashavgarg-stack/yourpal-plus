@@ -433,9 +433,9 @@ export function MemberRailCard({ id }: { id: string }) {
 // The full-width "View all" button under a dashboard section.
 export function ViewAllButton({ label, count, onPress }: { label: string; count: number; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={'View all ' + count + ' ' + label} onPress={onPress} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'View all ' + count + ' ' + label} onPress={onPress} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'center', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'View all ' + count}</Text>
-      <ArrowRight size={16} color={c.ink} />
+      <ChevronRight size={16} color={c.muted} />
     </Pressable>
   );
 }
