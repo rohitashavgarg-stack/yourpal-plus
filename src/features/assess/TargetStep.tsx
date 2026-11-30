@@ -67,7 +67,7 @@ export function DurationStep({ goal, weighGoal, days, onDays, targetKg, fromKg }
   const pace = diff === 0 ? 'Same as the weight on file' : (perWeek < 0.1 ? 'Under 0.1' : (Math.round(perWeek * 10) / 10).toString()) + ' kg a week, ' + (fast ? 'fast. Most people cannot keep this up' : perWeek > 0.7 ? 'steady' : 'comfortable');
   return (
     <View style={{ gap: 28 }}>
-      <Heading title="Duration" sub={'How many days does your client want to take for ' + goal.toLowerCase() + '?'} />
+      <Heading title="Duration" sub={'How many days should ' + goal.toLowerCase() + ' take? A realistic date keeps the plan something to keep up.'} />
       <View style={{ gap: 8 }}>
         <NumField key={key} label="Days" unit="days" value={days} onChange={(n) => { if (n != null) onDays(n); }} lo={7} hi={365} hint />
         <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{'Reaching it by ' + fmtDate(days)}</Text>

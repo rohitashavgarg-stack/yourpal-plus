@@ -6,7 +6,7 @@ import { Caps, Heading, NumField, Options, Pills } from './parts';
 
 // The rest of the assessment screens. Every answer lives in one record (`x`), keyed by the name of the step, so the flow can show them again in the summary.
 export type X = Record<string, any>;
-type P = { x: X; set: (k: string, v: any) => void };
+type P = { x: X; set: (k: string, v: any) => void; name: string };
 
 const Group = ({ t, children }: { t: string; children: React.ReactNode }) => <View style={{ gap: 10 }}><Caps t={t} />{children}</View>;
 
@@ -34,7 +34,7 @@ const SkipLink = ({ on, onPress, label }: { on: boolean; onPress: () => void; la
   </Pressable>
 );
 
-export function SleepWaterStep({ x, set }: P) {
+export function SleepWaterStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 28 }}>
       <Heading title="Sleep and water" sub="On a usual day." />
@@ -44,10 +44,10 @@ export function SleepWaterStep({ x, set }: P) {
   );
 }
 
-export function ActivityStep({ x, set }: P) {
+export function ActivityStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 20 }}>
-      <Heading title="Activity level" sub="Outside of workouts, how active is your client in a day?" />
+      <Heading title={'How active is ' + name + ' day to day?'} sub="Think of a normal day outside the gym." />
       <Options label="Activity level" value={x.activity ?? null} onChange={(v) => set('activity', v)} options={[
         { value: 'sedentary', title: 'Sedentary', sub: 'Desk job, little walking' },
         { value: 'light', title: 'Lightly active', sub: 'On their feet some of the day' },
@@ -58,20 +58,20 @@ export function ActivityStep({ x, set }: P) {
   );
 }
 
-export function FrequencyStep({ x, set }: P) {
+export function FrequencyStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Workouts a week" sub="How many days can your client train?" />
+      <Heading title={'How many days can ' + name + ' train?'} sub={'Pick what ' + name + ' can keep up, not the most. The plan is built around it.'} />
       <Grid label="Workouts a week" text={(n) => (n === 7 ? 'Daily' : n + 'x')} values={[1, 2, 3, 4, 5, 6, 7]} value={x.freq ?? null} onChange={(n) => set('freq', n)} />
       <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{x.freq ? (x.freq === 7 ? 'Every day' : x.freq + (x.freq === 1 ? ' day' : ' days') + ' a week') : 'Pick the number of days'}</Text>
     </View>
   );
 }
 
-export function LevelStep({ x, set }: P) {
+export function LevelStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 20 }}>
-      <Heading title="Training level" sub="How much training has your client done?" />
+      <Heading title={'How much has ' + name + ' trained before?'} sub="This sets the weights and the pace of the first weeks." />
       <Options label="Training level" value={x.level ?? null} onChange={(v) => set('level', v)} options={[
         { value: 'beginner', title: 'Beginner', sub: 'New, or under 6 months' },
         { value: 'intermediate', title: 'Intermediate', sub: '6 months to 2 years' },
@@ -81,10 +81,10 @@ export function LevelStep({ x, set }: P) {
   );
 }
 
-export function FoodStep({ x, set }: P) {
+export function FoodStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 28 }}>
-      <Heading title="Food" sub="What your client eats and avoids." />
+      <Heading title={'What does ' + name + ' eat?'} sub="Coach Vikram builds the diet plan from this." />
       <Group t="Diet type"><Options label="Diet type" value={x.diet ?? null} onChange={(v) => set('diet', v)} options={[{ value: 'veg', title: 'Vegetarian' }, { value: 'egg', title: 'Eggetarian' }, { value: 'non', title: 'Non-vegetarian' }, { value: 'vegan', title: 'Vegan' }]} /></Group>
       <Group t="Meals a day"><Grid label="Meals a day" values={[2, 3, 4, 5, 6]} value={x.meals ?? null} onChange={(n) => set('meals', n)} /></Group>
       <Group t="Does not eat"><Pills label="Does not eat" values={x.avoid ?? []} onChange={(v) => set('avoid', v)} options={['Dairy', 'Gluten', 'Nuts', 'Eggs', 'Seafood', 'Red meat', 'Soy', 'Spicy food']} /></Group>
@@ -92,20 +92,20 @@ export function FoodStep({ x, set }: P) {
   );
 }
 
-export function HabitsStep({ x, set }: P) {
+export function HabitsStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 20 }}>
-      <Heading title="Eating habits" sub="Pick all that fit." />
+      <Heading title="Any habits to work on?" sub={'Pick all that fit ' + name + '. No right answers, this only helps the plan.'} />
       <Pills label="Eating habits" values={x.habits ?? []} onChange={(v) => set('habits', v)} options={['Skips breakfast', 'Eats late at night', 'Eats out often', 'Snacks between meals', 'Sugary drinks', 'Alcohol', 'Smokes', 'None of these']} />
     </View>
   );
 }
 
-export function BcaStep({ x, set }: P) {
+export function BcaStep({ x, set, name }: P) {
   const done = x.bca === 'done';
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Body composition report" sub="From the scanner at the gym." />
+      <Heading title="Body composition scan" sub={'Scan ' + name + ' on the machine at the gym, then enter the report.'} />
       <Options label="Body composition scan" value={x.bca ?? null} onChange={(v) => set('bca', v)} options={[
         { value: 'done', title: 'Scan done today', sub: 'Enter the numbers from the report' },
         { value: 'later', title: 'Scan later', sub: 'Coach Vikram adds it after the assessment' },
@@ -122,22 +122,22 @@ export function BcaStep({ x, set }: P) {
   );
 }
 
-export function CardioStep({ x, set }: P) {
+export function CardioStep({ x, set, name }: P) {
   const skip = !!x.cardioSkip;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Cardio test" sub="Step test, 3 minutes. Take the heart rate one minute after." />
+      <Heading title="Cardio test" sub={'Ask ' + name + ' to step on and off a bench for 3 minutes. Take the heart rate one minute after.'} />
       {skip ? null : <NumField label="Heart rate after one minute" unit="bpm" value={x.cardio ?? null} onChange={(n) => set('cardio', n)} lo={40} hi={220} hint />}
       <SkipLink on={skip} onPress={() => set('cardioSkip', !skip)} label="Not done today" />
     </View>
   );
 }
 
-export function StrengthStep({ x, set }: P) {
+export function StrengthStep({ x, set, name }: P) {
   const skip = !!x.strengthSkip;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Strength test" sub="The heaviest weight your client lifts for 5 reps." />
+      <Heading title="Strength test" sub={'The heaviest weight ' + name + ' can lift for 5 clean reps.'} />
       {skip ? null : (
         <View style={{ gap: 14 }}>
           <Group t="Leg press"><NumField label="Leg press" unit="kg" value={x.leg ?? null} onChange={(n) => set('leg', n)} lo={5} hi={500} /></Group>
@@ -149,43 +149,43 @@ export function StrengthStep({ x, set }: P) {
   );
 }
 
-export function FlexStep({ x, set }: P) {
+export function FlexStep({ x, set, name }: P) {
   const skip = !!x.flexSkip;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Flexibility test" sub="Sit and reach. How far the fingertips go past the toes, in centimetres. Enter 0 if they stop at the toes." />
+      <Heading title="Flexibility test" sub={'Sit and reach. Measure how far ' + name + '’s fingertips go past the toes, in centimetres. Enter 0 if they stop at the toes.'} />
       {skip ? null : <NumField label="Reach" unit="cm" value={x.flex ?? null} onChange={(n) => set('flex', n)} lo={0} hi={60} hint />}
       <SkipLink on={skip} onPress={() => set('flexSkip', !skip)} label="Not done today" />
     </View>
   );
 }
 
-export function BreathStep({ x, set }: P) {
+export function BreathStep({ x, set, name }: P) {
   const skip = !!x.breathSkip;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Breath-hold test" sub="How long your client holds a breath after a full inhale." />
+      <Heading title="Breath-hold test" sub={'Time how long ' + name + ' holds a breath after a full inhale.'} />
       {skip ? null : <NumField label="Breath-hold" unit="seconds" value={x.breath ?? null} onChange={(n) => set('breath', n)} lo={5} hi={300} hint />}
       <SkipLink on={skip} onPress={() => set('breathSkip', !skip)} label="Could not do it" />
     </View>
   );
 }
 
-export function InjuryStep({ x, set }: P) {
+export function InjuryStep({ x, set, name }: P) {
   const list: string[] = x.injury ?? [];
   const toggle = (v: string[]) => set('injury', v.includes('None') && !list.includes('None') ? ['None'] : v.filter((i) => i !== 'None' || v.length === 1));
   return (
     <View style={{ gap: 20 }}>
-      <Heading title="Injuries and diseases" sub="Pick all that apply, so the plan can work around them." />
+      <Heading title="Anything the plan should work around?" sub={'Pick all that apply to ' + name + '. Coach Vikram keeps these in mind for every exercise and meal.'} />
       <Pills label="Injuries and diseases" values={list} onChange={toggle} options={['None', 'Back pain', 'Knee', 'Shoulder', 'Neck', 'Hip', 'Diabetes', 'High blood pressure', 'Thyroid', 'Asthma', 'PCOS', 'Heart condition']} />
     </View>
   );
 }
 
-export function VitalsStep({ x, set }: P) {
+export function VitalsStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Vitals" sub="Leave out what you did not take." />
+      <Heading title={name + '’s vitals'} sub="Enter what you measured today and leave out the rest." />
       <Group t="Blood pressure">
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><NumField label="Upper" unit="mmHg" value={x.sys ?? null} onChange={(n) => set('sys', n)} lo={70} hi={220} /></View>
@@ -198,10 +198,10 @@ export function VitalsStep({ x, set }: P) {
   );
 }
 
-export function NextStep({ x, set }: P) {
+export function NextStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 20 }}>
-      <Heading title="Next assessment" sub="When should your client be assessed again?" />
+      <Heading title={'When should ' + name + ' come back?'} sub="The next assessment shows how far the plan has moved things." />
       <Options label="Next assessment" value={x.next ?? null} onChange={(v) => set('next', v)} options={[
         { value: '4', title: 'In 4 weeks', sub: 'To check a fast start' },
         { value: '6', title: 'In 6 weeks' },

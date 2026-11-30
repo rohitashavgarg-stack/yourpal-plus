@@ -55,13 +55,13 @@ export function SleepStep({ hours, onChange }: { hours: number | null; onChange:
 }
 
 /** Water: a row of glasses, 250 ml each. Tap a glass to fill up to it; tap the last full one to take it back. */
-export function WaterStep({ litres, onChange }: { litres: number | null; onChange: (l: number) => void }) {
+export function WaterStep({ litres, onChange, name }: { litres: number | null; onChange: (l: number) => void; name: string }) {
   const glasses = Math.round(((litres ?? 2) * 1000) / 250);
   const set = (g: number) => { tick(); onChange(Math.max(1, Math.min(16, g)) * 0.25); };
   const L = glasses * 0.25;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Water" sub="How much water does your client drink on a usual day? One glass is 250 ml." />
+      <Heading title="Water" sub={'How much water does ' + name + ' drink on a usual day? Tap the glasses, one is 250 ml.'} />
       <View style={{ alignItems: 'center', gap: 2 }}>
         <Text style={{ fontFamily: font.geist400, fontSize: 56, lineHeight: 64, letterSpacing: -2, color: c.ink }}>{L.toFixed(2).replace(/\.?0+$/, '')}</Text>
         <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.muted }}>{'LITRES, ' + glasses + (glasses === 1 ? ' GLASS' : ' GLASSES')}</Text>

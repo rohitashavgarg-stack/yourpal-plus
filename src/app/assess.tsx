@@ -11,7 +11,8 @@ import { goBack } from '@/ui/nav';
 import { Answers, Kind, StepKey, TITLE, isWeightGoal, stepsFor } from '@/features/assess/flow';
 import { DurationStep } from '@/features/assess/TargetStep';
 import { BodyFatStep } from '@/features/assess/BodyFatStep';
-import { SleepStep, WaterStep } from '@/features/assess/SleepWater';
+import { WaterStep } from '@/features/assess/SleepWater';
+import { SleepStep, sleepMinutes } from '@/features/assess/SleepClock';
 import * as M from '@/features/assess/MoreSteps';
 import { genderOf } from '@/mock/activity';
 import { HeightStep } from '@/features/assess/HeightStep';
@@ -46,7 +47,7 @@ function Summary({ a }: { a: Answers }) {
           row('Height', a.heightCm + ' cm'),
           row('Body measurements', ms ? ms + ' of 6 taken' : 'Not entered'),
           row('Body fat', a.fatNotSure ? 'Not sure' : a.bodyFat == null ? 'Not entered' : a.bodyFat + '%'),
-          row('Sleep and water', n(x.sleep, 'h') + ', ' + n(x.water, 'L')),
+          row('Sleep and water', (x.sleep == null ? 'Not entered' : x.sleep + ' h') + ', ' + n(x.water, 'L')),
           row('Activity level', x.activity ?? 'Not entered'),
           row('Workouts a week', (x.freq == null ? 'Not entered' : x.freq === 7 ? 'Daily' : x.freq + 'x a week')),
           row('Injuries and diseases', list(x.injury)),
@@ -78,9 +79,10 @@ export default function Assess() {
   const next = () => (last ? goBack('/member/' + id) : setI((v) => v + 1));
   const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
 
-  const px = { x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
+  const first = m.name.split(' ')[0];
+  const px = { name: first, x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
   const MORE: Partial<Record<StepKey, React.ReactNode>> = {
-    sleep: <SleepStep hours={a.x.sleep ?? null} onChange={(v) => px.set('sleep', v)} />, water: <WaterStep litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
+    sleep: <SleepStep name={first} bed={a.x.bed ?? 1380} wake={a.x.wake ?? 420} onChange={(b, w) => setA((o) => ({ ...o, x: { ...o.x, bed: b, wake: w, sleep: Math.round(sleepMinutes(b, w) / 6) / 10 } }))} />, water: <WaterStep name={first} litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
     bca: <M.BcaStep {...px} />, cardio: <M.CardioStep {...px} />, strength: <M.StrengthStep {...px} />, flex: <M.FlexStep {...px} />, breath: <M.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
   };
   const more = MORE[step];
