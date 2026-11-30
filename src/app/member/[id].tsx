@@ -154,7 +154,7 @@ function ContactPopup({ top, items }: { top: number; items: React.ComponentProps
   const st = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.35 + 0.65 * p.value }] }));
   return (
     <Animated.View style={[{ position: 'absolute', top, right: 16, zIndex: 40, transformOrigin: 'top right' } as never, st]}>
-      <ContextMenu width={220} style={{ position: 'relative', zIndex: 0 }} items={items} />
+      <ContextMenu solid width={220} style={{ position: 'relative', zIndex: 0 }} items={items} />
     </Animated.View>
   );
 }
@@ -196,6 +196,9 @@ export default function MemberPage() {
   const [tab, setTab] = useState('overview');
   const [scrolled, setScrolled] = useState(false);
   const [contact, setContact] = useState(false);
+  // the tab row in the page, and whether it has scrolled under the header (then the pinned copy shows and the one in the page hides, so there is only ever one)
+  const tabsY = useRef(400);
+  const [stuck, setStuck] = useState(false);
   const [allPics, setAllPics] = useState(false);
   const [rowW, setRowW] = useState(390);
   // the rail's swing: the faster it scrolls, the further the cards lean back, then they settle with a small wobble
@@ -247,7 +250,7 @@ export default function MemberPage() {
   const bmi = m.weightKg / Math.pow(m.heightCm / 100, 2);
   const improved = improvedCount(tests);
 
-  const onScroll = (y: number) => setScrolled(y > 280);
+  const onScroll = (y: number) => { setScrolled(y > 280); setStuck(y > tabsY.current - (top + 8 + 56 + 12) + 4); };
   const pick = (k: string) => { setTab(k); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const show = (k: string) => (tab === k ? undefined : { display: 'none' as const });
 
@@ -309,7 +312,9 @@ export default function MemberPage() {
           return <AlertCards cards={cards} />;
         })()}
 
-        <ChipRow items={sections} active={tab} onPick={pick} style={{ marginTop: 20, marginHorizontal: -16 }} />
+        <View onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)} style={{ opacity: stuck ? 0 : 1, marginTop: 20, marginHorizontal: -16 }}>
+          <ChipRow items={sections} active={tab} onPick={pick} />
+        </View>
 
         <View style={show('overview')}>
           <H>Goal</H>
@@ -740,7 +745,7 @@ export default function MemberPage() {
           ]} />
         </>
       ) : null}
-      {scrolled ? (
+      {stuck ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>
             <ChipRow items={sections} active={tab} onPick={pick} />

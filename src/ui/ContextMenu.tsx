@@ -7,7 +7,7 @@ export type MenuItem = { label: string; Icon: React.ComponentType<{ size?: numbe
 
 // The popup a three dots button opens: it floats right under the button, on frosted glass, with an icon and a label per row.
 // A destructive row is red and set apart by a line. Position it with `style` (top or bottom, and right).
-export function ContextMenu({ items, style, width = 264 }: { items: MenuItem[]; style?: StyleProp<ViewStyle>; width?: number }) {
+export function ContextMenu({ items, style, width = 264, solid }: { items: MenuItem[]; style?: StyleProp<ViewStyle>; width?: number; solid?: boolean }) {
   return (
     <View
       accessibilityViewIsModal
@@ -16,7 +16,7 @@ export function ContextMenu({ items, style, width = 264 }: { items: MenuItem[]; 
         style,
       ]}
     >
-      <GlassBackdrop radius={22} frost={70} tint="rgba(30,36,46,0.62)" />
+      {solid ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.surface2 }} /> : <GlassBackdrop radius={22} frost={70} tint="rgba(30,36,46,0.62)" />}
       <View style={{ padding: 6, zIndex: 2 }}>
         {items.map((it) => (
           <View key={it.label}>
