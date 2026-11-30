@@ -17,6 +17,7 @@ import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from
 import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
+import { ContextMenu } from '@/ui/ContextMenu';
 import { BmiBar } from '@/ui/BmiBar';
 import { sharedPhotos } from '@/mock/photos';
 
@@ -181,6 +182,7 @@ export default function MemberPage() {
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [tab, setTab] = useState('overview');
   const [scrolled, setScrolled] = useState(false);
+  const [contact, setContact] = useState(false);
   const [allPics, setAllPics] = useState(false);
   const [rowW, setRowW] = useState(390);
   // the rail's swing: the faster it scrolls, the further the cards lean back, then they settle with a small wobble
@@ -753,12 +755,18 @@ export default function MemberPage() {
       <PageHeader
         extra={scrolled ? 64 : 0}
         right={scrolled ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <GlassBtn label={'Message ' + first} onPress={() => router.push('/thread/' + m.id)}><MessageSquare size={20} color={c.ink} /></GlassBtn>
-            <GlassBtn label={'Call ' + first} onPress={() => showToast('Calling ' + m.name)}><Phone size={20} color={c.ink} /></GlassBtn>
-          </View>
+          <GlassBtn label={'Contact ' + first} onPress={() => setContact((v) => !v)}><Phone size={20} color={c.ink} /></GlassBtn>
         ) : undefined}
       />
+      {scrolled && contact ? (
+        <>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setContact(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 25 }} />
+          <ContextMenu width={220} style={{ top: top + 8 + 56 + 4, right: 16, zIndex: 40 }} items={[
+            { label: 'Audio call', Icon: Phone, onPress: () => { setContact(false); showToast('Calling ' + m.name); } },
+            { label: 'Message', Icon: MessageSquare, onPress: () => { setContact(false); router.push('/thread/' + m.id); } },
+          ]} />
+        </>
+      ) : null}
       {scrolled ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>

@@ -6,7 +6,8 @@ import { c } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Button, Card, Rail, Section, Txt } from '@/ui/primitives';
 import { ScreenShell } from '@/ui/Shell';
-import { FloorBanner, NewMembersDeck } from '@/components/memberCards';
+import { NewMembersDeck } from '@/components/memberCards';
+import { DashboardHero } from '@/components/DashboardHero';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
@@ -50,7 +51,7 @@ export default function Dashboard() {
 
   return (
     <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
-      <FloorBanner bleed={ins.top + 8 + 56 + 12} tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
+      <DashboardHero bleed={ins.top + 8 + 56 + 12} tag="On the floor now" text="See who has checked in" onPress={() => router.navigate('/members')} />
 
       {isEmpty ? (
         <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>
@@ -60,6 +61,19 @@ export default function Dashboard() {
             PT members with a session to mark stay here until you do. Floor members are one search away.
           </Txt>
           <Button label="Find a member" kind="white" onPress={() => router.navigate('/members')} style={{ marginTop: 8 }} />
+        </View>
+      ) : null}
+
+      {sessions.length > 0 ? (
+        <View {...mark('carried')}>
+          <View style={{ marginTop: 8 }}>
+            <View accessibilityRole="header" style={{ alignItems: 'center', marginBottom: 14, gap: 2 }}>
+              <Txt variant="h1" style={{ textAlign: 'center' }}>Sessions to mark</Txt>
+              <Txt variant="sub" style={{ textAlign: 'center' }}>{sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting on you'}</Txt>
+            </View>
+            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+            {sessions.length > 3 ? <ViewAllButton label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
+          </View>
         </View>
       ) : null}
 
@@ -73,15 +87,6 @@ export default function Dashboard() {
         <Section title="Your week">
           <WeekStrip trained={Math.max(members.length - dash.atRisk.length - 1, 0)} total={members.length} replied="92%" streak={6} />
         </Section>
-      ) : null}
-
-      {sessions.length > 0 ? (
-        <View {...mark('carried')}>
-          <Section title="Sessions to mark" sub={sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting'} onPress={sessions.length > 4 ? () => router.push('/list/sessions' as never) : undefined}>
-            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
-            {sessions.length > 3 ? <ViewAllButton label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
-          </Section>
-        </View>
       ) : null}
 
       {dash.reassessments.length ? (
