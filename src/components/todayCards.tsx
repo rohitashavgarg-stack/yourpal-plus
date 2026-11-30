@@ -86,12 +86,10 @@ function MoreRow({ open, count, hidden, onPress }: { open: boolean; count: numbe
   React.useEffect(() => { turn.value = withTiming(open ? 1 : 0, { duration: 280, easing: Easing.out(Easing.cubic) }); }, [open, turn]);
   const arrow = useAnimatedStyle(() => ({ transform: [{ rotate: turn.value * 180 + 'deg' }] }));
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.line }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Show fewer jobs' : 'Show all ' + count + ' jobs'} onPress={onPress} style={({ pressed }) => ({ height: 46, borderRadius: 23, paddingLeft: 22, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.white, opacity: pressed ? 0.85 : 1 })}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.dark }}>{open ? 'Show fewer' : hidden > 0 ? 'Show ' + hidden + ' more' : 'Show all ' + count}</Text>
-        <Animated.View style={arrow}><ChevronDown size={20} color={c.dark} strokeWidth={2.4} /></Animated.View>
-      </Pressable>
-    </View>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Show fewer jobs' : 'Show all ' + count + ' jobs'} onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.greyFill, opacity: pressed ? 0.85 : 1 })}>
+      <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.white }}>{open ? 'Show fewer' : hidden > 0 ? 'Show ' + hidden + ' more' : 'Show all ' + count}</Text>
+      <Animated.View style={arrow}><ChevronDown size={20} color={c.white} strokeWidth={2.4} /></Animated.View>
+    </Pressable>
   );
 }
 
@@ -197,10 +195,10 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
             </Animated.View>
           );
         })}
-        {canExpand ? <MoreRow open={all} count={rows.length} hidden={Math.max(0, rows.length - items.reduce((n, it) => n + (it.kind === 'job' ? 1 : it.rows.length), 0))} onPress={() => { if (!all) setAll(true); else { boxH.value = withTiming(shortH.current, { duration: 280, easing: Easing.out(Easing.cubic) }); setTimeout(() => setAll(false), 290); } }} /> : null}
       </Card>
       </View>
       </Animated.View>
+      {canExpand ? <MoreRow open={all} count={rows.length} hidden={Math.max(0, rows.length - items.reduce((n, it) => n + (it.kind === 'job' ? 1 : it.rows.length), 0))} onPress={() => { if (!all) setAll(true); else { boxH.value = withTiming(shortH.current, { duration: 280, easing: Easing.out(Easing.cubic) }); setTimeout(() => setAll(false), 290); } }} /> : null}
     </View>
   );
 }
