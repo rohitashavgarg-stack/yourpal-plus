@@ -1,0 +1,58 @@
+import React, { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { c, font } from '@/theme/tokens';
+import { memberById } from '@/state/store';
+import { Button } from '@/ui/primitives';
+import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
+import { goBack } from '@/ui/nav';
+import { Answers, FLOW, Kind, StepKey, TITLE } from '@/features/assess/flow';
+import { HeightStep } from '@/features/assess/HeightStep';
+
+// The first assessment, one flow for diet and workout: the screens the trainer sees depend on the programme. Close on top, a progress bar, the screen, Back and Continue at the bottom.
+// Screens we have not designed yet show a placeholder; each is replaced as its design is agreed.
+export default function Assess() {
+  const { m: mid, kind: kindParam } = useLocalSearchParams<{ m: string; kind?: string }>();
+  const id = (mid as string) ?? 'aarav';
+  const m = memberById(id);
+  const kind: Kind = kindParam === 'diet' ? 'diet' : 'workout';
+  const steps = FLOW[kind];
+  const ins = useSafeAreaInsets();
+  const [i, setI] = useState(0);
+  const [a, setA] = useState<Answers>({ heightCm: m.heightCm, weightKg: m.weightKg });
+  const step: StepKey = steps[i];
+  const last = i === steps.length - 1;
+  const top = Math.max(ins.top, 0) + 8 + 56 + 12;
+  const next = () => (last ? goBack('/member/' + id) : setI((v) => v + 1));
+  const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
+
+  const body = step === 'height' ? (
+    <HeightStep cm={a.heightCm} onChange={(v) => setA((x) => ({ ...x, heightCm: v }))} />
+  ) : (
+    <View style={{ gap: 8, paddingTop: 40, alignItems: 'center' }}>
+      <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{TITLE[step]}</Text>
+      <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted, textAlign: 'center' }}>This screen is designed next.</Text>
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Glow k="plans" />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 140 }}>
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: i + 1 }} style={{ flexDirection: 'row', gap: 4, marginBottom: 24 }}>
+          {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.white : c.surface3 }} />)}
+        </View>
+        <Animated.View key={step} entering={FadeIn.duration(180)}>{body}</Animated.View>
+      </ScrollView>
+      <PageHeader title={'Step ' + (i + 1) + ' of ' + steps.length} sub={m.name} close onBack={back} />
+      <BottomAction>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}
+          <Button label={last ? 'Finish' : 'Continue'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.6 : 1 }} onPress={next} />
+        </View>
+      </BottomAction>
+    </View>
+  );
+}
