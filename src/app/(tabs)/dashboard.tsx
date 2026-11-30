@@ -9,7 +9,7 @@ import { ScreenShell } from '@/ui/Shell';
 import { NewMembersDeck } from '@/components/memberCards';
 import { DashboardHero } from '@/components/DashboardHero';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
+import { TodoList, TodoRow } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
   GroupCard, MilestoneCard, PaceRows, PtActionCard, SeeAllCard, ThreadRow, ViewAllButton,
@@ -80,12 +80,6 @@ export default function Dashboard() {
       {todo.length ? (
         <Section title="To do" sub={todo.length + (todo.length === 1 ? ' job' : ' jobs') + ' waiting on you'}>
           <TodoList rows={todo} />
-        </Section>
-      ) : null}
-
-      {!isEmpty ? (
-        <Section title="Your week">
-          <WeekStrip trained={Math.max(members.length - dash.atRisk.length - 1, 0)} total={members.length} replied="92%" streak={6} />
         </Section>
       ) : null}
 

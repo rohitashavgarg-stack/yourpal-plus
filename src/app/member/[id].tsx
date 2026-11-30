@@ -284,11 +284,6 @@ export default function MemberPage() {
             ) : null}
           </View>
           <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, marginTop: pt ? 20 : 12 }}>{m.name}</Text>
-          {pt ? null : (
-            <View accessibilityLabel="Not a PT member" style={{ marginTop: 8, height: 28, borderRadius: 14, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: c.surface2 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Not a PT member</Text>
-            </View>
-          )}
           <View accessible accessibilityLabel={genderOf(m) + ', ' + m.age + ' years old, ' + m.status.label} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {genderOf(m) === 'Female' ? <Venus size={16} color={c.muted} /> : <Mars size={16} color={c.muted} />}
