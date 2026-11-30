@@ -242,7 +242,6 @@ export default function PlanEditor() {
   // Edit opened from the read-only page: what the plan looked like when editing began, to tell if anything changed and to put it back on Discard
   const [kcalTarget, setKcalTarget] = useState(1800); // the calories a day this plan aims for
   const [macroPreset, setMacroPreset] = useState('Balanced'); // how the calories split into protein, carbs and fat
-  const [discardAsk, setDiscardAsk] = useState(false);
   const [snap, setSnap] = useState<null | { ex: Exercise[][]; warm: Light[][]; cool: Light[][]; rp: typeof rp; linked: string[]; meals: Meal[][]; kcal: number; preset: string }>(null);
   const [leaveAsk, setLeaveAsk] = useState(false);
   // the Cancel button turns into the question: it grows from the button's own size and place, and shrinks back when closed
@@ -255,7 +254,6 @@ export default function PlanEditor() {
     if (snap) { setExDays(snap.ex); setWarmDays(snap.warm); setCoolDays(snap.cool); setRp(snap.rp); setLinked(snap.linked); setMealDays(snap.meals); setKcalTarget(snap.kcal); setMacroPreset(snap.preset); }
     pop.setValue(0);
     setLeaveAsk(false);
-    setDiscardAsk(false);
     setEditing(false);
   };
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1004,15 +1002,15 @@ export default function PlanEditor() {
         {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 }} /> : null}
       </View>
       {dayMenu !== null ? <Pressable accessibilityLabel="Close menu" onPress={() => setDayMenu(null)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 24 }} /> : null}
-      <PageHeader backText={fromView && editing && !diet ? 'Cancel' : undefined} title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={(compact ? 52 + 8 : 40 + 60 + 8) + (diet ? (compact ? 12 : 16) : 0)} onBack={fromView && editing ? () => (changed ? (diet ? setDiscardAsk(true) : openLeave()) : setEditing(false)) : () => goBack(memberMode ? '/member/' + memberParam : '/plans')} onMore={viewing ? startEdit : undefined} moreLabel={viewing ? 'Edit' : 'More'} moreIcon={viewing ? <Pencil size={20} color={c.ink} /> : undefined} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
+      <PageHeader backText={fromView && editing ? 'Cancel' : undefined} title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={(compact ? 52 + 8 : 40 + 60 + 8) + (diet ? (compact ? 12 : 16) : 0)} onBack={fromView && editing ? () => (changed ? openLeave() : setEditing(false)) : () => goBack(memberMode ? '/member/' + memberParam : '/plans')} onMore={viewing ? startEdit : undefined} moreLabel={viewing ? 'Edit' : 'More'} moreIcon={viewing ? <Pencil size={20} color={c.ink} /> : undefined} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
       <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />
       {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
       <View pointerEvents="box-none" style={{ display: diet && viewing ? 'none' : 'flex', position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {diet ? (
+        {diet && fromView ? null : diet ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cancel, leave without saving"
-            onPress={() => (fromView ? (changed ? setDiscardAsk(true) : setEditing(false)) : goBack(memberMode ? '/member/' + memberParam : '/plans'))}
+            onPress={() => goBack(memberMode ? '/member/' + memberParam : '/plans')}
             style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
           >
             <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.ink }}>Cancel</Text>
@@ -1074,16 +1072,6 @@ export default function PlanEditor() {
           </Animated.View>
         </>
       ) : null}
-
-      <Sheet visible={discardAsk} onClose={() => setDiscardAsk(false)}>
-        <SheetTitle title="Discard your changes?" sub="You changed this plan. If you leave now, the changes are lost." onClose={() => setDiscardAsk(false)} />
-        <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
-          <Button label="Keep editing" height={52} onPress={() => setDiscardAsk(false)} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Discard changes" onPress={discard} style={{ height: 52, borderRadius: 26, backgroundColor: 'rgba(255,122,112,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.red }}>Discard changes</Text>
-          </Pressable>
-        </View>
-      </Sheet>
 
       <Sheet visible={editFood !== null} onClose={() => setEditFood(null)} full>
         <SheetTitle title="Edit food" sub="Calories and macros are for one serving." onClose={() => setEditFood(null)} />
