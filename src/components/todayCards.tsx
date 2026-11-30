@@ -86,7 +86,7 @@ function MoreRow({ open, count, hidden, onPress }: { open: boolean; count: numbe
   React.useEffect(() => { turn.value = withTiming(open ? 1 : 0, { duration: 280, easing: Easing.out(Easing.cubic) }); }, [open, turn]);
   const arrow = useAnimatedStyle(() => ({ transform: [{ rotate: turn.value * 180 + 'deg' }] }));
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Show fewer jobs' : 'Show all ' + count + ' jobs'} onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.greyFill, opacity: pressed ? 0.85 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Show fewer jobs' : 'Show all ' + count + ' jobs'} onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.greyFill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', opacity: pressed ? 0.85 : 1 })}>
       <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.white }}>{open ? 'Show fewer' : hidden > 0 ? 'Show ' + hidden + ' more' : 'Show all ' + count}</Text>
       <Animated.View style={arrow}><ChevronDown size={20} color={c.white} strokeWidth={2.4} /></Animated.View>
     </Pressable>
