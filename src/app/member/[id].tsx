@@ -695,7 +695,6 @@ export default function MemberPage() {
               </View>
             ) : (
               <>
-                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'Latest set, ' + PIC_SETS[0].date}</Text>
                 <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ marginHorizontal: -16, flexGrow: 0 }}>
                   <HangingRow sway={sway} cardW={158} items={PIC_SETS[0].idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
                 </Animated.ScrollView>
