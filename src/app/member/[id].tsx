@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,7 +58,7 @@ const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Fro
 const PIC_SETS = PICS.reduce<{ date: string; idx: number[] }[]>((out, p, i) => { const g = out.find((x) => x.date === p[1]); if (g) g.idx.push(i); else out.push({ date: p[1], idx: [i] }); return out; }, []);
 // The shared pictures hang from one thin wavy thread that runs the whole row, like a wall of prints: each card has a hole at the top where the thread passes behind it, and hangs a little crooked.
 const TILT = [-1.4, 1, -0.7, 1.3, -1.1, 0.8, -0.9, 1.2, -0.6];
-const threadY = (x: number) => 22 + 9 * Math.sin(x / 38 + 0.6);
+const threadY = (_x: number) => 22; // the thread is straight, so the cards can slide along it and their holes stay on it
 function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: string; date: string; uri: string; onPress: () => void }; left: number; top: number; cardW: number; imgH: number; tilt: number; k: number; sway?: SharedValue<number> }) {
   // hangs crooked by its own tilt, and swings a little against the scroll (each card a touch differently)
   const st = useAnimatedStyle(() => ({ transform: [{ rotate: tilt + (sway ? sway.value * k : 0) + 'deg' }] }));
@@ -72,7 +72,7 @@ function HangCard({ it, left, top, cardW, imgH, tilt, k, sway }: { it: { pose: s
     </Animated.View>
   );
 }
-function HangingRow({ items, cardW, sway }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number> }) {
+function HangingRow({ items, cardW, sway, noThread }: { items: { pose: string; date: string; uri: string; onPress: () => void }[]; cardW: number; sway?: SharedValue<number>; noThread?: boolean }) {
   const gap = 14, pad = 16;
   const imgH = Math.round((cardW - 24) / 0.95);
   const total = pad * 2 + items.length * cardW + (items.length - 1) * gap;
@@ -87,7 +87,7 @@ function HangingRow({ items, cardW, sway }: { items: { pose: string; date: strin
       {/* the thread runs in front of the cards, through each hole, so it is one unbroken line from end to end */}
       <Svg width={total} height={44} style={{ position: 'absolute', top: 0, left: 0, zIndex: 5 }} pointerEvents="none">
         {items.map((_, i) => { const cx = pad + i * (cardW + gap) + cardW / 2; return <Circle key={i} cx={cx} cy={threadY(cx)} r={5.5} fill={c.bg} stroke="rgba(255,255,255,0.18)" strokeWidth={1} />; })}
-        <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />
+        {noThread ? null : <Path d={d} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" fill="none" />}
       </Svg>
     </View>
   );
@@ -128,7 +128,7 @@ function Action({ Icon, label, onPress, count }: { Icon: React.ComponentType<{ s
         <CardEdge radius={20} />
       </Pressable>
       {count ? (
-        <View pointerEvents="none" style={{ position: 'absolute', top: -11, right: -9, minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 8, backgroundColor: '#E5484D', borderWidth: 3, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', top: -11, right: -9, minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 8, backgroundColor: '#E5484D', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 20, color: '#FFFFFF' }}>{count}</Text>
         </View>
       ) : null}
@@ -695,9 +695,15 @@ export default function MemberPage() {
               </View>
             ) : (
               <>
-                <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ marginHorizontal: -16, flexGrow: 0 }}>
-                  <HangingRow sway={sway} cardW={158} items={PIC_SETS[0].idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
-                </Animated.ScrollView>
+                <View style={{ marginHorizontal: -16 }}>
+                  <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onRailScroll} style={{ flexGrow: 0 }}>
+                    <HangingRow noThread sway={sway} cardW={158} items={PIC_SETS[0].idx.map((i) => ({ pose: PICS[i][0], date: PICS[i][1], uri: picUris[i], onPress: () => openPic(picUris[i]) }))} />
+                  </Animated.ScrollView>
+                  {/* the thread stays where it is, tied at both edges of the screen, while the cards slide along it */}
+                  <Svg pointerEvents="none" width="100%" height={44} style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 6 }}>
+                    <Line x1="0" y1={threadY(0)} x2="100%" y2={threadY(0)} stroke="rgba(255,255,255,0.5)" strokeWidth={1.6} strokeLinecap="round" />
+                  </Svg>
+                </View>
               </>
             )}
             <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show only the latest set' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 46, borderRadius: 16, marginTop: 12, paddingHorizontal: 20, alignSelf: 'stretch', backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
