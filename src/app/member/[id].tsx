@@ -12,6 +12,7 @@ import { plans, reassessments, requests, sessions, threads, trends } from '@/moc
 import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
 import { DailyLog } from '@/components/DailyLog';
+import { AssessmentHistoryBody } from '@/components/AssessmentHistory';
 import { packSessions } from '@/mock/packSessions';
 import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from '@/ui/primitives';
 import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
@@ -648,58 +649,19 @@ export default function MemberPage() {
 
 
         <View style={show('assessments')}>
-          <H action={assessed ? 'History' : undefined} onAction={() => router.push(('/assessments/' + m.id) as never)}>Assessments</H>
           {assessed ? (
-            <Card pad={0}>
-              <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, color: c.ink }}>Assessment 2</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>30 Oct 2026, against Assessment 1</Text>
-                </View>
-                <View style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, backgroundColor: c.goodFill, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.good }}>{improved} of {tests.length} improved</Text>
-                </View>
-              </View>
-              {tests.map((t) => {
-                const delta = Math.round((t.now - t.before) * 10) / 10;
-                const good = t.better === 'down' ? delta < 0 : delta > 0;
-                const same = delta === 0;
-                return (
-                  <View key={t.name} style={{ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{t.name}</Text>
-                    <Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}>{t.before}</Text>
-                    <ChevronRight size={14} color={c.muted} />
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{t.now} {t.unit}</Text>
-                    <View style={{ minWidth: 64, height: 24, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: same ? c.muteFill : good ? c.goodFill : c.warnFill }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 11.5, color: same ? c.muted : good ? c.good : c.amber }}>
-                        {same ? 'Same' : (delta < 0 ? 'Down ' : 'Up ') + Math.abs(delta)}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-              <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: due ? 'rgba(242,179,91,0.16)' : c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                  <Calendar size={18} color={due ? c.amber : c.accent} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Next assessment</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: due ? c.amber : c.muted }}>{due ? 'Due ' + due.day + ' ' + due.month + ', ' + due.status.toLowerCase() : '27 Nov 2026'}</Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 40, borderRadius: 20, paddingHorizontal: 18, backgroundColor: c.btn, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.white }}>Reassess</Text>
-                </Pressable>
-              </View>
-              <CardEdge radius={24} />
-            </Card>
+            <View style={{ marginTop: 20 }}><AssessmentHistoryBody id={m.id} /></View>
           ) : (
-            <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => showToast('Assessment entry is next') }]} />
+            <>
+              <H>Assessments</H>
+              <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => showToast('Assessment entry is next') }]} />
+            </>
           )}
         </View>
 
         {/* Shared pictures: grouped by the day they were shared, one thread for each set (front, side, back). The member's pictures stay in the member's own private view. */}
         {assessed ? (
-          <View style={show('assessments')}>
+          <View style={show('overview')}>
             <H>Shared pictures</H>
             <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures in ' + PIC_SETS.length + ' sets, only what ' + first + ' chose to share'}</Text>
             {allPics ? (
