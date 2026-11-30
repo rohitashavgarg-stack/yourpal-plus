@@ -23,7 +23,7 @@ export const photos: Record<string, ImageSourcePropType> = {
 };
 
 // The last two pictures a member chose to share with the coach (stand-ins for progress photos).
-export const sharedPhotos = (name: string): string[] => {
+export const sharedPhotos = (name: string, n = 2): string[] => {
   const seed = encodeURIComponent(name.toLowerCase().replace(/\s+/g, '-'));
-  return ['https://picsum.photos/seed/' + seed + '-a/900/1200', 'https://picsum.photos/seed/' + seed + '-b/900/1200'];
+  return Array.from({ length: n }, (_, i) => 'https://picsum.photos/seed/' + seed + '-' + 'abcdefghi'[i] + '/900/1200');
 };

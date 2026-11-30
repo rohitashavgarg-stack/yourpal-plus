@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,8 @@ import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { BmiBar } from '@/ui/BmiBar';
+import { sharedPhotos } from '@/mock/photos';
+import { PhotoViewer } from '@/components/PhotoViewer';
 
 // The member page, kept lean: who they are, the goal, the assessments, the plans, the sessions and the progress.
 const sections = [
@@ -50,6 +52,20 @@ function Blocks({ v, t }: { v: number; t: number }) {
   );
 }
 
+// The pictures the member shared, newest first: the pose and the day.
+const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct'], ['Back', '20 Oct'], ['Front', '20 Sep'], ['Side', '20 Sep'], ['Back', '20 Sep']];
+function PicCard({ pose, date, uri, onPress, width }: { pose: string; date: string; uri: string; onPress: () => void; width?: number }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={pose + ' picture, ' + date} onPress={onPress} style={{ width, borderRadius: 22, backgroundColor: c.card, padding: 8, overflow: 'hidden' }}>
+      <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', aspectRatio: 0.85, borderRadius: 16, backgroundColor: c.surface2 }} />
+      <View style={{ paddingHorizontal: 6, paddingTop: 10, paddingBottom: 6 }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{pose}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{date}</Text>
+      </View>
+      <CardEdge radius={22} />
+    </Pressable>
+  );
+}
 function H({ children, action, onAction }: { children: string; action?: string; onAction?: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 12 }}>
@@ -101,6 +117,9 @@ export default function MemberPage() {
   const ys = useRef<Record<string, number>>({});
   const [active, setActive] = useState('goal');
   const [scrolled, setScrolled] = useState(false);
+  const [allPics, setAllPics] = useState(false);
+  const [viewUri, setViewUri] = useState<string | null>(null);
+  const picUris = sharedPhotos(m.name, PICS.length);
   const pt = m.pt;
   const top = Math.max(ins.top, 0);
   const first = m.name.split(' ')[0];
@@ -615,57 +634,24 @@ export default function MemberPage() {
         {/* Shared pictures: a before and after comparison first, then the rest as a strip. The member's pictures stay in the member's own private view, so a tile shows the pose, the date and a lock. */}
         {assessed ? (
           <View {...L('pictures')}>
-            <H action="View all" onAction={() => showToast('Shared pictures open in the private view')}>Shared pictures</H>
-            <Card pad={0}>
-              <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
-                  <Lock size={15} color={c.accent} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Shared by {first}</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>9 pictures, only what {first} chose to share</Text>
-                </View>
+            <H>Shared pictures</H>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures, only what ' + first + ' chose to share'}</Text>
+            {allPics ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {PICS.map((p, i) => <View key={i} style={{ width: '47.5%', flexGrow: 1 }}><PicCard pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => setViewUri(picUris[i])} /></View>)}
               </View>
-              <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingBottom: 16 }}>
-                {[{ t: 'Before', d: '20 Sep', tone: c.surface2 }, { t: 'Now', d: '20 Nov', tone: 'rgba(76,130,247,0.18)' }].map((p, i) => (
-                  <View key={p.t} style={{ flex: 1, height: 210, borderRadius: 20, backgroundColor: p.tone, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
-                    <View pointerEvents="none" style={{ position: 'absolute', top: -40 }}>
-                      <SoftGlow color={i ? '#4C82F7' : '#FFFFFF'} size={220} opacity={i ? 0.35 : 0.12} />
-                    </View>
-                    <PersonStanding size={92} color="rgba(255,255,255,0.28)" strokeWidth={1.2} />
-                    <View style={{ position: 'absolute', left: 10, top: 10, height: 26, borderRadius: 13, paddingHorizontal: 10, backgroundColor: 'rgba(14,17,22,0.6)', justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 12, color: c.ink }}>{p.t}</Text>
-                    </View>
-                    <View style={{ position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Camera size={13} color={c.muted} />
-                      <Text style={{ fontFamily: font.geist500, fontSize: 12.5, color: c.muted }}>{p.d}</Text>
-                    </View>
-                  </View>
-                ))}
-                <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 80, alignItems: 'center' }}>
-                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' }}>
-                    <ArrowLeftRight size={18} color={c.dark} />
-                  </View>
-                </View>
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
-                {[['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct']].map(([pose, d], i) => (
-                  <View key={i} style={{ width: 84, height: 112, borderRadius: 16, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <PersonStanding size={30} color="rgba(255,255,255,0.3)" strokeWidth={1.4} />
-                    <Text style={{ fontFamily: font.geist600, fontSize: 12.5, color: c.ink }}>{pose}</Text>
-                    <Text style={{ fontFamily: font.geist400, fontSize: 11.5, color: c.muted }}>{d}</Text>
-                  </View>
-                ))}
-                <View style={{ width: 84, height: 112, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>+4</Text>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}>more</Text>
-                </View>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
+                {PICS.slice(0, 5).map((p, i) => <PicCard key={i} width={150} pose={p[0]} date={p[1]} uri={picUris[i]} onPress={() => setViewUri(picUris[i])} />)}
               </ScrollView>
-              <CardEdge radius={24} />
-            </Card>
+            )}
+            <Pressable accessibilityRole="button" accessibilityLabel={allPics ? 'Show fewer pictures' : 'View all ' + PICS.length + ' pictures'} onPress={() => setAllPics((v) => !v)} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{allPics ? 'Show fewer' : 'View all ' + PICS.length}</Text>
+            </Pressable>
           </View>
         ) : null}
       </ScrollView>
+      <PhotoViewer uri={viewUri} onClose={() => setViewUri(null)} />
 
       <Sheet visible={!!changeFor} onClose={() => setChangeFor(null)}>
         <SheetTitle title={changeFor === 'diet' ? 'Change the diet plan' : 'Change the workout plan'} sub={'For ' + m.name} onClose={() => setChangeFor(null)} />

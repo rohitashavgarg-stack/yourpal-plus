@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TodoList, TodoRow, WeekStrip } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  DateCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, SeeAllCard, ThreadRow,
+  DateCard, MilestoneCard, PaceRows, PtActionCard, RequestCard, SeeAllCard, ThreadRow, ViewAllButton,
 } from '@/components/dashboardCards';
 
 export default function Dashboard() {
@@ -69,7 +69,8 @@ export default function Dashboard() {
       {sessions.length > 0 ? (
         <View {...mark('carried')}>
           <Section title="Sessions to mark" sub={sessions.length + (sessions.length === 1 ? ' member' : ' members') + ' waiting'} onPress={sessions.length > 4 ? () => router.push('/list/sessions' as never) : undefined}>
-            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}{sessions.length > 5 ? <SeeAllCard label="Sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}</Rail>
+            <Rail snap={320}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+            {sessions.length > 3 ? <ViewAllButton label="sessions to mark" count={sessions.length} onPress={() => router.push('/list/sessions' as never)} /> : null}
           </Section>
         </View>
       ) : null}
@@ -78,7 +79,8 @@ export default function Dashboard() {
         <View {...mark('reassess')}>
           <SectionBand hue="orange">
             <SectionBanner title="Reassessments" sub={dash.reassessments.length + ' due, overdue first'} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
-            <Rail snap={264}>{dash.reassessments.slice(0, 5).map((r) => <DateCard key={r.id} r={r} />)}{dash.reassessments.length > 5 ? <SeeAllCard label="Reassessments" count={dash.reassessments.length} onPress={() => router.push('/list/reassess' as never)} width={140} /> : null}</Rail>
+            <Rail snap={264}>{dash.reassessments.slice(0, 5).map((r) => <DateCard key={r.id} r={r} />)}</Rail>
+            {dash.reassessments.length > 3 ? <ViewAllButton label="reassessments" count={dash.reassessments.length} onPress={() => router.push('/list/reassess' as never)} /> : null}
           </SectionBand>
         </View>
       ) : null}
@@ -87,7 +89,8 @@ export default function Dashboard() {
         <View {...mark('requests')}>
           <SectionBand hue="blue">
             <SectionBanner title="Plan change requests" sub={dash.requests.length + (dash.requests.length === 1 ? ' member is' : ' members are') + ' asking for a change'} hue="blue" onPress={() => router.push('/list/requests' as never)} />
-            <Rail snap={288}>{dash.requests.slice(0, 4).map((r) => <RequestCard key={r.id} r={r} />)}{dash.requests.length > 4 ? <SeeAllCard label="Plan change requests" count={dash.requests.length} onPress={() => router.push('/list/requests' as never)} width={140} /> : null}</Rail>
+            <Rail snap={288}>{dash.requests.slice(0, 4).map((r) => <RequestCard key={r.id} r={r} />)}</Rail>
+            {dash.requests.length > 3 ? <ViewAllButton label="plan change requests" count={dash.requests.length} onPress={() => router.push('/list/requests' as never)} /> : null}
           </SectionBand>
         </View>
       ) : null}

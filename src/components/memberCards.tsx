@@ -36,7 +36,12 @@ export function MemberListCard({ m }: { m: Member }) {
         accessibilityLabel={m.name + ', ' + m.goalLine + ', ' + line}
         style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: c.card, overflow: 'hidden', paddingHorizontal: 16 }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 12, paddingRight: 52 }}>
+        {m.pt ? (
+          <View style={{ marginHorizontal: -16, height: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(76,130,247,0.12)', borderBottomWidth: 1, borderBottomColor: c.line }}>
+            <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.accent }}>Personal training with Coach Vikram</Text>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: m.pt ? 14 : 16, paddingBottom: 12, paddingRight: 52 }}>
           <View>
             <Avatar name={m.name} size={64} />
             {act.checkedIn ? (
@@ -48,9 +53,11 @@ export function MemberListCard({ m }: { m: Member }) {
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
-              <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center', backgroundColor: m.pt ? c.accentFill : c.surface2 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: m.pt ? c.accent : c.muted }}>{m.pt ? 'PT member' : 'Not PT'}</Text>
-              </View>
+              {m.pt ? null : (
+                <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center', backgroundColor: c.surface2 }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.muted }}>Not PT</Text>
+                </View>
+              )}
             </View>
             <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{genderOf(m) + ', ' + m.age + ' yr'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -72,7 +79,7 @@ export function MemberListCard({ m }: { m: Member }) {
         </View>
         <CardEdge radius={24} />
       </Pressable>
-      <PinButton pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
+      <PinButton top={m.pt ? 30 : 0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
       <View style={{ position: 'absolute', right: 48, bottom: 8, height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {shots.map((u, i) => (
           <Pressable key={i} accessibilityRole="button" accessibilityLabel={'Open picture ' + (i + 1) + ' shared by ' + m.name} onPress={() => setOpen(u)} style={{ width: 38, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: c.surface2 }}>

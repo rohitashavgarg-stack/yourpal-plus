@@ -430,6 +430,16 @@ export function MemberRailCard({ id }: { id: string }) {
 }
 
 // The last card of a rail: how many more there are, and a way to the whole list.
+// The full-width "View all" button under a dashboard section.
+export function ViewAllButton({ label, count, onPress }: { label: string; count: number; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={'View all ' + count + ' ' + label} onPress={onPress} style={{ height: 52, borderRadius: 26, marginTop: 12, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{'View all ' + count}</Text>
+      <ArrowRight size={16} color={c.ink} />
+    </Pressable>
+  );
+}
+
 export function SeeAllCard({ label, count, onPress, width = 150 }: { label: string; count: number; onPress: () => void; width?: number }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label + ', see all ' + count} onPress={onPress} style={{ width, alignSelf: 'stretch', minHeight: 140, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
