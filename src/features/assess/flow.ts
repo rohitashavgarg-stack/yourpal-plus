@@ -2,24 +2,25 @@
 // The screens a trainer sees depend on the programme (diet or workout) and on the goal. A screen not designed yet shows a placeholder until its look is agreed.
 import type { Measures } from './MeasureStep';
 export type Kind = 'diet' | 'workout';
-export type StepKey = 'goal' | 'target' | 'days' | 'weight' | 'height' | 'measure' | 'bodyfat' | 'sleep' | 'activity' | 'frequency' | 'water' | 'habits' | 'dietpref' | 'disliked' | 'level' | 'bca' | 'cardio' | 'strength' | 'flex' | 'breath' | 'injury' | 'bp' | 'glucose' | 'next';
+export type StepKey = 'goal' | 'goaltime' | 'weight' | 'height' | 'measure' | 'bodyfat' | 'sleepwater' | 'activity' | 'frequency' | 'food' | 'habits' | 'level' | 'bca' | 'cardio' | 'strength' | 'flex' | 'breath' | 'injury' | 'vitals' | 'next';
 
 export const GOALS = ['Weight loss', 'Weight gain', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness', 'Disease management'] as const;
 /** Only a weight goal asks for a target weight. */
 export const isWeightGoal = (g: string) => g === 'Weight loss' || g === 'Weight gain';
 
+// Fewer steps: the target and the time are one screen, sleep and water are one, blood pressure and glucose are one (Vitals), and what a client eats and avoids is one (Food).
 const ALL: Record<Kind, StepKey[]> = {
-  workout: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'sleep', 'activity', 'frequency', 'water', 'level', 'bca', 'cardio', 'strength', 'flex', 'breath', 'injury', 'bp', 'glucose', 'next'],
-  diet: ['goal', 'target', 'days', 'weight', 'height', 'bodyfat', 'sleep', 'activity', 'frequency', 'water', 'habits', 'dietpref', 'disliked', 'injury', 'bp', 'glucose', 'next'],
+  workout: ['goal', 'goaltime', 'weight', 'height', 'measure', 'bodyfat', 'sleepwater', 'activity', 'frequency', 'level', 'bca', 'cardio', 'strength', 'flex', 'breath', 'injury', 'vitals', 'next'],
+  diet: ['goal', 'goaltime', 'weight', 'height', 'bodyfat', 'sleepwater', 'activity', 'frequency', 'food', 'habits', 'injury', 'vitals', 'next'],
 };
 
-/** The steps for this programme and this goal. */
-export const stepsFor = (kind: Kind, goal: string): StepKey[] => ALL[kind].filter((s) => s !== 'target' || isWeightGoal(goal));
+/** The steps for this programme. */
+export const stepsFor = (kind: Kind, _goal?: string): StepKey[] => ALL[kind];
 
 export const TITLE: Record<StepKey, string> = {
-  goal: 'Goal', target: 'Target weight', days: 'Time to reach it', weight: 'Current weight', height: 'Height', measure: 'Body measurements', bodyfat: 'Body fat', sleep: 'Sleep duration', activity: 'Activity level', frequency: 'Workouts a week',
-  water: 'Water intake', habits: 'Eating habits', dietpref: 'Diet preference', disliked: 'Disliked foods', level: 'Training level', bca: 'Body composition report', cardio: 'Cardio test', strength: 'Strength test',
-  flex: 'Flexibility test', breath: 'Breath-hold test', injury: 'Injuries and diseases', bp: 'Blood pressure', glucose: 'Blood glucose', next: 'Next assessment',
+  goal: 'Goal', goaltime: 'Target and time', weight: 'Current weight', height: 'Height', measure: 'Body measurements', bodyfat: 'Body fat', sleepwater: 'Sleep and water', activity: 'Activity level', frequency: 'Workouts a week',
+  food: 'Food', habits: 'Eating habits', level: 'Training level', bca: 'Body composition report', cardio: 'Cardio test', strength: 'Strength test',
+  flex: 'Flexibility test', breath: 'Breath-hold test', injury: 'Injuries and diseases', vitals: 'Vitals', next: 'Next assessment',
 };
 
 /** What has been entered so far, kept while the flow is open. */

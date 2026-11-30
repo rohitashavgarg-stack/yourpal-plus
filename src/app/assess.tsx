@@ -8,9 +8,10 @@ import { memberById } from '@/state/store';
 import { Button } from '@/ui/primitives';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
-import { Answers, Kind, StepKey, TITLE, stepsFor } from '@/features/assess/flow';
+import { Answers, Kind, StepKey, TITLE, isWeightGoal, stepsFor } from '@/features/assess/flow';
+import { GoalTimeStep } from '@/features/assess/GoalTimeStep';
 import { HeightStep } from '@/features/assess/HeightStep';
-import { DaysStep, GoalStep, WeightStep } from '@/features/assess/GoalSteps';
+import { GoalStep, WeightStep } from '@/features/assess/GoalSteps';
 import { DEFAULT_MEASURES, MeasureStep } from '@/features/assess/MeasureStep';
 
 // The first assessment, one flow for diet and workout: the screens the trainer sees depend on the programme. Close on top, a progress bar, the screen, Back and Continue at the bottom.
@@ -36,14 +37,10 @@ export default function Assess() {
   const next = () => (last ? goBack('/member/' + id) : setI((v) => v + 1));
   const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
 
-  const diff = Math.round((a.targetKg - m.weightKg) * 10) / 10;
   const body = step === 'goal' ? (
     <GoalStep goal={a.goal} onChange={(g) => setA((x) => ({ ...x, goal: g }))} />
-  ) : step === 'target' ? (
-    <WeightStep title="What is the target weight?" sub="The weight your client wants to reach." label="Target weight" kg={a.targetKg} onChange={(v) => setA((x) => ({ ...x, targetKg: v }))}
-      chip={<Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: (a.goal === 'Weight loss' && diff > 0) || (a.goal === 'Weight gain' && diff < 0) ? c.amber : c.muted }}>{diff === 0 ? 'Same as the weight on file, ' + m.weightKg + ' kg' : Math.abs(diff) + ' kg to ' + (diff < 0 ? 'lose' : 'gain') + ' from ' + m.weightKg + ' kg on file'}</Text>} />
-  ) : step === 'days' ? (
-    <DaysStep days={a.days} onChange={(v) => setA((x) => ({ ...x, days: v }))} />
+  ) : step === 'goaltime' ? (
+    <GoalTimeStep goal={a.goal} weighGoal={isWeightGoal(a.goal)} targetKg={a.targetKg} onTarget={(v) => setA((x) => ({ ...x, targetKg: v }))} days={a.days} onDays={(d) => setA((x) => ({ ...x, days: d }))} fromKg={m.weightKg} />
   ) : step === 'weight' ? (
     <WeightStep title="What is the weight today?" sub="Step on the scale and enter it." label="Weight" kg={a.weightKg} onChange={(v) => setA((x) => ({ ...x, weightKg: v }))} />
   ) : step === 'measure' ? (
