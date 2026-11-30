@@ -72,7 +72,7 @@ export function AssessmentHistoryBody({ id }: { id: string }) {
               <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.ink }}>{due ? due.day + ' ' + due.month : '27 Nov'}</Text>
             </View>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 48, borderRadius: 24, backgroundColor: overdue ? '#F2994A' : c.btn, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => router.push(('/assess/' + id + '?mode=re') as never)} style={{ height: 48, borderRadius: 24, backgroundColor: overdue ? '#F2994A' : c.btn, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.geist600, fontSize: 15, color: overdue ? '#1A1208' : c.white }}>Reassess {m.name.split(' ')[0]}</Text>
           </Pressable>
         </View>

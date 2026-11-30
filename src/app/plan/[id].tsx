@@ -1137,13 +1137,13 @@ export default function PlanEditor() {
       {leaveAsk ? (
         <>
           <Pressable accessibilityLabel="Close" onPress={closeLeave} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60 }} />
-          <Animated.View style={{ position: 'absolute', zIndex: 61, top: ins.top + 8 + 6, left: 16, overflow: 'hidden', width: pop.interpolate({ inputRange: [0, 1], outputRange: [88, 252] }), height: pop.interpolate({ inputRange: [0, 1], outputRange: [44, 142] }), borderRadius: pop.interpolate({ inputRange: [0, 1], outputRange: [22, 26] }), shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
+          <Animated.View style={{ position: 'absolute', zIndex: 61, top: ins.top + 8 + 6, right: 16, overflow: 'hidden', width: pop.interpolate({ inputRange: [0, 1], outputRange: [88, 252] }), height: pop.interpolate({ inputRange: [0, 1], outputRange: [44, 142] }), borderRadius: pop.interpolate({ inputRange: [0, 1], outputRange: [22, 26] }), shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
             <GlassFace radius={26} />
             <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#2A303B', opacity: pop.interpolate({ inputRange: [0, 0.7], outputRange: [0, 1], extrapolate: 'clamp' }) }} />
             <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pop.interpolate({ inputRange: [0, 0.35], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Cancel</Text>
             </Animated.View>
-            <Animated.View style={{ position: 'absolute', top: 0, left: 0, width: 252, padding: 16, gap: 14, opacity: pop.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+            <Animated.View style={{ position: 'absolute', top: 0, right: 0, width: 252, padding: 16, gap: 14, opacity: pop.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 16, lineHeight: 23, color: c.ink }}>Are you sure you want to discard your changes?</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Discard changes" onPress={discard} style={({ pressed }) => ({ height: 48, borderRadius: 24, backgroundColor: pressed ? 'rgba(255,122,112,0.22)' : 'rgba(255,122,112,0.14)', alignItems: 'center', justifyContent: 'center' })}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.red }}>Discard changes</Text>

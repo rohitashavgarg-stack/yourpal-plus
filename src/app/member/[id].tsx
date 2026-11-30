@@ -309,7 +309,7 @@ export default function MemberPage() {
                 <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{'Reassessment due ' + due.day + ' ' + due.month}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{due.status}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => showToast('Assessment entry is next')} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => router.push(('/assess/' + m.id + '?mode=re') as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#1A1208' }}>Reassess</Text>
               </Pressable>
             </>
@@ -668,7 +668,7 @@ export default function MemberPage() {
           ) : (
             <>
               <H>Assessments</H>
-              <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => showToast('Assessment entry is next') }]} />
+              <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => router.push(('/assess/' + m.id) as never) }]} />
             </>
           )}
         </View>
