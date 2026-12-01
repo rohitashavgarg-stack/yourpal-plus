@@ -37,7 +37,7 @@ export function CompletedStep({ a, name, number, answered, total }: { a: Answers
       </View>
       <View style={{ borderRadius: 20, padding: 16, gap: 6, backgroundColor: missing ? c.amberFill : c.surface2 }}>
         <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 22, color: missing ? c.amber : c.ink }}>{missing ? missing + (missing === 1 ? ' answer is' : ' answers are') + ' still missing' : 'Every answer is in'}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{missing ? 'Open the assessment later to add ' + (missing === 1 ? 'it' : 'them') + '. The plan can start without.' : 'Next, build ' + name + '’s plan from these numbers. Aim to assess again in ' + (x.next ?? 8) + ' weeks.'}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{missing ? 'Open the assessment later to add ' + (missing === 1 ? 'it' : 'them') + '. The plan can start without.' : 'Next, build ' + name + '’s plan from these numbers. Aim to assess again in ' + (x.nextDays ?? 56) + ' days.'}</Text>
       </View>
     </Animated.View>
   );

@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
-import Animated, { SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeftRight, Cake, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, Mars, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils, Venus } from 'lucide-react-native';
@@ -157,14 +157,33 @@ function TabPills({ items, active, onPick }: { items: { key: string; label: stri
   );
 }
 
-// The popup the phone button turns into: it opens from the button's corner, so the button and the menu read as one thing.
-function ContactPopup({ top, items }: { top: number; items: React.ComponentProps<typeof ContextMenu>['items'] }) {
-  const p = useSharedValue(0);
-  React.useEffect(() => { p.value = withTiming(1, { duration: 170 }); }, [p]);
-  const st = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.35 + 0.65 * p.value }] }));
+// The Call button and its menu are one piece of glass, as in iOS: tap it and the button itself stretches out into the menu (the phone icon fades as the rows fade in), tap away and it folds back into the button.
+const MORPH_W = 220;
+function ContactMorph({ top, open, onToggle, label, items }: { top: number; open: boolean; onToggle: () => void; label: string; items: { label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void }[] }) {
+  const p = useSharedValue(open ? 1 : 0);
+  React.useEffect(() => { p.value = withTiming(open ? 1 : 0, { duration: 300, easing: Easing.bezier(0.32, 0.72, 0, 1) }); }, [open, p]);
+  const menuH = items.length * 46 + 12;
+  const box = useAnimatedStyle(() => ({ width: 64 + (MORPH_W - 64) * p.value, height: 44 + (menuH - 44) * p.value, shadowOpacity: 0.3 + 0.2 * p.value }));
+  const dark = useAnimatedStyle(() => ({ opacity: 0.62 * p.value }));
+  const closed = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.value * 3) }));
+  const rows = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.value - 0.45) * 1.8) }));
   return (
-    <Animated.View style={[{ position: 'absolute', top, right: 16, zIndex: 40, transformOrigin: 'top right' } as never, st]}>
-      <ContextMenu solid width={220} style={{ position: 'relative', zIndex: 0 }} items={items} />
+    <Animated.View style={[{ position: 'absolute', top, right: 16, zIndex: 40, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', shadowColor: '#000', shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 } as never, box]}>
+      <GlassBackdrop radius={22} frost={70} tint="rgba(255,255,255,0.1)" />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgb(22,27,36)' }, dark]} />
+      <Animated.View pointerEvents={open ? 'none' : 'auto'} style={[{ position: 'absolute', top: 0, left: 0, width: 64, height: 44 }, closed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ width: 64, height: 44, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 3 }}>
+          <Phone size={19} color={c.ink} /><ChevronDown size={14} color={c.ink} strokeWidth={2.4} />
+        </Pressable>
+      </Animated.View>
+      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[{ position: 'absolute', top: 6, left: 6, width: MORPH_W - 12 }, rows]}>
+        {items.map((it) => (
+          <Pressable key={it.label} accessibilityRole="button" accessibilityLabel={it.label} onPress={it.onPress} style={({ pressed }) => ({ height: 46, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? 'rgba(255,255,255,0.1)' : 'transparent' })}>
+            <it.Icon size={20} color={c.ink} />
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: c.ink }}>{it.label}</Text>
+          </Pressable>
+        ))}
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -206,6 +225,7 @@ export default function MemberPage() {
   const [tab, setTab] = useState('overview');
   const [scrolled, setScrolled] = useState(false);
   const [contact, setContact] = useState(false);
+  useEffect(() => { if (!scrolled) setContact(false); }, [scrolled]);
   // the tab row in the page, and whether it has scrolled under the header (then the pinned copy shows and the one in the page hides, so there is only ever one)
   const tabsY = useRef(400);
   const [stuck, setStuck] = useState(false);
@@ -756,13 +776,13 @@ export default function MemberPage() {
       <PageHeader
         extra={scrolled ? 64 : 0}
         right={scrolled ? (
-          contact ? <View style={{ width: 64, height: 44 }} /> : <GlassBtn label={'Contact ' + first} width={64} onPress={() => setContact(true)}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Phone size={19} color={c.ink} /><ChevronDown size={14} color={c.ink} strokeWidth={2.4} /></View></GlassBtn>
+          <View style={{ width: 64, height: 44 }} />
         ) : undefined}
       />
-      {scrolled && contact ? (
+      {scrolled ? (
         <>
-          <Pressable accessibilityLabel="Close menu" onPress={() => setContact(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 25 }} />
-          <ContactPopup top={top + 8 + 6} items={[
+          {contact ? <Pressable accessibilityLabel="Close menu" onPress={() => setContact(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 25 }} /> : null}
+          <ContactMorph top={top + 8} open={contact} onToggle={() => setContact(true)} label={'Contact ' + first} items={[
             { label: 'Audio call', Icon: Phone, onPress: () => { setContact(false); showToast('Calling ' + m.name); } },
             { label: 'Message', Icon: MessageSquare, onPress: () => { setContact(false); router.push('/thread/' + m.id); } },
           ]} />

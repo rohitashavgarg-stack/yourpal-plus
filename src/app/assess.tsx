@@ -15,6 +15,7 @@ import { WaterStep } from '@/features/assess/SleepWater';
 import { SleepStep, sleepMinutes } from '@/features/assess/SleepClock';
 import * as M from '@/features/assess/MoreSteps';
 import * as T from '@/features/assess/TestSteps';
+import * as D from '@/features/assess/DietSteps';
 import { BodyCompStep } from '@/features/assess/BodyCompStep';
 import { ReviewStep, reviewGroups } from '@/features/assess/ReviewStep';
 import { CompletedStep } from '@/features/assess/CompletedStep';
@@ -51,7 +52,7 @@ export default function Assess() {
   const first = m.name.split(' ')[0];
   const px = { name: first, x: a.x, set: (k: string, v: any) => setA((o) => ({ ...o, x: { ...o.x, [k]: v } })) };
   const MORE: Partial<Record<StepKey, React.ReactNode>> = {
-    sleep: <SleepStep name={first} bed={a.x.bed ?? 1380} wake={a.x.wake ?? 420} onChange={(b, w) => setA((o) => ({ ...o, x: { ...o.x, bed: b, wake: w, sleep: Math.round(sleepMinutes(b, w) / 6) / 10 } }))} />, water: <WaterStep name={first} litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, food: <M.FoodStep {...px} />, habits: <M.HabitsStep {...px} />,
+    sleep: <SleepStep name={first} bed={a.x.bed ?? 1380} wake={a.x.wake ?? 420} onChange={(b, w) => setA((o) => ({ ...o, x: { ...o.x, bed: b, wake: w, sleep: Math.round(sleepMinutes(b, w) / 6) / 10 } }))} />, water: <WaterStep name={first} litres={a.x.water ?? null} onChange={(v) => px.set('water', v)} />, activity: <M.ActivityStep {...px} />, frequency: <M.FrequencyStep {...px} />, level: <M.LevelStep {...px} />, dietintro: <D.DietIntroStep name={first} />, lifestyle: <D.LifestyleStep {...px} />, dietpref: <D.DietPrefStep {...px} />, allergy: <D.AllergyStep {...px} />, dislikes: <D.DislikesStep {...px} />,
     bca: <BodyCompStep {...px} />, cardio: <T.CardioStep {...px} />, strength: <T.StrengthStep {...px} />, flex: <T.FlexStep {...px} />, breath: <T.BreathStep {...px} />, injury: <M.InjuryStep {...px} />, vitals: <M.VitalsStep {...px} />, next: <M.NextStep {...px} />,
   };
   const more = MORE[step];
@@ -113,7 +114,7 @@ export default function Assess() {
       <BottomAction>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}
-          <Button label={last ? 'Finish assessment' : 'Continue'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.6 : 1 }} onPress={next} />
+          <Button label={last ? 'Finish assessment' : step === 'dietintro' ? 'Start diet questions' : 'Continue'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.6 : 1 }} onPress={next} />
         </View>
       </BottomAction>
     </View>

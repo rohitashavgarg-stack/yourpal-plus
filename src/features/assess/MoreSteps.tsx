@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
+import { NoteField } from '@/ui/Field';
 import { Caps, Heading, NumField, Options, Pills } from './parts';
 
 // The rest of the assessment screens. Every answer lives in one record (`x`), keyed by the name of the step, so the flow can show them again in the summary.
@@ -77,26 +78,6 @@ export function LevelStep({ x, set, name }: P) {
         { value: 'intermediate', title: 'Intermediate', sub: '6 months to 2 years' },
         { value: 'advanced', title: 'Advanced', sub: 'Over 2 years, regular' },
       ]} />
-    </View>
-  );
-}
-
-export function FoodStep({ x, set, name }: P) {
-  return (
-    <View style={{ gap: 28 }}>
-      <Heading title={'What does ' + name + ' eat?'} sub="Coach Vikram builds the diet plan from this." />
-      <Group t="Diet type"><Options label="Diet type" value={x.diet ?? null} onChange={(v) => set('diet', v)} options={[{ value: 'veg', title: 'Vegetarian' }, { value: 'egg', title: 'Eggetarian' }, { value: 'non', title: 'Non-vegetarian' }, { value: 'vegan', title: 'Vegan' }]} /></Group>
-      <Group t="Meals a day"><Grid label="Meals a day" values={[2, 3, 4, 5, 6]} value={x.meals ?? null} onChange={(n) => set('meals', n)} /></Group>
-      <Group t="Does not eat"><Pills label="Does not eat" values={x.avoid ?? []} onChange={(v) => set('avoid', v)} options={['Dairy', 'Gluten', 'Nuts', 'Eggs', 'Seafood', 'Red meat', 'Soy', 'Spicy food']} /></Group>
-    </View>
-  );
-}
-
-export function HabitsStep({ x, set, name }: P) {
-  return (
-    <View style={{ gap: 20 }}>
-      <Heading title="Any habits to work on?" sub={'Pick all that fit ' + name + '. No right answers, this only helps the plan.'} />
-      <Pills label="Eating habits" values={x.habits ?? []} onChange={(v) => set('habits', v)} options={['Skips breakfast', 'Eats late at night', 'Eats out often', 'Snacks between meals', 'Sugary drinks', 'Alcohol', 'Smokes', 'None of these']} />
     </View>
   );
 }
@@ -188,9 +169,16 @@ export function VitalsStep({ x, set, name }: P) {
       <Heading title={name + '’s vitals'} sub="Enter what you measured today and leave out the rest." />
       <Group t="Blood pressure">
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}><NumField label="Upper" unit="mmHg" value={x.sys ?? null} onChange={(n) => set('sys', n)} lo={70} hi={220} /></View>
-          <View style={{ flex: 1 }}><NumField label="Lower" unit="mmHg" value={x.dia ?? null} onChange={(n) => set('dia', n)} lo={40} hi={140} /></View>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>Systolic</Text>
+            <NumField label="Upper number" unit="mmHg" value={x.sys ?? null} onChange={(n) => set('sys', n)} lo={70} hi={220} />
+          </View>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>Diastolic</Text>
+            <NumField label="Lower number" unit="mmHg" value={x.dia ?? null} onChange={(n) => set('dia', n)} lo={40} hi={140} />
+          </View>
         </View>
+        <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{x.sys != null && x.dia != null ? 'Reads ' + x.sys + '/' + x.dia + ' mmHg' : 'Systolic is the upper number, diastolic the lower.'}</Text>
       </Group>
       <Group t="Blood sugar"><NumField label="Blood sugar" unit="mg/dL" value={x.sugar ?? null} onChange={(n) => set('sugar', n)} lo={40} hi={500} /></Group>
       <Group t="Resting heart rate"><NumField label="Resting heart rate" unit="bpm" value={x.rhr ?? null} onChange={(n) => set('rhr', n)} lo={30} hi={150} /></Group>
@@ -199,15 +187,18 @@ export function VitalsStep({ x, set, name }: P) {
 }
 
 export function NextStep({ x, set, name }: P) {
+  const days: number | null = x.nextDays ?? null;
+  const when = days ? new Date(Date.now() + days * 86400000).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : null;
   return (
-    <View style={{ gap: 20 }}>
+    <View style={{ gap: 24 }}>
       <Heading title={'When should ' + name + ' come back?'} sub="The next assessment shows how far the plan has moved things." />
-      <Options label="Next assessment" value={x.next ?? null} onChange={(v) => set('next', v)} options={[
-        { value: '4', title: 'In 4 weeks', sub: 'To check a fast start' },
-        { value: '6', title: 'In 6 weeks' },
-        { value: '8', title: 'In 8 weeks', sub: 'The usual gap' },
-        { value: '12', title: 'In 12 weeks' },
-      ]} />
+      <Group t="Days until the next assessment">
+        <NumField label="Number of days" unit="days" value={days} onChange={(n) => set('nextDays', n)} lo={1} hi={365} />
+        <Text style={{ fontFamily: font.geist500, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{when ? 'That is ' + when + '.' : 'Type the number of days, for example 56.'}</Text>
+      </Group>
+      <Group t="Additional note">
+        <NoteField value={x.nextNote ?? ''} onChangeText={(t) => set('nextNote', t)} placeholder="Optional. For example check weight and waist" accessibilityLabel="Additional note" />
+      </Group>
     </View>
   );
 }

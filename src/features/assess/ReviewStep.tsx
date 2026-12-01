@@ -36,8 +36,8 @@ export function reviewGroups(a: Answers, steps: StepKey[], isWeight: boolean) {
       { step: 'activity', label: 'Activity', value: x.activity ? String(x.activity) : null },
       { step: 'frequency', label: 'Workouts a week', value: x.freq == null ? null : x.freq === 7 ? 'Daily' : x.freq + 'x' },
       { step: 'level', label: 'Training level', value: x.level ? String(x.level) : null },
-      { step: 'food', label: 'Food', value: x.diet ? String(x.diet) : null },
-      { step: 'habits', label: 'Habits', value: list(x.habits) },
+      { step: 'lifestyle', label: 'Lifestyle', value: list(x.lifestyle) },
+      { step: 'dietpref', label: 'Diet type', value: x.dietType ? x.dietType + (x.mealsDay ? ', ' + (x.mealsDay > 5 ? 'more than 5' : x.mealsDay) + ' meals a day' : '') : null },
     ] },
     { title: 'Tests', rows: [
       { step: 'cardio', label: 'Cardio', value: test('cardioSkip', x.cardio == null ? null : x.cardio + ' bpm') },
@@ -47,8 +47,10 @@ export function reviewGroups(a: Answers, steps: StepKey[], isWeight: boolean) {
     ] },
     { title: 'Health', rows: [
       { step: 'injury', label: 'Injuries and diseases', value: list(x.injury) },
+      { step: 'allergy', label: 'Allergies and conditions', value: [list(x.allergies), list(x.conditions)].filter(Boolean).join(', ') || (x.allergyNone || x.condNone ? 'None' : null) },
+      { step: 'dislikes', label: 'Disliked foods', value: x.dislikeNone ? 'Likes everything' : list(x.dislikes) },
       { step: 'vitals', label: 'Vitals', value: x.sys != null || x.sugar != null || x.rhr != null ? [x.sys != null ? x.sys + '/' + (x.dia ?? '-') : null, x.sugar != null ? x.sugar + ' mg/dL' : null, x.rhr != null ? x.rhr + ' bpm' : null].filter(Boolean).join(', ') : null },
-      { step: 'next', label: 'Next assessment', value: x.next ? 'In ' + x.next + ' weeks' : null },
+      { step: 'next', label: 'Next assessment', value: x.nextDays ? 'In ' + x.nextDays + (x.nextDays === 1 ? ' day' : ' days') + (x.nextNote ? ', with a note' : '') : null },
     ] },
   ] as { title: string; rows: Row[] }[]).map((g) => ({ ...g, rows: g.rows.filter((r) => steps.includes(r.step)) })).filter((g) => g.rows.length);
   return groups;
