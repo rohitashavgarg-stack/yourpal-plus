@@ -160,8 +160,14 @@ export function MealEditSheet({ visible, onClose, meal, who, onSave }: { visible
       <SheetTitle title={(logged ? 'Edit ' : 'Log ') + (meal?.name ?? 'meal').toLowerCase()} sub={'For ' + who + '. ' + (logged ? 'Change the foods, quantity or calories.' : 'The plan is filled in. Change what was different.')} onClose={onClose} />
       <View style={{ paddingHorizontal: 16, flex: 1, gap: 10 }}>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+          <Card pad={14}>
+          <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 2 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 19, lineHeight: 26, color: c.ink }}>{meal?.name ?? 'Meal'}</Text>
+            <Text style={{ fontFamily: font.geist500, fontSize: 13.5, lineHeight: 19, color: c.muted }}>{kcal.toLocaleString('en-IN') + ' kcal'}</Text>
+          </View>
           {foods.map((f, i) => (
-            <Card key={f.name + i} pad={0}><View style={{ padding: 14, gap: 8 }}>
+            <View key={f.name + i} style={{ borderRadius: 20, borderWidth: 1, borderStyle: 'dotted', borderColor: c.chipLine, padding: 14, gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f.name}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + f.name} onPress={() => setFoods((fs) => fs.filter((_, k) => k !== i))} hitSlop={8}><X size={18} color={c.muted} /></Pressable>
@@ -170,8 +176,10 @@ export function MealEditSheet({ visible, onClose, meal, who, onSave }: { visible
                 <View style={{ flex: 1 }}><Field solid value={f.qty} onChangeText={(t: string) => setFoods((fs) => fs.map((x, k) => (k === i ? { ...x, qty: t } : x)))} placeholder="Quantity" accessibilityLabel={'Quantity of ' + f.name} /></View>
                 <View style={{ width: 150 }}><Step label={'calories of ' + f.name} value={f.kcal} unit=" kcal" step={10} lo={10} hi={2000} onChange={(n) => setKcal(i, n)} /></View>
               </View>
-            </View></Card>
+            </View>
           ))}
+          </View>
+          </Card>
           {adding ? (
             <View style={{ gap: 8 }}>
               <Field solid value={q} onChangeText={setQ} placeholder="Search foods" accessibilityLabel="Search foods" leading={<Search size={18} color={c.muted} />} />

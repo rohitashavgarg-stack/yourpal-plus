@@ -246,9 +246,9 @@ function Meal({ ml, onEdit }: { ml: LoggedMeal; onEdit?: () => void }) {
           </View>
         ) : null}
         {onEdit ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={(logged ? 'Edit ' : 'Log ') + ml.name.toLowerCase()} onPress={onEdit} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: logged ? c.surface3 : c.white }}>
-            {logged ? <Pencil size={14} color={c.ink} /> : null}
-            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: logged ? c.ink : c.dark }}>{logged ? 'Edit' : 'Log it'}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Edit ' + ml.name.toLowerCase()} onPress={onEdit} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.surface3 }}>
+            <Pencil size={14} color={c.ink} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>Edit</Text>
           </Pressable>
         ) : null}
       </View>
