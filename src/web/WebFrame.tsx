@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Dimensions, Platform, ScrollView, Text, View, type ScaledSize } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Dumbbell, LayoutGrid, MessageSquare, SlidersHorizontal, Sparkles, Users, UserRound, LogIn, ClipboardList, Utensils, Layers, Pencil, CalendarCheck } from 'lucide-react-native';
+import { Dumbbell, House, LayoutGrid, MessageSquare, SlidersHorizontal, Sparkles, Users, UserRound, LogIn, ClipboardList, Utensils, Layers, Pencil, CalendarCheck } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { programs } from '@/mock/data';
 import { useStore } from '@/state/store';
@@ -64,7 +64,7 @@ function SidePanel({ height }: { height: number }) {
         </PanelCard>
         <PanelCard icon={LayoutGrid} title="Go to a screen">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <ScreenItem icon={LayoutGrid} label="Home" onPress={() => go('/dashboard')} />
+            <ScreenItem icon={House} label="Home" onPress={() => go('/dashboard')} />
             <ScreenItem icon={Users} label="Members" onPress={() => go('/members')} />
             <ScreenItem icon={MessageSquare} label="Chat" onPress={() => go('/chat')} />
             <ScreenItem icon={Layers} label="Plans" onPress={() => go('/plans')} />
