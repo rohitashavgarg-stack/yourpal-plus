@@ -110,7 +110,7 @@ export default function Assess() {
         </View>
         <Animated.View key={step} entering={FadeIn.duration(180)}>{body}</Animated.View>
       </ScrollView>
-      <PageHeader title={'Step ' + (i + 1) + ' of ' + steps.length} sub={m.name} close onBack={back} />
+      <PageHeader title={'Step ' + (i + 1) + ' of ' + steps.length} sub={m.name} close onBack={() => goBack('/member/' + id)} />
       <BottomAction>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}

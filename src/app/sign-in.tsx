@@ -9,7 +9,7 @@ import { c, font, fontSizes } from '@/theme/tokens';
 import { COUNTRIES, Country, INDIA, flagUri, isValidNumber } from '@/mock/countries';
 import { useStore } from '@/state/store';
 import { Txt } from '@/ui/primitives';
-import { ProgressiveBlur } from '@/ui/Glass';
+import { GlassBackdrop, ProgressiveBlur } from '@/ui/Glass';
 import { Logo } from '@/ui/Logo';
 import { Field, FieldBox } from '@/ui/Field';
 import { OtpInput } from '@/ui/OtpInput';
@@ -39,12 +39,14 @@ function LoginButton({ label, onPress, disabled, ghost, icon }: { label: string;
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        backgroundColor: solid ? c.white : ghost ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.3)',
+        backgroundColor: solid ? c.white : 'transparent',
+        overflow: 'hidden',
         borderWidth: 1,
         borderColor: solid ? c.white : ghost ? 'rgba(255,255,255,0.34)' : 'transparent',
         opacity: pressed ? 0.85 : 1,
       })}
     >
+      {solid ? null : <GlassBackdrop radius={28} frost={90} tint={ghost ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.3)'} />}
       {icon}
       <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: solid ? '#0B0B4A' : disabled ? 'rgba(11,11,74,0.55)' : c.white }}>{label}</Text>
     </Pressable>

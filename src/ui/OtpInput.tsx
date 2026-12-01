@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { c, font, fontSizes, radii } from '@/theme/tokens';
+import { GlassBackdrop } from './Glass';
 
 function Caret() {
   const o = useSharedValue(1);
@@ -30,12 +31,14 @@ export function OtpInput({ value, onChange, autoFocus, glass }: { value: string;
                 borderRadius: radii.md,
                 borderWidth: 1,
                 borderColor: glass ? (cur ? 'rgba(255,255,255,0.6)' : d ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.26)') : cur ? c.btn : d ? 'rgba(255,255,255,0.5)' : c.line,
-                backgroundColor: glass ? (cur ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.1)') : cur ? 'rgba(76,130,247,0.14)' : c.surface,
+                backgroundColor: glass ? 'transparent' : cur ? 'rgba(76,130,247,0.14)' : c.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
+                overflow: 'hidden',
               }}
             >
-              {cur ? <Caret /> : <Text style={{ fontFamily: font.geist600, fontSize: fontSizes.xl3Plus - 2, lineHeight: 34, color: c.ink }}>{d}</Text>}
+              {glass ? <GlassBackdrop radius={radii.md} frost={90} tint={cur ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.14)'} /> : null}
+              <View style={{ zIndex: 1 }}>{cur ? <Caret /> : <Text style={{ fontFamily: font.geist600, fontSize: fontSizes.xl3Plus - 2, lineHeight: 34, color: c.ink }}>{d}</Text>}</View>
             </View>
           );
         })}
