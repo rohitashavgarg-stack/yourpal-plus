@@ -147,9 +147,11 @@ export default function SignIn() {
   return (
     <KeyboardAvoidingView behavior="padding" onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: c.bg, overflow: 'hidden' }}>
       <LoginArt w={box.w} h={box.h} from={formTop || box.h * 0.55} />
+      {/* a soft dark fade at the top of the picture, so the white logo stands out from the clouds */}
+      <LinearGradient pointerEvents="none" colors={['rgba(6,8,22,0.62)', 'rgba(6,8,22,0.28)', 'rgba(6,8,22,0)']} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.max(ins.top, 0) + 190 }} />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: Math.max(ins.top, 0) + 40, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 16) + 8, justifyContent: 'space-between' }}>
         <Animated.View entering={FadeInDown.duration(450)} style={{ paddingHorizontal: 4, alignItems: 'flex-start' }}>
-          <Logo size={56} />
+          <Logo size={84} />
         </Animated.View>
 
         <View style={{ flex: 1, minHeight: 8 }} />
