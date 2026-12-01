@@ -57,14 +57,14 @@ function SidePanel({ height }: { height: number }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 10 }}>
         <PanelCard icon={SlidersHorizontal} title="Trainer">
           <Choice label="Gym" options={programs.map((p) => p.gym.split(' ')[0])} value={prog.split(' ')[0]} onPick={(g) => setProgram(programs.find((p) => p.gym.split(' ')[0] === g)!.id)} />
-          <Choice label="Dashboard" options={['Busy day', 'All caught up']} value={empty ? 'All caught up' : 'Busy day'} onPick={(v) => setEmpty(v === 'All caught up')} />
+          <Choice label="Home" options={['Busy day', 'All caught up']} value={empty ? 'All caught up' : 'Busy day'} onPick={(v) => setEmpty(v === 'All caught up')} />
         </PanelCard>
         <PanelCard icon={Dumbbell} title="Plans">
           <Choice label="Plan list" options={['Workout plans', 'Diet plans']} value={planKind} onPick={setPlanKind} />
         </PanelCard>
         <PanelCard icon={LayoutGrid} title="Go to a screen">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <ScreenItem icon={LayoutGrid} label="Dashboard" onPress={() => go('/dashboard')} />
+            <ScreenItem icon={LayoutGrid} label="Home" onPress={() => go('/dashboard')} />
             <ScreenItem icon={Users} label="Members" onPress={() => go('/members')} />
             <ScreenItem icon={MessageSquare} label="Chat" onPress={() => go('/chat')} />
             <ScreenItem icon={Layers} label="Plans" onPress={() => go('/plans')} />

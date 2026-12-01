@@ -50,7 +50,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Dashboard'} sub={sub} scrollRef={scroll}>
+    <ScreenShell title={isEmpty ? 'Nothing to do right now' : 'Home'} sub={sub} scrollRef={scroll}>
       <DashboardHero bleed={ins.top + 8 + 56 + 12} />
 
       {isEmpty ? (

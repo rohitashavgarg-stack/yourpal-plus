@@ -2,34 +2,37 @@
 import React, { useEffect } from 'react';
 import { Dimensions, LayoutChangeEvent, Platform, Pressable, Text, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
-import Animated, { Easing, SharedValue, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, SharedValue, useAnimatedProps, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClipboardList, LayoutGrid, MessageSquare, Pencil, Plus, Sparkles, Users, X, Dumbbell, Utensils } from 'lucide-react-native';
+import { ClipboardList, LayoutGrid, MessageSquare, Users, Dumbbell, Utensils } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { c, font, fontSizes } from '@/theme/tokens';
 import { GlassBackdrop, hasLiquidGlass } from '@/ui/Glass';
 import { NavHideProvider, useNavHidden } from '@/ui/navHide';
 import { useRepo, useStore } from '@/state/store';
-import { Sparkle3D } from '@/ui/Sparkle3D';
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
   dashboard: LayoutGrid,
   members: Users,
   chat: MessageSquare,
   plans: ClipboardList,
 };
-const LABELS: Record<string, string> = { dashboard: 'Dashboard', members: 'Members', chat: 'Chat', plans: 'Plans' };
+const LABELS: Record<string, string> = { dashboard: 'Home', members: 'Members', chat: 'Chat', plans: 'Plans' };
 const ORDER = ['dashboard', 'members', 'chat', 'plans'];
 
 const BAR_H = 64; // the height of the bar at rest
 const PAD = 5; // the small margin between the selected pill and the edge of the bar
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
-const PLUS_GAP = 8; // the space between the bar and the plus button, so they read as one group
-const PLUS_ROOM = BAR_H + PLUS_GAP; // the room the plus button takes beside the bar on Plans
+const GAP = 8; // on Plans: the space between the pill and the capsule
+const TAB_SPLIT = 56; // on Plans: the width of one tab in the pill (Dashboard, Members, Chat)
+const SPLIT_W = 3 * TAB_SPLIT + 2 * PAD + 2; // on Plans: the width of the pill
+const MIN_CAPSULE = 110; // on Plans: the least width of the capsule that holds Workout and Diet
 
 // One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
-function TabItem({ on, name, seg, hidden, onPress, badge = 0 }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void; badge?: number }) {
+function TabItem({ on, name, seg, hidden, onPress, badge = 0, split }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void; badge?: number; split?: SharedValue<number> }) {
   const Icon = ICONS[name];
   const col = on ? c.white : 'rgba(243,244,246,0.95)';
   const lab = useAnimatedStyle(() => {
@@ -42,8 +45,10 @@ function TabItem({ on, name, seg, hidden, onPress, badge = 0 }: { on: boolean; n
     pop.value = withSpring(on ? 1 : 0, { damping: 9, stiffness: 220, mass: 0.7 });
   }, [on, pop]);
   const iconAnim = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.16 * pop.value }, { translateY: -1.5 * pop.value }] }));
+  // the Plans tab (split is given only to it) folds away as the nav splits into the pill and the Workout and Diet capsule
+  const wide = useAnimatedStyle(() => ({ width: seg.value * (split ? 1 - split.value : 1), opacity: split ? 1 - Math.min(split.value * 1.8, 1) : 1 }));
   return (
-    <Animated.View style={{ flex: 1, overflow: 'hidden' }}>
+    <Animated.View style={[{ overflow: 'hidden' }, wide]}>
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
@@ -83,52 +88,89 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     idx.value = withSpring(index, { damping: 15, stiffness: 150, mass: 0.9 });
   }, [index, idx, tgt]);
   const onPlans = activeName === 'plans';
-  const { openSheet, planKind } = useStore();
-  const [menu, setMenu] = React.useState(false);
+  const { planKind, setPlanKind } = useStore();
   const { threads: chatThreads } = useRepo();
   const unreadChats = chatThreads.reduce((a, t) => a + t.unread, 0); // messages waiting for a reply, shown on the Chat tab
   const compactW = count * ACTIVE_W + 2 * (PAD - 2) + 2; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
   const baseBottom = Math.max(insets.bottom - 6, 14);
-  // One value, 0 to 1, drives the Plans change: the bar narrows and shifts left while the plus button glides in, all together.
-  const plusT = useSharedValue(onPlans ? 1 : 0);
-  useEffect(() => {
-    plusT.value = withTiming(onPlans ? 1 : 0, { duration: 340, easing: Easing.out(Easing.cubic) });
-    if (!onPlans) setMenu(false);
-  }, [onPlans, plusT]);
-  const availW = useSharedValue(Math.min(Dimensions.get('window').width, 430) - 32); // the room the bar and the plus share
-  const fullW = useDerivedValue(() => availW.value - PLUS_ROOM * plusT.value); // the bar's width at rest
-  const seg = useDerivedValue(() => (fullW.value - 2 * PAD - 2) / count); // width of one tab at rest
-  const wrap = useAnimatedStyle(() => ({ bottom: baseBottom - 4 * (hidden?.value ?? 0) }));
-  const bar = useAnimatedStyle(() => {
+  // On Plans the nav splits like a drop of liquid: the Plans tab folds away, and a capsule with Workout and Diet stretches out of the pill's right end on a thin neck that thins, snaps and lets it settle.
+  // `split` (0 to 1) drives the pill; `emerge` (0 to 1, with a little overshoot so the neck really stretches before it snaps) drives the capsule and the neck.
+  const split = useSharedValue(onPlans ? 1 : 0);
+  const emerge = useSharedValue(onPlans ? 1 : 0);
+  const kindIdx = useSharedValue(planKind === 'Diet plans' ? 1 : 0);
+  useEffect(() => { kindIdx.value = withSpring(planKind === 'Diet plans' ? 1 : 0, { damping: 16, stiffness: 190, mass: 0.8 }); }, [planKind, kindIdx]);
+  const go = (on: boolean) => {
+    split.value = withTiming(on ? 1 : 0, { duration: 380, easing: Easing.out(Easing.cubic) });
+    emerge.value = withTiming(on ? 1 : 0, { duration: on ? 620 : 300, easing: on ? Easing.bezier(0.34, 1.5, 0.64, 1) : Easing.out(Easing.cubic) });
+  };
+  useEffect(() => { go(onPlans); }, [onPlans]); // eslint-disable-line react-hooks/exhaustive-deps
+  const availW = useSharedValue(Math.min(Dimensions.get('window').width, 430) - 32); // the room the pill and the capsule share
+  // one place that works out where everything is, so the pill, the capsule and the neck always agree
+  const place = () => {
+    'worklet';
     const t = hidden?.value ?? 0;
     const h = BAR_H - 16 * t;
-    const w = fullW.value - t * (fullW.value - compactW);
-    // the bar, and on Plans the bar and the plus button together, are centred as one group
-    const group = w + plusT.value * (PLUS_GAP + h);
-    const left = (availW.value - group) / 2;
-    return { width: w, marginLeft: Math.max(0, left), height: h, borderRadius: h / 2 };
-  });
-  const hl = useAnimatedStyle(() => {
-    const t = hidden?.value ?? 0;
     const pad = PAD - 2 * t;
-    const hh = BAR_H - 16 * t - 2 * pad;
+    const normalW = availW.value - t * (availW.value - compactW);
+    const w = normalW + (SPLIT_W - normalW) * split.value;
+    const capW = Math.max(MIN_CAPSULE, availW.value - SPLIT_W - GAP);
+    const group = w + split.value * (GAP + capW);
+    const barLeft = Math.max(0, (availW.value - group) / 2);
+    return { t, h, pad, w, capW, barLeft };
+  };
+  const seg = useDerivedValue(() => { const p = place(); return Math.max(0, (p.w - 2 * p.pad - 2) / (3 + (1 - split.value))); });
+  const wrap = useAnimatedStyle(() => ({ bottom: baseBottom - 4 * (hidden?.value ?? 0) }));
+  const bar = useAnimatedStyle(() => { const p = place(); return { width: p.w, marginLeft: p.barLeft, height: p.h, borderRadius: p.h / 2 }; });
+  const hl = useAnimatedStyle(() => {
+    const p = place();
+    const sg = Math.max(0, (p.w - 2 * p.pad - 2) / (3 + (1 - split.value)));
     const stretch = 1 + 0.22 * Math.min(Math.abs(tgt.value - idx.value), 1);
-    const w = fullW.value - t * (fullW.value - compactW);
-    const sg = Math.max(0, (w - 2 * pad - 2) / count); // one tab's width at this moment
-    return { left: pad, width: sg, transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: pad, height: hh, borderRadius: hh / 2 };
+    const hh = p.h - 2 * p.pad;
+    return { left: p.pad, width: sg, transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: p.pad, height: hh, borderRadius: hh / 2, opacity: 1 - Math.min(split.value * 2, 1) };
   });
   const pad = useAnimatedStyle(() => ({ padding: PAD - 2 * (hidden?.value ?? 0) }));
-  // Same height and the same bottom edge as the bar, also while the bar shrinks.
-  const plus = useAnimatedStyle(() => {
-    const t = hidden?.value ?? 0;
-    const h = BAR_H - 16 * t;
-    const p = plusT.value;
-    // right after the bar, with the same gap whether the bar is full or shrunk
-    const w = fullW.value - t * (fullW.value - compactW);
-    const group = w + p * (PLUS_GAP + h);
-    const barLeft = Math.max(0, (availW.value - group) / 2);
-    return { bottom: baseBottom - 4 * t, left: 16 + barLeft + w + PLUS_GAP, width: h, height: h, borderRadius: h / 2, opacity: p, transform: [{ translateX: (1 - p) * 20 }, { scale: 0.6 + 0.4 * p }] };
+  // where the capsule is: tucked into the pill's right end at first, then moving out to its place
+  const spot = () => {
+    'worklet';
+    const p = place();
+    const xp = p.barLeft + p.w;
+    const startX = xp - p.capW * 0.55;
+    const finalX = xp + GAP;
+    const e = Math.max(emerge.value, 0); // lands exactly on 1, with the overshoot passing through on the way
+    return { x: startX + (finalX - startX) * e, e, p };
+  };
+  const capsuleStyle = useAnimatedStyle(() => {
+    const s0 = spot();
+    return { bottom: baseBottom - 4 * s0.p.t, left: 16 + s0.x, width: s0.p.capW, height: s0.p.h, borderRadius: s0.p.h / 2, opacity: Math.min(s0.e * 8, 1), transform: [{ scale: 0.8 + 0.2 * Math.min(s0.e, 1) }] };
   });
+  const capHl = useAnimatedStyle(() => {
+    const p = place();
+    const cp = p.pad;
+    const sg = Math.max(0, (p.capW - 2 * cp) / 2);
+    return { left: cp, width: sg, top: cp, height: p.h - 2 * cp, borderRadius: (p.h - 2 * cp) / 2, transform: [{ translateX: kindIdx.value * sg }] };
+  });
+  const capPad = useAnimatedStyle(() => ({ padding: PAD - 2 * (hidden?.value ?? 0) }));
+  const lab = useAnimatedStyle(() => { const t = hidden?.value ?? 0; return { opacity: 1 - t, height: 14 * (1 - t), marginTop: -3 * t }; });
+  // the liquid neck between the pill and the capsule: thick while they overlap, thinner as they pull apart, gone once the gap is GAP
+  const neckAnim = useAnimatedProps(() => {
+    const p = place();
+    const y = p.h / 2;
+    const xp = p.barLeft + p.w;
+    const a0 = spot().x;
+    const g = a0 - xp;
+    if (g >= GAP || (split.value === 0 && emerge.value === 0)) return { d: '' };
+    const th = g <= 0 ? 1 : 1 - g / GAP;
+    const nh = (p.h / 2) * 0.92 * th;
+    const m = (xp + a0) / 2;
+    const xa = xp, xb = a0, ha = p.h / 2, hb = p.h / 2;
+    return { d: 'M' + (xa - 6) + ' ' + (y - ha * 0.82) + ' Q' + m + ' ' + (y - nh) + ' ' + (xb + 6) + ' ' + (y - hb * 0.82) + ' L' + (xb + 6) + ' ' + (y + hb * 0.82) + ' Q' + m + ' ' + (y + nh) + ' ' + (xa - 6) + ' ' + (y + ha * 0.82) + ' Z' };
+  });
+  const neckBox = useAnimatedStyle(() => { const p = place(); return { bottom: baseBottom - 4 * p.t, height: p.h }; });
+  const pickKind = (k: string) => { if (Platform.OS !== 'web') Haptics.selectionAsync(); setPlanKind(k); };
+  const kinds = [
+    { k: 'Workout plans', label: 'Workout', Icon: Dumbbell },
+    { k: 'Diet plans', label: 'Diet', Icon: Utensils },
+  ];
   return (
     <>
       <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom, 0) + 120 }} />
@@ -157,13 +199,14 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
                 name={r.name}
                 seg={seg}
                 hidden={hidden}
+                split={r.name === 'plans' ? split : undefined}
                 badge={r.name === 'chat' ? unreadChats : 0}
                 onPress={() => {
                   if (Platform.OS !== 'web') Haptics.selectionAsync();
-                  // start moving the highlight and the plus button now, not after the new screen has loaded
+                  // start moving the highlight and the split now, not after the new screen has loaded
                   tgt.value = i;
                   idx.value = withSpring(i, { damping: 15, stiffness: 150, mass: 0.9 });
-                  plusT.value = withTiming(r.name === 'plans' ? 1 : 0, { duration: 340, easing: Easing.out(Easing.cubic) });
+                  go(r.name === 'plans');
                   router.navigate(`/${r.name}` as never);
                   if (hidden) hidden.value = withTiming(0);
                 }}
@@ -172,47 +215,28 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      {onPlans ? (
-        <>
-          {menu ? <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }} /> : null}
-          {menu ? (
-            <View style={{ position: 'absolute', right: 16, bottom: baseBottom + BAR_H + 10, zIndex: 41, width: 264, borderRadius: 20, backgroundColor: '#242A34', padding: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
-              {[
-                { k: 'workout', title: 'Workout plan', Icon: Dumbbell },
-                { k: 'diet', title: 'Diet plan', Icon: Utensils },
-              ].map((g, gi) => (
-                <View key={g.k}>
-                  {gi ? <View style={{ height: 1, backgroundColor: c.line, marginHorizontal: 12, marginVertical: 4 }} /> : null}
-                  <View style={{ height: 32, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <g.Icon size={15} color={c.muted} />
-                    <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{g.title}</Text>
-                  </View>
-                  <Pressable onPress={() => { setMenu(false); router.push(('/draft?kind=' + g.k) as never); }} accessibilityRole="button" accessibilityLabel={g.title + ', draft with AI'} style={{ height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 }}>
-                    <Sparkle3D size={26} />
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Draft with AI</Text>
-                  </Pressable>
-                  <Pressable onPress={() => { setMenu(false); router.push(('/plan/new?kind=' + g.k) as never); }} accessibilityRole="button" accessibilityLabel={g.title + ', create by hand'} style={{ height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 }}>
-                    <Pencil size={20} color={c.ink} />
-                    <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Create by hand</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </>
-      ) : null}
-      {/* the plus button is always there, so it can glide in and out with the bar instead of popping up */}
-      <Animated.View pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', zIndex: 42 }, plus]}>
-            <Pressable
-              onPress={() => setMenu((m) => !m)}
-              accessibilityRole="button"
-              accessibilityLabel="New plan"
-              accessibilityState={{ expanded: menu }}
-              style={{ width: '100%', height: '100%', borderRadius: 999, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', shadowColor: '#FFFFFF', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}
-            >
-              <LinearGradient pointerEvents="none" colors={['#FFFFFF', '#F7F8FA']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-              <View style={{ zIndex: 2 }}>{menu ? <X size={26} color={c.dark} strokeWidth={2.4} /> : <Plus size={26} color={c.dark} strokeWidth={2.4} />}</View>
-            </Pressable>
+      {/* the liquid neck: a thin bridge in the colour of the pill, drawn between the pill and the capsule while they pull apart */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 16, right: 16, zIndex: 41 }, neckBox]}>
+        <Svg width="100%" height="100%">
+          <AnimatedPath animatedProps={neckAnim} fill="rgba(28,33,43,0.96)" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
+        </Svg>
+      </Animated.View>
+      {/* one capsule for both kinds of plan: Workout and Diet side by side, the chosen one lit */}
+      <Animated.View accessibilityRole="tablist" pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', zIndex: 42, overflow: 'hidden', shadowColor: c.shadow, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }, capsuleStyle]}>
+        <GlassBackdrop radius={32} frost={70} />
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,31,0.72)' }} />
+        <Animated.View style={[{ position: 'absolute', backgroundColor: `${c.btn}D6`, shadowColor: c.btn, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }, capHl]} />
+        <Animated.View style={[{ flex: 1, flexDirection: 'row' }, capPad]}>
+          {kinds.map((g) => {
+            const on = planKind === g.k;
+            return (
+              <Pressable key={g.k} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={g.label + ' plans'} onPress={() => pickKind(g.k)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+                <g.Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={on ? c.white : 'rgba(243,244,246,0.95)'} />
+                <Animated.Text numberOfLines={1} style={[{ fontFamily: font.geist600, fontSize: fontSizes.xs2, lineHeight: 14, color: on ? c.white : 'rgba(243,244,246,0.95)', overflow: 'hidden' }, lab]}>{g.label}</Animated.Text>
+              </Pressable>
+            );
+          })}
+        </Animated.View>
       </Animated.View>
     </>
   );

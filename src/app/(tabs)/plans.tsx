@@ -10,13 +10,12 @@ import { useStore } from '@/state/store';
 import { Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
-import { Segmented } from '@/ui/Segmented';
 import { ContextMenu } from '@/ui/ContextMenu';
 import { RangeSlider } from '@/ui/RangeSlider';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
-import { InPageBar, ScreenShell } from '@/ui/Shell';
+import { ScreenShell } from '@/ui/Shell';
 import { SearchRow } from '@/components/dashboardCards';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
@@ -308,9 +307,8 @@ export default function Plans() {
   ];
   return (
     <>
-    <ScreenShell glowKey="plans" title="Plans" sticky={<Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} />} pinAfter={14}>
+    <ScreenShell glowKey="plans" title="Plans">
       <View style={{ gap: 12 }}>
-        <InPageBar><Segmented items={['Workout plans', 'Diet plans']} value={kind} onChange={setKind} /></InPageBar>
         <Animated.View key={'cta' + kind} entering={FadeIn.duration(240)} style={{ flexDirection: 'row', gap: 12 }}>
           <Pressable
             onPress={() => router.push(('/draft?kind=' + (diet ? 'diet' : 'workout')) as never)}
