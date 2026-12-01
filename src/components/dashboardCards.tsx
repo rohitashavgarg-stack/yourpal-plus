@@ -59,9 +59,8 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
   const m = memberById(p.memberId);
   const { done } = useStore();
   const isDone = done[m.id];
-  const warn = p.stripTone === 'warn';
   return (
-    <View style={{ width: full ? '100%' : 318, minHeight: full ? undefined : 240, borderRadius: 24, backgroundColor: 'rgba(28,33,42,0.3)', overflow: 'hidden', padding: 16, gap: 16 }}>
+    <View style={{ width: full ? '100%' : 318, borderRadius: 24, backgroundColor: 'rgba(28,33,42,0.3)', overflow: 'hidden', padding: 16, gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar name={m.name} size={56} />
         <View style={{ flex: 1 }}>
@@ -87,10 +86,6 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
           disabled={isDone}
           onPress={() => router.push(('/sessions/' + m.id + '?mark=done') as never)}
         />
-      </View>
-      <View style={{ marginHorizontal: -16, marginBottom: -16, marginTop: 'auto' as never, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: warn ? c.amberFill : c.goodFill }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: warn ? c.amber : c.good }} />
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: warn ? c.amber : c.good }}>{p.strip}</Text>
       </View>
       <CardEdge radius={24} />
     </View>
