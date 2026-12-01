@@ -38,7 +38,7 @@ function RoundBtn({ onPress, children, label, hold }: { onPress: () => void; chi
   );
 }
 
-function Stepper({ value, onChange, step, lo, hi, unit, label, roomy, stretch }: { value: number; onChange: (n: number) => void; step: number; lo: number; hi: number; unit?: string; label: string; roomy?: boolean; stretch?: boolean }) {
+function Stepper({ value, onChange, step, lo, hi, unit, label, roomy, stretch, tight }: { value: number; onChange: (n: number) => void; step: number; lo: number; hi: number; unit?: string; label: string; roomy?: boolean; stretch?: boolean; tight?: boolean }) {
   const set = (d: number) => onChange(clamp(Math.round((value + d) / step) * step, lo, hi));
   // stretch: the buttons sit at the two ends of the row and the value is centred between them (a set with only one number)
   if (stretch)
@@ -53,9 +53,9 @@ function Stepper({ value, onChange, step, lo, hi, unit, label, roomy, stretch }:
   if (roomy)
     return (
       <View style={{ flex: 1, alignItems: 'center' }}>
-        <View style={{ width: 138, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+        <View style={{ width: tight ? 122 : 138, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
           <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
-          <Text numberOfLines={1} style={[valText, { minWidth: 62, flexShrink: 0 }]}>{value}{unit ?? ''}</Text>
+          <Text numberOfLines={1} style={[valText, { minWidth: tight ? 46 : 62, flexShrink: 0 }]}>{value}{unit ?? ''}</Text>
           <RoundBtn label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
         </View>
       </View>
@@ -140,6 +140,7 @@ export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) 
         <Text style={[head, { width: 36 }]}>SET</Text>
         {ex.type === 'Weighted' ? <Text style={[head, { flex: 1 }]}>KG</Text> : null}
         <Text style={[head, { flex: 1 }]}>{ex.type === 'Timed' ? 'TIME' : 'REPS'}</Text>
+        {ex.sets.length > 1 ? <View style={{ width: 38 }} /> : null}
       </View>
       {ex.sets.map((s, i) => (
         <ReanimatedSwipeable
@@ -156,8 +157,14 @@ export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) 
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: 8, paddingRight: 8, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.035)' }}>
             <Text style={[valText, { width: 36, color: c.muted }]}>{i + 1}</Text>
-            {ex.type === 'Weighted' ? <Stepper roomy label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
-            <Stepper roomy={ex.type === 'Weighted'} stretch={ex.type !== 'Weighted'} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
+            {ex.type === 'Weighted' ? <Stepper roomy tight={ex.sets.length > 1} label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
+            <Stepper roomy={ex.type === 'Weighted'} tight={ex.sets.length > 1} stretch={ex.type !== 'Weighted'} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
+            {/* remove this set: a button on its row, so no swipe is needed. A plan keeps at least one set. */}
+            {ex.sets.length > 1 ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${i + 1}`} onPress={() => onChange(ex.sets.filter((_, j) => j !== i))} hitSlop={4} style={{ width: 38, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}><Trash2 size={15} color={c.muted} /></View>
+              </Pressable>
+            ) : null}
           </View>
         </ReanimatedSwipeable>
       ))}
