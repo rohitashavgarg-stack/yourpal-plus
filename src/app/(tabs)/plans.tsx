@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
+import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -19,6 +19,17 @@ import { ScreenShell } from '@/ui/Shell';
 import { SearchRow } from '@/components/dashboardCards';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
+import { setPlanFab } from '@/components/planFabStore';
+
+// The pink behind the top of the Plans page: it starts at the very top and melts into the background, so the AI call to action sits on the page, not in a card.
+function PinkGlow({ up }: { up: number }) {
+  // `up` is how far the page content starts below the top of the screen: the glow reaches up to the very top and then scrolls away with the page
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: -16, right: -16, top: -up, height: 285 }}>
+      <LinearGradient colors={['rgba(238,110,165,0.52)', 'rgba(220,96,152,0.34)', 'rgba(200,82,142,0.18)', 'rgba(180,70,135,0.06)', 'rgba(14,17,22,0)']} locations={[0, 0.3, 0.55, 0.82, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+    </View>
+  );
+}
 
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
 
@@ -265,6 +276,12 @@ export default function Plans() {
   const [f, setF] = useState('all');
   const [fl, setFl] = useState<PlanFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const aiTitle = diet ? 'Create diet plan with AI' : 'Create workout with AI';
+  const goAi = () => router.push(('/draft?kind=' + (diet ? 'diet' : 'workout')) as never);
+  // the + above the nav bar is drawn by the tab layout; this screen only says what it does
+  React.useEffect(() => { setPlanFab({ aiLabel: 'Create with AI', handLabel: 'Create by yourself', onAi: goAi, onHand: goHand }); return () => setPlanFab(null); }); // eslint-disable-line react-hooks/exhaustive-deps
+  const goHand = () => router.push(('/new-plan?kind=' + (diet ? 'diet' : 'workout')) as never);
   const nFilters = [fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
   const [attached, setAttached] = useState<Record<string, string[]>>({});
   const [attachFor, setAttachFor] = useState<PlanTileT | null>(null);
@@ -307,43 +324,22 @@ export default function Plans() {
   ];
   return (
     <>
-    <ScreenShell glowKey="plans" title="Plans">
+    <ScreenShell title="Plans">
       <View style={{ gap: 12 }}>
-        <Animated.View key={'cta' + kind} entering={FadeIn.duration(240)} style={{ flexDirection: 'row', gap: 12 }}>
-          <Pressable
-            onPress={() => router.push(('/draft?kind=' + (diet ? 'diet' : 'workout')) as never)}
-            accessibilityRole="button"
-            accessibilityLabel="Draft a plan with AI"
-            style={{ flex: 1, height: 136, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, justifyContent: 'space-between' }}
-          >
-            <LinearGradient pointerEvents="none" colors={['rgba(255,150,205,0.62)', 'rgba(255,115,185,0.45)', 'rgba(255,165,218,0.28)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-            <View style={{ height: 44, justifyContent: 'center' }}>
-              <Sparkle3D size={52} />
+        <PinkGlow up={insets.top + 8 + 56 + 12} />
+        <Pressable accessibilityRole="button" accessibilityLabel={aiTitle} onPress={goAi} style={({ pressed }) => ({ paddingVertical: 8, opacity: pressed ? 0.9 : 1 })}>
+          <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0 }}><Sparkle3D size={80} /></View>
+          <View style={{ gap: 14 }}>
+            <View style={{ gap: 4, paddingRight: 70 }}>
+              <Text style={{ fontFamily: font.geist400, fontSize: 22, lineHeight: 30, letterSpacing: -0.7, color: c.white }}>{aiTitle}</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.8)' }}>Pick a goal and get a full plan to edit</Text>
             </View>
-            <View>
-              <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Draft with AI</Text>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.82)' }}>Pick a goal, edit it</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.white }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.dark }}>Get started</Text>
+              <ArrowRight size={15} color={c.dark} />
             </View>
-            <CardEdge radius={24} />
-          </Pressable>
-          <Pressable
-            onPress={() => router.push(('/new-plan?kind=' + (diet ? 'diet' : 'workout')) as never)}
-            accessibilityRole="button"
-            accessibilityLabel={diet ? 'Create a diet plan by hand' : 'Create a workout plan by hand'}
-            style={{ flex: 1, height: 136, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, justifyContent: 'space-between' }}
-          >
-            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-              <Pencil size={20} color={c.ink} />
-            </View>
-            <View>
-              <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Create by hand</Text>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>Build it day by day</Text>
-            </View>
-            <CardEdge radius={24} />
-          </Pressable>
-        </Animated.View>
-      </View>
-      <View style={{ marginTop: 24, gap: 12 }}>
+          </View>
+        </Pressable>
         <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={nFilters ? 'Filters, ' + nFilters + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ height: 40, borderRadius: 20, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: nFilters ? c.white : c.surface, borderWidth: 1, borderColor: nFilters ? c.white : c.line }}>

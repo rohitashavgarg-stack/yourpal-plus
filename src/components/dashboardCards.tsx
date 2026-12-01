@@ -403,18 +403,19 @@ export function MemberRailCard({ id }: { id: string }) {
     >
       <View style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: c.card, overflow: 'hidden', paddingTop: 56, paddingBottom: 16, paddingHorizontal: 16, alignItems: 'center', gap: 4 }}>
         <Txt variant="h1" style={{ fontSize: 18, lineHeight: 26 }}>{m.name}</Txt>
+        <Txt variant="label" color={m.status.tone === 'warn' ? c.amber : m.status.tone === 'good' ? c.good : c.ink} style={{ fontSize: 13, lineHeight: 19 }}>{m.status.label}</Txt>
         <Txt variant="sub" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19 }}>{m.goalLine}</Txt>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 12 }}>
-          {stats.map(({ Icon, v }) => (
-            <View key={v} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Icon size={14} color={c.muted} />
-              <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: c.muted }}>{v}</Text>
-            </View>
+          {stats.map(({ Icon, v }, i) => (
+            <React.Fragment key={v}>
+              {i > 0 ? <View style={{ width: 1, height: 14, backgroundColor: c.line }} /> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Icon size={14} color={c.muted} />
+                <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: c.muted }}>{v}</Text>
+              </View>
+            </React.Fragment>
           ))}
         </View>
-        <View style={{ alignSelf: 'stretch', height: 1, borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.line, marginVertical: 12 }} />
-        <Txt variant="label" color={m.status.tone === 'warn' ? c.amber : m.status.tone === 'good' ? c.good : c.ink} style={{ fontSize: 14, lineHeight: 20 }}>{m.status.label}</Txt>
-        <Txt variant="sub" style={{ fontSize: 12.5, lineHeight: 18 }}>{m.footer}</Txt>
         <CardEdge radius={24} />
       </View>
       <View style={{ position: 'absolute', top: -44, alignSelf: 'center', borderRadius: 48, borderWidth: 4, borderColor: c.bg }} pointerEvents="none">

@@ -11,6 +11,8 @@ import * as Haptics from 'expo-haptics';
 import { c, font, fontSizes } from '@/theme/tokens';
 import { GlassBackdrop, hasLiquidGlass } from '@/ui/Glass';
 import { NavHideProvider, useNavHidden } from '@/ui/navHide';
+import { PlanFab } from '@/components/PlanFab';
+import { usePlanFab } from '@/components/planFabStore';
 import { useRepo, useStore } from '@/state/store';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -86,6 +88,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     idx.value = withSpring(index, { damping: 15, stiffness: 150, mass: 0.9 });
   }, [index, idx, tgt]);
   const onPlans = activeName === 'plans';
+  const planFab = usePlanFab();
   const { planKind, setPlanKind } = useStore();
   const { threads: chatThreads } = useRepo();
   const unreadChats = chatThreads.reduce((a, t) => a + t.unread, 0); // messages waiting for a reply, shown on the Chat tab
@@ -117,7 +120,8 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const capTab = CAP_K * tabFull - t * (CAP_K * tabFull - 44);
     const capW = 2 * capTab + 2 * pad; // no border, so no extra 2
     const w = normalW + (splitW - normalW) * sp;
-    const group = w + sp * (GAP + capW);
+    // when the bar is shrunk on Plans the + sits in line beside the capsule, so all three are centred together
+    const group = w + sp * (GAP + capW) + sp * t * (GAP + 48);
     const barLeft = Math.max(0, (av - group) / 2);
     return { t, h, pad, w, capW, barLeft };
   };
@@ -175,7 +179,6 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   ];
   return (
     <>
-      <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom, 0) + 120 }} />
       <Animated.View
         pointerEvents="box-none"
         onLayout={(e: LayoutChangeEvent) => {
@@ -241,6 +244,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
           })}
         </Animated.View>
       </Animated.View>
+      {onPlans && planFab ? <PlanFab baseBottom={baseBottom} {...planFab} /> : null}
     </>
   );
 }

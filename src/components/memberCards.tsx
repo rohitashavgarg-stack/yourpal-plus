@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { ArrowRight, Check, Crown, ChevronRight, Pin, UserPlus } from 'lucide-react-native';
+import { ArrowRight, Cake, Check, Crown, ChevronRight, Mars, Pin, UserPlus, Venus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import type { Member } from '@/mock/data';
@@ -13,123 +13,92 @@ import { Avatar, Button, PinButton, Txt } from '@/ui/primitives';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Icon3D, Icon3DKind } from '@/ui/Icon3D';
 import { activityFor, genderOf } from '@/mock/activity';
-import { sharedPhotos } from '@/mock/photos';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const trainingDays = (m: Member) => (m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]) : []);
 
-// The member's last two shared pictures, as a tilted pair on the card. Drag them and they follow the finger, zoom and straighten out side by side;
-// let go and they settle back where they were. A tap opens the member.
-function SharedPair({ shots, name, onLift, onTap }: { shots: string[]; name: string; onLift: (v: boolean) => void; onTap: () => void }) {
-  const tx = useSharedValue(0);
-  const ty = useSharedValue(0);
-  const p = useSharedValue(0); // 0 resting, 1 fully pulled
-  const pan = Gesture.Pan()
-    .minDistance(3)
-    .onStart(() => { runOnJS(onLift)(true); })
-    .onUpdate((e) => { tx.value = e.translationX; ty.value = e.translationY; p.value = Math.min(Math.hypot(e.translationX, e.translationY) / 120, 1); })
-    .onFinalize(() => { const t = { duration: 220, easing: Easing.out(Easing.quad) }; tx.value = withTiming(0, t); ty.value = withTiming(0, t); p.value = withTiming(0, t, (done) => { if (done) runOnJS(onLift)(false); }); });
-  const tap = Gesture.Tap().maxDistance(6).onEnd(() => { runOnJS(onTap)(); });
-  const box = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: 1 + p.value * 2.6 }] }));
-  const edge = (q: number) => { 'worklet'; return { borderWidth: 2 * (1 - q), borderRadius: 11 - 8 * q }; };
-  const one = useAnimatedStyle(() => ({ left: p.value * -2, ...edge(p.value), transform: [{ rotate: -8 * (1 - p.value) + 'deg' }] }));
-  const two = useAnimatedStyle(() => ({ left: 22 + p.value * 24, ...edge(p.value), transform: [{ rotate: 7 * (1 - p.value) + 'deg' }] }));
-  const styles = [one, two];
-  return (
-    <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-      <Animated.View accessible accessibilityRole="button" accessibilityLabel={'Pictures shared by ' + name + '. Drag to look closer.'} style={[{ position: 'absolute', right: 22, bottom: 8, height: 48, width: 62, zIndex: 60 }, box]}>
-        {shots.map((u, i) => (
-          <Animated.View key={i} style={[{ position: 'absolute', top: 0, width: 40, height: 48, overflow: 'hidden', backgroundColor: c.surface2, borderColor: c.card, zIndex: i }, styles[i]]}>
-            <Image source={{ uri: u }} {...({ draggable: false } as object)} style={{ width: '100%', height: '100%' }} />
-          </Animated.View>
-        ))}
-      </Animated.View>
-    </GestureDetector>
-  );
-}
-
-// The premium tab on top of a PT member's card: a curved rectangle that hangs from the top edge, in gold because personal training is the premium plan.
-const GOLD = '#F2C94C';
-function PtTab() {
-  const [w, setW] = useState(300);
-  const h = 28, r = 26;
-  const id = useId().replace(/:/g, '');
-  return (
-    <View accessible accessibilityLabel="PT member" onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: 10, height: h, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
-        <Defs>
-          <SvgGrad id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={GOLD} stopOpacity={0.1} />
-            <Stop offset="1" stopColor={GOLD} stopOpacity={0.2} />
-          </SvgGrad>
-        </Defs>
-        <Path d={'M0 0 C' + r * 0.6 + ' 0 ' + r * 0.4 + ' ' + h + ' ' + r + ' ' + h + ' L' + (w - r) + ' ' + h + ' C' + (w - r * 0.4) + ' ' + h + ' ' + (w - r * 0.6) + ' 0 ' + w + ' 0 Z'} fill={'url(#' + id + ')'} />
-      </Svg>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Crown size={14} color={GOLD} strokeWidth={2.2} />
-        <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 18, color: GOLD }}>PT member</Text>
-      </View>
-    </View>
-  );
-}
+const GOLD = '#F2C94C'; // personal training is the premium plan
 
 // A member as a list card (the District "theatres nearby" card): a round mark, the name, a quiet meta line, a pin button,
 // a hairline, then one line of what matters and a small overlapped stack with a chevron.
 export function MemberListCard({ m }: { m: Member }) {
   const [pinned, setPinned] = useState(false);
-  const [lifted, setLifted] = useState(false);
-  const shots = m.plan ? sharedPhotos(m.name, 2, genderOf(m) === 'Female') : [];
-  const days = trainingDays(m);
   const act = activityFor(m);
-  const line = m.pt && m.left != null ? `${m.left} sessions left` : m.plan ? 'Floor member with a plan' : 'No plan yet';
+  const ptLeft = m.pt && m.left != null;
+  // "Lose 6 kg": the words stay grey and the amount (6 kg) is white
+  const gm = m.goal.match(/^(.*?)(d[d.,]*s*[a-zA-Z%]+)$/);
+  const goalParts = gm ? [gm[1], gm[2]] : [m.goal, ''];
+  const line = ptLeft ? `${m.left} sessions left` : m.plan ? 'Floor member with a plan' : 'No plan yet';
   return (
-    <View style={{ marginBottom: 12, zIndex: lifted ? 50 : 0 }}>
+    <View style={{ marginBottom: 12 }}>
+      <View style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: c.card, overflow: 'hidden' }}>
       <Pressable
         onPress={() => router.push('/member/' + m.id)}
         accessibilityRole="button"
         accessibilityLabel={m.name + ', ' + m.goalLine + ', ' + line}
-        style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: c.card, overflow: 'hidden', paddingHorizontal: 16 }}
+        style={{ paddingHorizontal: 16 }}
       >
-        {m.pt ? <PtTab /> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: m.pt ? 14 : 16, paddingBottom: 12, paddingRight: 52 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: m.pt ? 20 : 16 }}>
           <View>
             <Avatar name={m.name} size={64} />
-            {act.checkedIn ? (
-              <View style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: c.good, borderWidth: 2, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-                <Check size={12} color={c.dark} strokeWidth={3} />
+            {m.pt ? (
+              <View accessible accessibilityLabel="PT member" style={{ position: 'absolute', alignSelf: 'center', bottom: -7, height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: GOLD, borderWidth: 2, borderColor: c.card, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 10.5, lineHeight: 14, color: c.dark }}>PT</Text>
               </View>
             ) : null}
           </View>
           <View style={{ flex: 1, gap: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 44 }}>
               <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
-              {m.pt ? null : (
-                <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center', backgroundColor: c.surface2 }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.muted }}>Not PT</Text>
+              {act.checkedIn ? (
+                <View accessible accessibilityLabel={'Checked in at ' + act.checkInTime} style={{ height: 22, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 11, paddingHorizontal: 8, backgroundColor: c.goodFill }}>
+                  <Check size={12} color={c.good} strokeWidth={3} />
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 16, color: c.good }}>{act.checkInTime}</Text>
                 </View>
-              )}
+              ) : null}
             </View>
-            <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{genderOf(m) + ', ' + m.age + ' yr'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, flexShrink: 1 }}>{m.goal}</Text>
+              <View accessible accessibilityLabel={genderOf(m) + ', ' + m.age + ' years old'} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {genderOf(m) === 'Female' ? <Venus size={13} color={c.muted} /> : <Mars size={13} color={c.muted} />}
+              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{genderOf(m)}</Text>
+              <View style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: c.muted }} />
+              <Cake size={13} color={c.muted} />
+              <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{m.age} yr</Text>
+            </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, flexShrink: 1 }}>{goalParts[0]}{goalParts[1] ? <Text style={{ fontFamily: font.geist500, color: c.ink }}>{goalParts[1]}</Text> : null}</Text>
               <View style={{ width: 1, height: 14, backgroundColor: c.line }} />
               <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.good }}>{Math.round(m.goalDone * 100)}%</Text>
               <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>done</Text>
+              {ptLeft ? (
+                <>
+                  <View style={{ width: 1, height: 14, backgroundColor: c.line }} />
+                  <View accessible accessibilityLabel={line} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+                    <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{m.left}</Text>
+                    <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>PT sessions</Text>
+                  </View>
+                </>
+              ) : null}
             </View>
           </View>
         </View>
-        <View style={{ height: 1, backgroundColor: c.line }} />
-        <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink }}>{line}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: m.status.tone === 'warn' ? c.amber : m.status.tone === 'good' ? c.good : c.muted }}>{act.checkedIn && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label}</Text>
-          </View>
-          <View style={{ width: 84, height: 44 }} />
-        </View>
-        <CardEdge radius={24} />
       </Pressable>
-      <PinButton top={m.pt ? 30 : 0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
-      {shots.length ? <SharedPair shots={shots} name={m.name} onLift={setLifted} onTap={() => router.push('/member/' + m.id)} /> : null}
+        {!m.plan ? (
+          <View style={{ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: c.accentFill }}>
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.accent }}>No plan yet</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Attach a plan for ' + m.name} onPress={() => router.push(('/draft?m=' + m.id) as never)} hitSlop={6} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.white }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.dark }}>Attach</Text>
+            </Pressable>
+          </View>
+        ) : m.status.tone === 'warn' ? (
+          <View style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: c.amberFill }}>
+            <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.amber }}>{m.packEnds ? 'Pack ends on ' + m.packEnds + (m.left != null ? ', ' + m.left + (m.left === 1 ? ' session' : ' sessions') + ' left' : '') : m.status.label}</Text>
+          </View>
+        ) : null}
+        <CardEdge radius={24} />
+      </View>
+      <PinButton top={0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
     </View>
   );
 }
