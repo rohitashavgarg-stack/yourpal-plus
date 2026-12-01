@@ -87,7 +87,7 @@ export function MemberListCard({ m }: { m: Member }) {
         {!m.plan ? (
           <View style={{ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: c.accentFill }}>
             <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.accent }}>No plan yet</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Attach a plan for ' + m.name} onPress={() => router.push(('/draft?m=' + m.id) as never)} hitSlop={6} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.white }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Attach a plan for ' + m.name} onPress={() => router.push(('/member/' + m.id + '?pick=workout') as never)} hitSlop={6} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: c.white }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.dark }}>Attach</Text>
             </Pressable>
           </View>

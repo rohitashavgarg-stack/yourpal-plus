@@ -1,13 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Check, ChevronLeft, ChevronRight, Clock, Droplet, Dumbbell, Footprints, Moon, Utensils } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Clock, Cookie, Droplet, Dumbbell, Footprints, Moon, Pencil, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
 import { StateCard } from '@/ui/StateCard';
 import { MuscleBody, MuscleName } from '@/ui/MuscleBody';
-import { DayLog, LoggedEx, LoggedMeal, dayLogFor } from '@/mock/dayLogs';
+import { DayLog, LoggedEx, LoggedMeal, dayLogFor as rawDayLog } from '@/mock/dayLogs';
+import { applyEdits, saveMealEdit, saveWorkoutEdit, useDayEdits } from '@/state/dayEdits';
+import { MealEditSheet, WorkoutEditor } from '@/components/DayEditors';
+import { useStore } from '@/state/store';
+
+// a day as the page shows it: what the member logged, with the trainer's changes laid over it
+const dayLogFor = (m: { id: string; plan?: string | null }, back: number): DayLog => applyEdits(m.id, rawDayLog(m, back));
 
 // Day by day, what the member logged, drawn the way the member sees it in their own app: a logged workout (a green check, the name,
 // three big numbers, each exercise with its sets, how hard it felt) and the meals (each food with its calories and protein, the total).
@@ -41,7 +47,7 @@ function WorkoutHeader({ log, first }: { log: DayLog; first: string }) {
   return (
     <View style={{ alignItems: 'center', gap: 6 }}>
       <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 28, lineHeight: 37, letterSpacing: -0.8, color: c.ink, textAlign: 'center' }}>{w.title}</Text>
-      <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: w.state === 'part' ? c.amber : c.muted, textAlign: 'center' }}>{w.state === 'part' ? first + ' logged part of this workout' : 'Planned by Coach Vikram'}</Text>
+      <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: w.state === 'part' ? c.amber : c.muted, textAlign: 'center' }}>{log.coach ? (log.coach === 'logged' ? 'Logged' : 'Edited') + ' by Coach Vikram' : w.state === 'part' ? first + ' logged part of this workout' : 'Planned by Coach Vikram'}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 6 }}>
         <Chip label={log.label + ' ' + log.day + ' ' + log.mon} />
         <Chip label={w.span} />
@@ -74,7 +80,7 @@ function ExerciseRow({ e, n }: { e: LoggedEx; n: number }) {
   const top = e.sets.reduce((a, s) => Math.max(a, e.type === 'Weighted' ? s.w : s.r), 0);
   const total = e.sets.reduce((a, s) => a + s.w * s.r, 0);
   const sub = none ? 'Not logged' : e.type === 'Weighted' ? e.sets.length + ' of ' + e.planned + ' sets, ' + kg(total) + ' kg total' : e.sets.length + ' of ' + e.planned + ' sets';
-  const right = none ? 'Skipped' : e.type === 'Weighted' ? kg(top) + ' kg' : e.type === 'Timed' ? top + ' sec' : top + ' reps';
+  const right = none ? '' : e.type === 'Weighted' ? kg(top) + ' kg' : e.type === 'Timed' ? top + ' sec' : top + ' reps';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
       <View accessibilityElementsHidden style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
@@ -141,7 +147,7 @@ function MuscleGroups({ ex }: { ex: LoggedEx[] }) {
   );
 }
 
-function Workout({ log, first }: { log: DayLog; first: string }) {
+function Workout({ log, first, onLog, onSkip }: { log: DayLog; first: string; onLog?: () => void; onSkip?: () => void }) {
   const w = log.workout;
   if (w.state === 'done' || w.state === 'part') {
     return (
@@ -157,12 +163,28 @@ function Workout({ log, first }: { log: DayLog; first: string }) {
       </View>
     );
   }
+  // a day with exercises planned and nothing logged: the planned exercises, each marked as not logged, with the way to log them above
+  const planned = w.exercises.length > 0 && (w.state === 'missed' || w.state === 'skipped' || (w.state === 'later' && log.back === 0));
+  if (planned) {
+    return (
+      <View style={{ gap: 12 }}>
+        <Heading title={w.state === 'skipped' ? 'Workout skipped' : 'Not logged'} sub={w.state === 'skipped' ? 'Coach Vikram marked this day as skipped' : w.state === 'later' ? 'Planned for today, nothing logged yet' : first + ' logged nothing for this day'} />
+        {w.exercises.map((e, i) => <ExerciseRow key={e.name} e={e} n={i + 1} />)}
+        {w.state !== 'skipped' && onSkip ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Mark as skipped" onPress={onSkip} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Mark as skipped</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
   const note = {
+    skipped: { Icon: Dumbbell, tone: 'muted' as const, title: 'Workout skipped', body: 'Coach Vikram marked this day as skipped.' },
     missed: { Icon: Dumbbell, tone: 'amber' as const, title: 'Workout not logged', body: 'It was planned for this day, but nothing was logged.' },
     rest: { Icon: Moon, tone: 'blue' as const, title: 'Rest day', body: 'Recovery is part of the plan. Nothing ' + (log.back < 0 ? 'is' : 'was') + ' planned for ' + first + ' on this day.' },
     later: { Icon: Dumbbell, tone: 'muted' as const, title: 'Workout planned', body: 'It has not started yet. It shows here once ' + first + ' logs it.' },
     none: { Icon: Dumbbell, tone: 'muted' as const, title: 'No workout plan', body: first + ' has no workout plan yet, so there is nothing to log.' },
-  }[w.state as 'missed' | 'rest' | 'later' | 'none'];
+  }[w.state as 'missed' | 'rest' | 'later' | 'none' | 'skipped'];
   return <StateCard minHeight={360} Icon={note.Icon} tone={note.tone} title={note.title} body={note.body} />;
 }
 
@@ -206,7 +228,7 @@ function MealsSummary({ log }: { log: DayLog }) {
 }
 
 // One meal as a card: its name and what it came to, the time it was logged, then each food as a small card with its quantity, calories and macros. Read only.
-function Meal({ ml }: { ml: LoggedMeal }) {
+function Meal({ ml, onEdit }: { ml: LoggedMeal; onEdit?: () => void }) {
   const logged = ml.state === 'logged';
   const missed = ml.state === 'missed';
   const protein = ml.foods.reduce((a, f) => a + f.protein, 0);
@@ -215,13 +237,19 @@ function Meal({ ml }: { ml: LoggedMeal }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 2 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: font.geist600, fontSize: 19, lineHeight: 26, color: c.ink }}>{ml.name}</Text>
-          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: missed ? c.amber : c.muted }}>{logged ? 'All eaten, ' + ml.kcal + ' kcal, P ' + protein + ' g' : missed ? 'Not logged' : 'Later today'}</Text>
+          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: missed ? c.amber : c.muted }}>{logged ? (ml.coach ? (ml.coach === 'logged' ? 'Logged' : 'Edited') + ' by Coach Vikram, ' : 'All eaten, ') + ml.kcal + ' kcal, P ' + protein + ' g' : missed ? 'Not logged' : 'Later today'}</Text>
         </View>
         {logged ? (
           <View style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: c.chipLine }}>
             <Clock size={15} color={c.ink} />
             <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>{ml.time}</Text>
           </View>
+        ) : null}
+        {onEdit ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={(logged ? 'Edit ' : 'Log ') + ml.name.toLowerCase()} onPress={onEdit} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: logged ? c.surface3 : c.white }}>
+            {logged ? <Pencil size={14} color={c.ink} /> : null}
+            <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: logged ? c.ink : c.dark }}>{logged ? 'Edit' : 'Log it'}</Text>
+          </Pressable>
         ) : null}
       </View>
       {logged ? ml.foods.map((f) => (
@@ -254,7 +282,7 @@ function Meal({ ml }: { ml: LoggedMeal }) {
 const PILL = 54, GAP = 6, MONTH = 44, MONTH_SPACE = 6; // the month pill has a little more room on both sides than the days
 // a month starts where the day before is in another month (and at the first day): a narrow pill with the month written upwards
 const startsMonth = (days: DayLog[], i: number) => i === 0 || days[i - 1].mon !== days[i].mon;
-function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext }: { days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
+function WeekStrip({ kind, days, sel, onPick, title, onPrev, onNext, canPrev, canNext }: { kind: 'workout' | 'meals'; days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
   const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [w, setW] = useState(0);
   const idx = Math.max(0, days.findIndex((x) => x.back === sel));
@@ -290,7 +318,7 @@ function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext 
             <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ' ' + x.day + ' ' + x.mon + ', workout ' + st + ', meals ' + x.mealsDone + ' of 4'} onPress={() => onPick(x.back)} style={{ width: PILL, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.white : c.surface2, borderWidth: 1, borderColor: on ? c.white : c.line }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 17, color: on ? c.dark : c.muted }}>{x.label.slice(0, 3)}</Text>
               <Text style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 24, color: on ? c.dark : c.ink }}>{x.day}</Text>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot ?? 'transparent', borderWidth: st === 'missed' ? 1.5 : 0, borderColor: c.amber }} />
+              {x.coach ? <Pencil size={9} color={on ? c.dark : c.muted} /> : kind === 'workout' && st === 'rest' ? <Moon size={11} color={on ? c.dark : c.muted} /> : kind === 'meals' && x.cheat ? <Cookie size={11} color={on ? c.dark : c.amber} /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot ?? 'transparent', borderWidth: st === 'missed' ? 1.5 : 0, borderColor: c.amber }} />}
             </Pressable>
             </React.Fragment>
           );
@@ -301,8 +329,9 @@ function WeekStrip({ days, sel, onPick, title, onPrev, onNext, canPrev, canNext 
 }
 
 // The meals of one day, as the member app shows them once they are logged. Read only.
-function MealsDay({ log, first }: { log: DayLog; first: string }) {
+function MealsDay({ log, first, onEdit }: { log: DayLog; first: string; onEdit: (name: string) => void }) {
   if (!log.hasPlan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no diet plan yet, so there are no meals to log.'}</Text>;
+  if (log.cheat && log.mealsDone === 0) return <StateCard minHeight={360} Icon={Cookie} tone="amber" title="Cheat day" body={'A break from the strict plan. ' + first + ' can eat what they like today, and the meals are only a guide.'} />;
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -314,13 +343,17 @@ function MealsDay({ log, first }: { log: DayLog; first: string }) {
       </View>
       <MealsSummary log={log} />
       <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 4 }}>{(['veg', 'egg', 'non'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Mark type={k} /><Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{k === 'non' ? 'Non-veg' : k === 'egg' ? 'Egg' : 'Veg'}</Text></View>)}</View>
-      {log.meals.map((ml) => <Meal key={ml.name} ml={ml} />)}
+      {log.meals.map((ml) => <Meal key={ml.name} ml={ml} onEdit={log.back >= 0 && (ml.state !== 'later' || log.back === 0) ? () => onEdit(ml.name) : undefined} />)}
     </View>
   );
 }
 
 /** A full page of one kind of log (workout or meals): the day strip first, then that day's log as the member app shows it. Nothing can be edited. */
-export function ActivityDayPage({ kind, m, first, week, weeks }: { kind: 'workout' | 'meals'; m: { id: string; plan?: string | null }; first: string; week: number; weeks: number }) {
+export function ActivityDayPage({ kind, m, first, week, weeks, setBar }: { kind: 'workout' | 'meals'; m: { id: string; plan?: string | null }; first: string; week: number; weeks: number; setBar?: (bar: React.ReactNode) => void }) {
+  useDayEdits(); // the trainer's changes re-draw the days
+  const { showToast } = useStore();
+  const [editing, setEditing] = useState(false);
+  const [mealName, setMealName] = useState<string | null>(null);
   const wd = (new Date().getDay() + 6) % 7; // Monday is 0
   // the workout page opens on the latest day with a workout logged; the meals page on today
   const first0 = (() => { if (kind !== 'workout') return 0; for (let b = 0; b < 21; b++) { const st = dayLogFor(m, b).workout.state; if (st === 'done' || st === 'part') return b; } return 0; })();
@@ -332,15 +365,32 @@ export function ActivityDayPage({ kind, m, first, week, weeks }: { kind: 'workou
   const cur = days.find((x) => x.back === sel) ?? dayLogFor(m, sel);
   const wk = sel > wd ? Math.ceil((sel - wd) / 7) : sel >= wd - 6 ? 0 : -Math.ceil((wd - 6 - sel) / 7); // how many weeks back the day picked is (below 0 for weeks to come)
   const step = (d: number) => setSel((v) => Math.max(newest, Math.min(oldest, v + d)));
+  const pick = (b: number) => { setEditing(false); setSel(b); };
+  const dayText = cur.label + ' ' + cur.day + ' ' + cur.mon;
+  const meal = cur.meals.find((x) => x.name === mealName) ?? null;
   return (
     <View style={{ gap: 24 }}>
-      <WeekStrip days={days} sel={cur.back} onPick={setSel} title={'Week ' + Math.min(weeks, Math.max(1, week - wk)) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
-      {kind === 'workout' && cur.hasPlan && cur.workout.exercises.length ? (
-        <View style={{ flexDirection: 'row' }}>
+      <WeekStrip kind={kind} days={days} sel={cur.back} onPick={pick} title={'Week ' + Math.min(weeks, Math.max(1, week - wk)) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
+      {kind === 'workout' && cur.hasPlan && cur.workout.exercises.length && !editing ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: c.white }}><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.dark }}>{cur.workout.title}</Text></View>
+          {cur.back >= 0 && (cur.workout.state === 'missed' || cur.workout.state === 'skipped' || (cur.workout.state === 'later' && cur.back === 0)) ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={'Log ' + cur.workout.title} onPress={() => setEditing(true)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface2 }}>
+              <Pencil size={15} color={c.ink} /><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Log workout</Text>
+            </Pressable>
+          ) : null}
+          {cur.back >= 0 && (cur.workout.state === 'done' || cur.workout.state === 'part') ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={'Edit ' + cur.workout.title} onPress={() => setEditing(true)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface2 }}>
+              <Pencil size={15} color={c.ink} /><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Edit</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
-      {kind === 'workout' ? (cur.hasPlan ? <Workout log={cur} first={first} /> : <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no workout plan yet, so there is no workout to log.'}</Text>) : <MealsDay log={cur} first={first} />}
+      {kind === 'workout' && editing ? (
+        <WorkoutEditor key={cur.back} setBar={setBar} log={cur} first={first} onCancel={() => setEditing(false)} onSave={(exercises, minutes) => { const how = cur.workout.state === 'done' || cur.workout.state === 'part' ? 'edited' : 'logged'; saveWorkoutEdit(m.id, cur.back, { exercises, minutes, how }); setEditing(false); showToast((how === 'edited' ? cur.workout.title + ' changed for ' : cur.workout.title + ' logged for ') + first + '. ' + first + ' is told'); }} />
+      ) : null}
+      {kind === 'workout' && !editing ? (cur.hasPlan ? <Workout log={cur} first={first} onLog={() => setEditing(true)} onSkip={() => { saveWorkoutEdit(m.id, cur.back, { exercises: cur.workout.exercises, minutes: 0, skipped: true, how: 'logged' }); showToast(dayText + ' marked as skipped'); }} /> : <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no workout plan yet, so there is no workout to log.'}</Text>) : kind === 'meals' ? <MealsDay log={cur} first={first} onEdit={setMealName} /> : null}
+      {kind === 'meals' ? <MealEditSheet visible={!!mealName} onClose={() => setMealName(null)} meal={meal} who={first} onSave={(foods, time) => { const how = meal?.state === 'logged' ? 'edited' : 'logged'; saveMealEdit(m.id, cur.back, mealName!, { foods, time, how }); showToast((meal?.name ?? 'Meal') + (how === 'edited' ? ' changed for ' : ' logged for ') + first + '. ' + first + ' is told'); setMealName(null); }} /> : null}
     </View>
   );
 }
@@ -361,6 +411,7 @@ function Week({ logs, mark }: { logs: DayLog[]; mark: (l: DayLog) => { on: boole
 
 /** The Activity tab: a card for the workout and a card for the food, with the last seven days; each opens its page. */
 export function ActivityCards({ m, first, onOpen }: { m: { id: string; plan?: string | null }; first: string; onOpen: (kind: 'workout' | 'meals') => void }) {
+  useDayEdits();
   const logs = Array.from({ length: 7 }, (_, i) => dayLogFor(m, 6 - i));
   const today = logs[6];
   const w = today.workout;

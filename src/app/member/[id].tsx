@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, { Easing, SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeftRight, Cake, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, Mars, MessageSquare, Phone, PersonStanding, Scale, UserPlus, Utensils, Venus } from 'lucide-react-native';
+import { ArrowLeftRight, Cake, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Lock, MapPin, Mars, MessageSquare, Phone, PersonStanding, Scale, Sparkles, Pencil, Library, UserPlus, Utensils, Venus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
@@ -19,6 +19,8 @@ import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, GlassBackdrop, SoftGlow } from '@/ui/Glass';
 import { LiquidMorph } from '@/ui/LiquidMorph';
+import { AddPhotoSheet } from '@/components/AddPhotoSheet';
+import { useMemberPhotos } from '@/state/memberPhotos';
 import { haptic } from '@/ui/haptic';
 import { ContextMenu } from '@/ui/ContextMenu';
 import { BmiBar } from '@/ui/BmiBar';
@@ -77,13 +79,13 @@ function HangingRow({ items, cardW, sway, scrollX }: { items: { pose: string; da
     </View>
   );
 }
-function H({ children, action, onAction }: { children: string; action?: string; onAction?: () => void }) {
+function H({ children, action, onAction, big }: { children: string; action?: string; onAction?: () => void; big?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, marginBottom: 12 }}>
       <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: c.ink }}>{children}</Text>
       {action ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={action + ' ' + children} onPress={onAction} hitSlop={8} style={{ height: 32, borderRadius: 16, paddingHorizontal: 14, backgroundColor: c.surface2, justifyContent: 'center' }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.accent }}>{action}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={action + ' ' + children} onPress={onAction} hitSlop={8} style={{ height: big ? 44 : 32, borderRadius: big ? 22 : 16, paddingHorizontal: big ? 20 : 14, backgroundColor: c.surface2, justifyContent: 'center' }}>
+          <Text style={{ fontFamily: font.geist600, fontSize: big ? 15 : 13, lineHeight: big ? 21 : 18, color: c.accent }}>{action}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -167,12 +169,12 @@ function AlertCards({ cards }: { cards: { key: string; tint: string; edge: strin
 }
 
 export default function MemberPage() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, pick: pickParam } = useLocalSearchParams<{ id: string; pick?: string }>();
   const m = memberById(id as string);
   const { showToast, done, outcome } = useStore();
   const ins = useSafeAreaInsets();
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useState(pickParam ? 'plans' : 'overview'); // Attach on the Members list lands here with the list of created plans open
   const [scrolled, setScrolled] = useState(false);
   const [contact, setContact] = useState(false);
   useEffect(() => { if (!scrolled) setContact(false); }, [scrolled]);
@@ -180,6 +182,8 @@ export default function MemberPage() {
   const tabsY = useRef(400);
   const [stuck, setStuck] = useState(false);
   const [allPics, setAllPics] = useState(false);
+  const [addPhoto, setAddPhoto] = useState(false);
+  const added = useMemberPhotos(m.id);
   const [rowW, setRowW] = useState(390);
   // the rail's swing: the faster it scrolls, the further the cards lean back, then they settle with a small wobble
   const sway = useSharedValue(0);
@@ -205,10 +209,12 @@ export default function MemberPage() {
   const markedList = ps.marked;
   const assessed = pt || !!m.plan; // members with a pack or a plan have been assessed
   const due = reassessments.find((x) => x.memberId === m.id);
+  const firstTime = !!due && /^First/.test(due.kind); // never assessed: it is the first assessment, not a reassessment
   // the plan changes this member has asked for (a workout one, a diet one, or both), and the plans the trainer can switch them to
   const reqs = requests.filter((x) => x.memberId === m.id);
   const reqFor = (tag: string) => reqs.find((x) => x.tag === tag);
-  const [changeFor, setChangeFor] = useState<null | 'workout' | 'diet'>(null);
+  const [changeFor, setChangeFor] = useState<null | 'workout' | 'diet'>(pickParam === 'diet' ? 'diet' : pickParam ? 'workout' : null);
+  const [addFor, setAddFor] = useState<null | 'workout' | 'diet'>(null); // the way to give a first plan: AI, by hand or from the library
   const [assigned, setAssigned] = useState<{ workout?: string; diet?: string }>({});
   // this member's own copy of a plan (saved from Edit plan) shows instead of the library plan's name
   const { memberPlans } = useStore();
@@ -284,11 +290,11 @@ export default function MemberPage() {
             <>
               <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(242,153,74,0.18)', alignItems: 'center', justifyContent: 'center' }}><ClipboardList size={19} color="#F2994A" /></View>
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{'Reassessment due ' + due.day + ' ' + due.month}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{(firstTime ? 'First assessment due ' : 'Reassessment due ') + due.day + ' ' + due.month}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{due.status}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#1A1208' }}>Reassess</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={firstTime ? 'Start assessment' : 'Reassess'} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#1A1208' }}>{firstTime ? 'Assess' : 'Reassess'}</Text>
               </Pressable>
             </>
           ) });
@@ -535,7 +541,25 @@ export default function MemberPage() {
               </Card>
             </View>
           ) : (
-            <Empty title="No plan yet" line="Give a plan now. It does not need a PT pack." buttons={[{ label: 'Draft with AI', kind: 'accent', onPress: () => router.push(('/draft?m=' + m.id) as never) }, { label: 'Create by hand', onPress: () => router.push('/plan/new') }]} />
+            <View style={{ gap: 12 }}>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 22, color: c.muted }}>{first + ' can have a workout plan, a diet plan, or both. A PT pack is not needed.'}</Text>
+              {([{ k: 'workout' as const, title: 'Workout plan', Icon: Dumbbell }, { k: 'diet' as const, title: 'Diet plan', Icon: Utensils }]).map((slot) => {
+                const given = assigned[slot.k] ? plans.find((p) => p.id === assigned[slot.k])?.name : undefined;
+                return (
+                  <Card key={slot.k} pad={16}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><slot.Icon size={22} color={given ? c.good : c.accent} /></View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{slot.title}</Text>
+                        <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: given ? c.good : c.muted }}>{given ? given + ' given' : 'Not given yet'}</Text>
+                      </View>
+                      <Button label={given ? 'Change' : 'Add'} kind={given ? 'dark' : 'white'} height={44} onPress={() => setAddFor(slot.k)} style={{ minWidth: 84 }} />
+                    </View>
+                    <CardEdge radius={24} />
+                  </Card>
+                );
+              })}
+            </View>
           )}
         </View>
 
@@ -625,8 +649,8 @@ export default function MemberPage() {
         {/* Shared pictures: grouped by the day they were shared, one thread for each set (front, side, back). The member's pictures stay in the member's own private view. */}
         {assessed ? (
           <View style={show('overview')}>
-            <H>Shared pictures</H>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{PICS.length + ' pictures in ' + PIC_SETS.length + ' sets, only what ' + first + ' chose to share'}</Text>
+            <H big action="Add photo" onAction={() => setAddPhoto(true)}>Shared pictures</H>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -16, marginBottom: 12 }}>{PIC_SETS.length + ' sets shared by ' + first}</Text>
             {allPics ? (
               <View style={{ marginHorizontal: -16, gap: 8 }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
                 {PIC_SETS.map((g) => (
@@ -653,13 +677,50 @@ export default function MemberPage() {
               <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{allPics ? 'Show latest set' : 'View all ' + PICS.length}</Text>
               <ChevronRight size={16} color={c.muted} style={{ transform: [{ rotate: allPics ? '-90deg' : '0deg' }] }} />
             </Pressable>
+            {added.length ? (
+              <View style={{ marginTop: 18, gap: 10 }}>
+                <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Added by you</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+                  {added.map((p) => (
+                    <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.pose + ' photo added by you'} onPress={() => openPic(p.uri)} style={{ width: 92, height: 120, borderRadius: 16, overflow: 'hidden', backgroundColor: c.surface2 }}>
+                      <Image source={{ uri: p.uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+                      <View style={{ position: 'absolute', left: 6, bottom: 6, height: 22, borderRadius: 11, paddingHorizontal: 8, justifyContent: 'center', backgroundColor: 'rgba(14,17,22,0.7)' }}>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 16, color: c.ink }}>{p.pose}</Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
 
 
+      <AddPhotoSheet visible={addPhoto} onClose={() => setAddPhoto(false)} memberId={m.id} name={first} />
+
+      <Sheet visible={!!addFor} onClose={() => setAddFor(null)}>
+        <SheetTitle title={addFor === 'diet' ? 'Add a diet plan' : 'Add a workout plan'} sub={'For ' + m.name + '. Choose how to make it.'} onClose={() => setAddFor(null)} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 24, gap: 8 }}>
+          {([
+            { t: 'Draft with AI', sub: 'Answer a few questions and the plan is written for you.', Icon: Sparkles, go: (k: string) => router.push(('/draft?m=' + m.id + '&kind=' + k) as never) },
+            { t: 'Create by hand', sub: 'Build it yourself, step by step.', Icon: Pencil, go: (k: string) => router.push(('/plan/new?m=' + m.id + '&kind=' + k) as never) },
+            { t: 'Pick from your plans', sub: 'Use a plan you already made.', Icon: Library, go: (k: string) => setChangeFor(k as 'workout' | 'diet') },
+          ]).map((o) => (
+            <Pressable key={o.t} accessibilityRole="button" accessibilityLabel={o.t + '. ' + o.sub} onPress={() => { const k = addFor ?? 'workout'; setAddFor(null); o.go(k); }} style={({ pressed }) => ({ minHeight: 72, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? c.surface3 : c.surface2 })}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}><o.Icon size={22} color={c.accent} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{o.t}</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{o.sub}</Text>
+              </View>
+              <ChevronRight size={18} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+
       <Sheet visible={!!changeFor} onClose={() => setChangeFor(null)}>
-        <SheetTitle title={changeFor === 'diet' ? 'Change the diet plan' : 'Change the workout plan'} sub={'For ' + m.name} onClose={() => setChangeFor(null)} />
+        <SheetTitle title={(m.plan || assigned[changeFor ?? 'workout'] ? 'Change the ' : 'Pick a ') + (changeFor === 'diet' ? 'diet plan' : 'workout plan')} sub={'For ' + m.name} onClose={() => setChangeFor(null)} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 8 }}>
           {changeFor && reqFor(changeFor === 'diet' ? 'Diet plan' : 'Workout plan') ? (
             <View style={{ borderRadius: 16, backgroundColor: c.warnFill, padding: 12, gap: 2 }}>
@@ -690,6 +751,14 @@ export default function MemberPage() {
               </Pressable>
             );
           })}
+          {!m.plan && !assigned[changeFor ?? 'workout'] ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Draft with AI" onPress={() => { const k = changeFor === 'diet' ? 'diet' : 'workout'; setChangeFor(null); router.push(('/draft?m=' + m.id + '&kind=' + k) as never); }} style={({ pressed }) => ({ height: 52, borderRadius: 26, overflow: 'hidden', opacity: pressed ? 0.9 : 1 })}>
+              <LinearGradient colors={['#FF8FB8', '#E0509F', '#B04FD8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Sparkles size={18} color="#FFFFFF" />
+                <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: '#FFFFFF' }}>Draft with AI</Text>
+              </LinearGradient>
+            </Pressable>
+          ) : null}
           <Button label="Create a new plan" kind="dark" height={52} onPress={() => { setChangeFor(null); router.push(('/plan/new?kind=' + (changeFor === 'diet' ? 'diet' : 'workout') + '&m=' + m.id) as never); }} />
         </ScrollView>
       </Sheet>

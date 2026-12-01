@@ -10,8 +10,8 @@ export const isWeightGoal = (g: string) => g === 'Weight loss' || g === 'Weight 
 
 // Fewer steps: the target weight and the duration are two screens (the target only for a weight goal), blood pressure and glucose are one (Vitals), and what a client eats and avoids is one (Food).
 const ALL: Record<Kind, StepKey[]> = {
-  workout: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'sleep', 'water', 'activity', 'frequency', 'level', 'bca', 'cardio', 'strength', 'flex', 'breath', 'injury', 'vitals', 'next', 'summary'],
-  diet: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'bca', 'sleep', 'water', 'activity', 'frequency', 'dietintro', 'lifestyle', 'dietpref', 'allergy', 'dislikes', 'vitals', 'next', 'summary'],
+  workout: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'sleep', 'water', 'activity', 'frequency', 'level', 'bca', 'cardio', 'strength', 'flex', 'breath', 'injury', 'next', 'summary'],
+  diet: ['goal', 'target', 'days', 'weight', 'height', 'measure', 'bodyfat', 'bca', 'sleep', 'water', 'activity', 'frequency', 'dietintro', 'lifestyle', 'dietpref', 'allergy', 'dislikes', 'next', 'summary'],
 };
 
 /** The steps for this programme. */
@@ -20,7 +20,7 @@ export const stepsFor = (kind: Kind, goal?: string): StepKey[] => ALL[kind].filt
 export const TITLE: Record<StepKey, string> = {
   goal: 'Goal', target: 'Target weight', days: 'Duration', weight: 'Current weight', height: 'Height', measure: 'Body measurements', bodyfat: 'Body fat', sleep: 'Sleep', water: 'Water', activity: 'Activity level', frequency: 'Workouts a week',
   dietintro: 'Diet assessment', lifestyle: 'Lifestyle habits', dietpref: 'Dietary preferences', allergy: 'Allergies and diseases', dislikes: 'Disliked foods', level: 'Training level', bca: 'Body composition report', cardio: 'Cardiovascular endurance', strength: 'Strength test',
-  flex: 'Flexibility test', breath: 'Breath-hold test', injury: 'Injuries and diseases', vitals: 'Vitals', next: 'Next assessment', summary: 'Summary',
+  flex: 'Flexibility test', breath: 'Breath-hold test', injury: 'Injuries and diseases', vitals: 'Blood pressure', next: 'Next assessment', summary: 'Summary',
 };
 
 /** What has been entered so far, kept while the flow is open. */

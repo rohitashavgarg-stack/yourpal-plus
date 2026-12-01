@@ -154,7 +154,7 @@ export function InjuryStep({ x, set, name }: P) {
 export function VitalsStep({ x, set, name }: P) {
   return (
     <View style={{ gap: 24 }}>
-      <Heading title={name + '’s vitals'} sub="Enter what you measured today." />
+      <Heading title={name + '’s blood pressure'} sub="Enter the reading from today, or leave it out." />
       <Group t="Blood pressure">
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, gap: 6 }}>
@@ -168,8 +168,6 @@ export function VitalsStep({ x, set, name }: P) {
         </View>
         <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{x.sys != null && x.dia != null ? 'Reads ' + x.sys + '/' + x.dia + ' mmHg' : 'Systolic is the upper number, diastolic the lower.'}</Text>
       </Group>
-      <Group t="Blood sugar"><NumField label="Blood sugar" unit="mg/dL" value={x.sugar ?? null} onChange={(n) => set('sugar', n)} lo={40} hi={500} /></Group>
-      <Group t="Resting heart rate"><NumField label="Resting heart rate" unit="bpm" value={x.rhr ?? null} onChange={(n) => set('rhr', n)} lo={30} hi={150} /></Group>
     </View>
   );
 }

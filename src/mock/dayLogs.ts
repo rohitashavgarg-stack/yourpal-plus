@@ -7,12 +7,12 @@ const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const hashOf = (t: string) => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
 
 export type LoggedSet = { w: number; r: number };
-export type LoggedEx = { name: string; type: 'Weighted' | 'Bodyweight' | 'Timed'; planned: number; sets: LoggedSet[] };
-export type WorkoutState = 'done' | 'part' | 'missed' | 'rest' | 'later' | 'none';
+export type LoggedEx = { name: string; type: 'Weighted' | 'Bodyweight' | 'Timed'; planned: number; sets: LoggedSet[]; plan?: LoggedSet[] };
+export type WorkoutState = 'done' | 'part' | 'missed' | 'rest' | 'later' | 'none' | 'skipped';
 export type DayWorkout = { state: WorkoutState; title: string; minutes: number; span: string; burned: number; effort: number; exercises: LoggedEx[] };
 export type LoggedFood = { name: string; qty: string; kcal: number; protein: number; carbs: number; fat: number; mark: 'veg' | 'egg' | 'non' };
-export type LoggedMeal = { name: string; time: string; state: 'logged' | 'missed' | 'later'; foods: LoggedFood[]; kcal: number };
-export type DayLog = { back: number; date: Date; label: string; day: number; mon: string; hasPlan: boolean; workout: DayWorkout; meals: LoggedMeal[]; mealsDone: number; kcal: number; water: string; steps: number };
+export type LoggedMeal = { name: string; time: string; state: 'logged' | 'missed' | 'later'; foods: LoggedFood[]; kcal: number; planned?: LoggedFood[]; plannedTime?: string; coach?: 'logged' | 'edited' };
+export type DayLog = { back: number; date: Date; label: string; day: number; mon: string; hasPlan: boolean; workout: DayWorkout; meals: LoggedMeal[]; mealsDone: number; kcal: number; water: string; steps: number; cheat?: boolean; coach?: 'logged' | 'edited' };
 
 type Plan = [string, 'Weighted' | 'Bodyweight' | 'Timed', [number, number][]];
 const DAYS_PLAN: { title: string; ex: Plan[] }[] = [
@@ -45,7 +45,7 @@ export function dayLogFor(m: { id: string; plan?: string | null }, back: number)
   const day = DAYS_PLAN[(f.d.getDay() + h) % DAYS_PLAN.length];
   const exercises: LoggedEx[] = f.workout === 'rest' || f.workout === 'none' ? [] : day.ex.map(([name, type, sets], i) => {
     const logged = f.workout === 'done' ? sets.length : f.workout === 'part' ? (i < 2 ? sets.length : 0) : 0;
-    return { name, type, planned: sets.length, sets: sets.slice(0, logged).map(([w, r], k) => ({ w: type === 'Weighted' && (h + i + k) % 7 === 0 ? w + 2.5 : w, r: type === 'Weighted' && (h + i + k) % 5 === 0 ? Math.max(5, r - 2) : r })) };
+    return { name, type, planned: sets.length, plan: sets.map(([w, r]) => ({ w, r })), sets: sets.slice(0, logged).map(([w, r], k) => ({ w: type === 'Weighted' && (h + i + k) % 7 === 0 ? w + 2.5 : w, r: type === 'Weighted' && (h + i + k) % 5 === 0 ? Math.max(5, r - 2) : r })) };
   });
   const minutes = f.workout === 'done' ? 44 + (h % 22) : f.workout === 'part' ? 24 + (h % 12) : 0;
 
@@ -53,10 +53,12 @@ export function dayLogFor(m: { id: string; plan?: string | null }, back: number)
   const loggedIdx = f.meals >= 4 ? [0, 1, 2, 3] : f.meals === 3 ? [0, 1, 3] : f.meals === 2 ? [0, 1] : f.meals === 1 ? [0] : [];
   const meals: LoggedMeal[] = !hasPlan ? [] : MEALS.map((ml, i) => {
     const pool = foodLibrary.filter((x) => x.cat === ml.cat);
-    const foods = loggedIdx.includes(i) && pool.length ? Array.from({ length: ml.n }, (_, k) => pool[(h + i * 3 + k * 5) % pool.length]).filter((x, k, a) => a.indexOf(x) === k).map((x) => ({ name: x.name, qty: x.serving, kcal: x.kcal, protein: x.protein, carbs: x.carbs ?? Math.round(((x.kcal - x.protein * 4) * 0.75) / 4), fat: x.fat ?? Math.round(((x.kcal - x.protein * 4) * 0.25) / 9), mark: x.mark })) : [];
+    const planned = pool.length ? Array.from({ length: ml.n }, (_, k) => pool[(h + i * 3 + k * 5) % pool.length]).filter((x, k, a) => a.indexOf(x) === k).map((x) => ({ name: x.name, qty: x.serving, kcal: x.kcal, protein: x.protein, carbs: x.carbs ?? Math.round(((x.kcal - x.protein * 4) * 0.75) / 4), fat: x.fat ?? Math.round(((x.kcal - x.protein * 4) * 0.25) / 9), mark: x.mark })) : [];
+    const foods = loggedIdx.includes(i) ? planned : [];
+    const plannedTime = clock(ml.time[0], (ml.time[1] + (h % 20)) % 60);
     const logged = foods.length > 0;
-    return { name: ml.name, time: logged ? clock(ml.time[0], (ml.time[1] + (h % 20)) % 60) : '', state: logged ? 'logged' : back <= 0 ? 'later' : 'missed', foods, kcal: foods.reduce((a, x) => a + x.kcal, 0) };
+    return { name: ml.name, time: logged ? plannedTime : '', state: logged ? 'logged' : back <= 0 ? 'later' : 'missed', foods, kcal: foods.reduce((a, x) => a + x.kcal, 0), planned, plannedTime };
   });
 
-  return { back, date: f.d, label: f.label, day: f.date, mon: f.mon, hasPlan, workout: { state: f.workout, title: day.title, minutes, span: minutes ? clock(18, h % 30).replace(/ pm$/, '') + ' – ' + clock(18 + Math.floor(((h % 30) + minutes) / 60), ((h % 30) + minutes) % 60) : '', burned: minutes * 7, effort: 5 + (h % 4), exercises }, meals, mealsDone: meals.filter((x) => x.state === 'logged').length, kcal: meals.reduce((a, x) => a + x.kcal, 0), water: f.water, steps: f.steps };
+  return { back, date: f.d, label: f.label, day: f.date, mon: f.mon, hasPlan, workout: { state: f.workout, title: day.title, minutes, span: minutes ? clock(18, h % 30).replace(/ pm$/, '') + ' – ' + clock(18 + Math.floor(((h % 30) + minutes) / 60), ((h % 30) + minutes) % 60) : '', burned: minutes * 7, effort: 5 + (h % 4), exercises }, meals, mealsDone: meals.filter((x) => x.state === 'logged').length, kcal: meals.reduce((a, x) => a + x.kcal, 0), water: f.water, steps: f.steps, cheat: hasPlan && f.d.getDay() === 0 }; // Sunday is the sample cheat day
 }

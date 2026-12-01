@@ -59,6 +59,9 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
   const m = memberById(p.memberId);
   const { done } = useStore();
   const isDone = done[m.id];
+  // whether the member is at the gym now: the time when the card has it, else just in or not in yet
+  const inNow = !!m.checkedIn;
+  const stat = inNow ? (/^Checked in/.test(p.strip) ? p.strip : 'Checked in today') : 'Not checked in yet';
   return (
     <View style={{ width: full ? '100%' : 318, borderRadius: 24, backgroundColor: 'rgba(28,33,42,0.3)', overflow: 'hidden', padding: 16, gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -86,6 +89,10 @@ export function PtActionCard({ p, full }: { p: PtCard; full?: boolean }) {
           disabled={isDone}
           onPress={() => router.push(('/sessions/' + m.id + '?mark=done') as never)}
         />
+      </View>
+      <View style={{ marginHorizontal: -16, marginBottom: -16, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: inNow ? c.goodFill : c.amberFill }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: inNow ? c.good : c.amber }} />
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: inNow ? c.good : c.amber }}>{stat}</Text>
       </View>
       <CardEdge radius={24} />
     </View>

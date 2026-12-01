@@ -486,10 +486,10 @@ export default function Draft() {
                 <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.goodFill, alignItems: 'center', justifyContent: 'center' }}>
                   <Check size={15} color={c.good} />
                 </View>
-                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: c.good }}>{attached.length ? 'Draft ready, attached to ' + attached.length + (attached.length === 1 ? ' member' : ' members') : 'Draft ready'}</Text>
+                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: c.good }}>{attached.length ? (first && memberId ? 'Draft ready, given to ' + first : 'Draft ready, given to ' + attached.length + (attached.length === 1 ? ' member' : ' members')) : 'Draft ready'}</Text>
               </View>
               <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{plan.name}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>Attach it now, or open it to edit first. A member sees nothing until it is attached.</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{first ? first + ' sees nothing until you give it. Give it now, or open it to edit first.' : 'Give it to members now, or open it to edit first. A member sees nothing until you do.'}</Text>
             </View>
 
             {wk ? (
@@ -568,7 +568,7 @@ export default function Draft() {
           </View>
         ) : stage === 'ready' ? (
           <View style={{ gap: 12 }}>
-            <Button label={attached.length ? 'Open and edit' : 'Attach to members'} kind="white" height={56} onPress={() => (attached.length ? openDraft() : setAttachOpen(true))} />
+            <Button label={attached.length ? 'Open and edit' : first && memberId ? 'Give to ' + first : 'Give to members'} kind="white" height={56} onPress={() => { if (attached.length) openDraft(); else if (memberId) { setAttached([memberId]); showToast(plan.name + ' given to ' + first + '. They see it now'); } else setAttachOpen(true); }} />
             {attached.length ? null : <Button label="Open and edit first" kind="dark" height={52} onPress={openDraft} />}
           </View>
         ) : stage === 'working' ? (

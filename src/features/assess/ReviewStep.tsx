@@ -49,7 +49,6 @@ export function reviewGroups(a: Answers, steps: StepKey[], isWeight: boolean) {
       { step: 'injury', label: 'Injuries and diseases', value: list(x.injury) },
       { step: 'allergy', label: 'Allergies and conditions', value: [list(x.allergies), list(x.conditions)].filter(Boolean).join(', ') || (x.allergyNone || x.condNone ? 'None' : null) },
       { step: 'dislikes', label: 'Disliked foods', value: x.dislikeNone ? 'Likes everything' : list(x.dislikes) },
-      { step: 'vitals', label: 'Vitals', value: x.sys != null || x.sugar != null || x.rhr != null ? [x.sys != null ? x.sys + '/' + (x.dia ?? '-') : null, x.sugar != null ? x.sugar + ' mg/dL' : null, x.rhr != null ? x.rhr + ' bpm' : null].filter(Boolean).join(', ') : null },
       { step: 'next', label: 'Next assessment', value: x.nextDays ? 'In ' + x.nextDays + (x.nextDays === 1 ? ' day' : ' days') + (x.nextNote ? ', with a note' : '') : null },
     ] },
   ] as { title: string; rows: Row[] }[]).map((g) => ({ ...g, rows: g.rows.filter((r) => steps.includes(r.step)) })).filter((g) => g.rows.length);

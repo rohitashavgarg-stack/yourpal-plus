@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Download } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { c, font } from '@/theme/tokens';
-import { memberById } from '@/state/store';
+import { memberById, useStore } from '@/state/store';
 import { Button } from '@/ui/primitives';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
@@ -17,10 +18,9 @@ import * as M from '@/features/assess/MoreSteps';
 import * as T from '@/features/assess/TestSteps';
 import * as D from '@/features/assess/DietSteps';
 import { BodyCompStep } from '@/features/assess/BodyCompStep';
-import { ReviewStep, reviewGroups } from '@/features/assess/ReviewStep';
+import { ReviewStep } from '@/features/assess/ReviewStep';
 import { CompletedStep } from '@/features/assess/CompletedStep';
 import { genderOf } from '@/mock/activity';
-import { entriesFor } from '@/mock/assessments';
 import { HeightStep } from '@/features/assess/HeightStep';
 import { GoalStep, WeightStep } from '@/features/assess/GoalSteps';
 import { DEFAULT_MEASURES, MeasureStep } from '@/features/assess/MeasureStep';
@@ -32,6 +32,7 @@ export default function Assess() {
   const id = (mid as string) ?? 'aarav';
   const m = memberById(id);
   const kind: Kind = kindParam === 'diet' ? 'diet' : 'workout';
+  const { showToast } = useStore();
   const ins = useSafeAreaInsets();
   // ?step=measure opens the flow on that screen, so a screen can be looked at on its own
   const [i, setI] = useState(() => Math.max(0, stepsFor(kind, 'Weight loss').indexOf(stepParam as StepKey)));
@@ -83,18 +84,19 @@ export default function Assess() {
   );
 
   if (done) {
-    const rows = reviewGroups(a, steps, isWeightGoal(a.goal)).flatMap((g) => g.rows);
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <Glow k="plans" />
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 160 }}>
-          <CompletedStep a={a} name={first} number={entriesFor(m.weightKg, m.age % 4).length + 1} answered={rows.filter((r) => r.value != null).length} total={rows.length} />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 150 }}>
+          <CompletedStep a={a} name={first} age={m.age} female={genderOf(m) === 'Female'} kind={kind} onAssign={(k) => router.push(('/plan/new?kind=' + k + '&m=' + id) as never)} onReview={() => setDone(false)} />
         </ScrollView>
-        <PageHeader title="Assessment saved" sub={m.name} close onBack={() => goBack('/member/' + id)} />
+        <PageHeader title="Assessment done" sub={m.name} close onBack={() => goBack('/member/' + id)} />
         <BottomAction>
-          <View style={{ gap: 10 }}>
-            <Button label={'Back to ' + first + '’s profile'} kind="white" height={56} onPress={() => goBack('/member/' + id)} />
-            <Button label="Review the answers" kind="dark" height={56} onPress={() => setDone(false)} />
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Download the report" onPress={() => showToast('Report downloaded')} style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Download size={22} color={c.ink} />
+            </Pressable>
+            <Button label="Submit" kind="white" height={56} flex onPress={() => { showToast('Assessment saved to ' + first + '’s profile'); goBack('/member/' + id); }} />
           </View>
         </BottomAction>
       </View>
