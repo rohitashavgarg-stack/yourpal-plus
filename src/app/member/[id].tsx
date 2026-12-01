@@ -18,6 +18,8 @@ import { Avatar, Button, Card, ChipRow, Pill, ProgressBar, Sparkline, Txt } from
 import { BottomAction, GlassBtn, PageHeader } from '@/ui/Shell';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { CardEdge, GlassBackdrop, SoftGlow } from '@/ui/Glass';
+import { LiquidMorph } from '@/ui/LiquidMorph';
+import { haptic } from '@/ui/haptic';
 import { ContextMenu } from '@/ui/ContextMenu';
 import { BmiBar } from '@/ui/BmiBar';
 import { BodyHero } from '@/components/BodyHero';
@@ -31,27 +33,6 @@ const sections = [
   { key: 'plans', label: 'Plans' },
 ];
 const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
-const MUSCLES = [
-  { k: 'Chest', v: 9, t: 12 },
-  { k: 'Arms', v: 4.5, t: 18 },
-  { k: 'Shoulders', v: 4.5, t: 14 },
-  { k: 'Core', v: 3, t: 12 },
-  { k: 'Legs', v: 0, t: 16 },
-  { k: 'Back', v: 0, t: 16 },
-];
-
-// A row of small blocks, lit up to the value, like the muscle bars in the member app.
-function Blocks({ v, t }: { v: number; t: number }) {
-  const n = Math.min(14, Math.ceil(t));
-  return (
-    <View style={{ flexDirection: 'row', gap: 4 }}>
-      {Array.from({ length: n }, (_, i) => {
-        const lit = v >= i + 1 ? 1 : v > i ? 0.5 : 0;
-        return <View key={i} style={{ flex: 1, height: 14, borderRadius: 5, backgroundColor: lit === 1 ? c.good : lit ? 'rgba(60,203,154,0.45)' : c.surface3 }} />;
-      })}
-    </View>
-  );
-}
 
 // The pictures the member shared, newest first: the pose and the day. A set is one day's front, side and back, and hangs on its own thread.
 const PICS = [['Front', '20 Nov'], ['Side', '20 Nov'], ['Back', '20 Nov'], ['Front', '20 Oct'], ['Side', '20 Oct'], ['Back', '20 Oct'], ['Front', '20 Sep'], ['Side', '20 Sep'], ['Back', '20 Sep']];
@@ -154,37 +135,6 @@ function TabPills({ items, active, onPick }: { items: { key: string; label: stri
         );
       })}
     </View>
-  );
-}
-
-// The Call button and its menu are one piece of glass, as in iOS: tap it and the button itself stretches out into the menu (the phone icon fades as the rows fade in), tap away and it folds back into the button.
-const MORPH_W = 220;
-function ContactMorph({ top, open, onToggle, label, items }: { top: number; open: boolean; onToggle: () => void; label: string; items: { label: string; Icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void }[] }) {
-  const p = useSharedValue(open ? 1 : 0);
-  React.useEffect(() => { p.value = withTiming(open ? 1 : 0, { duration: 300, easing: Easing.bezier(0.32, 0.72, 0, 1) }); }, [open, p]);
-  const menuH = items.length * 46 + 12;
-  const box = useAnimatedStyle(() => ({ width: 64 + (MORPH_W - 64) * p.value, height: 44 + (menuH - 44) * p.value, shadowOpacity: 0.3 + 0.2 * p.value }));
-  const dark = useAnimatedStyle(() => ({ opacity: 0.62 * p.value }));
-  const closed = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.value * 3) }));
-  const rows = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.value - 0.45) * 1.8) }));
-  return (
-    <Animated.View style={[{ position: 'absolute', top, right: 16, zIndex: 40, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', shadowColor: '#000', shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 } as never, box]}>
-      <GlassBackdrop radius={22} frost={70} tint="rgba(255,255,255,0.1)" />
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgb(22,27,36)' }, dark]} />
-      <Animated.View pointerEvents={open ? 'none' : 'auto'} style={[{ position: 'absolute', top: 0, left: 0, width: 64, height: 44 }, closed]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ width: 64, height: 44, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 3 }}>
-          <Phone size={19} color={c.ink} /><ChevronDown size={14} color={c.ink} strokeWidth={2.4} />
-        </Pressable>
-      </Animated.View>
-      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[{ position: 'absolute', top: 6, left: 6, width: MORPH_W - 12 }, rows]}>
-        {items.map((it) => (
-          <Pressable key={it.label} accessibilityRole="button" accessibilityLabel={it.label} onPress={it.onPress} style={({ pressed }) => ({ height: 46, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? 'rgba(255,255,255,0.1)' : 'transparent' })}>
-            <it.Icon size={20} color={c.ink} />
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: c.ink }}>{it.label}</Text>
-          </Pressable>
-        ))}
-      </Animated.View>
-    </Animated.View>
   );
 }
 
@@ -589,35 +539,6 @@ export default function MemberPage() {
           )}
         </View>
 
-        {assessed ? (
-          <View style={show('overview')}>
-            <H>Muscles trained</H>
-            <Card pad={16}>
-              <View style={{ gap: 4 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>Hard sets this week against the weekly target</Text>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{MUSCLES.filter((x) => x.v > 0).length} of {MUSCLES.length}</Text>
-                </View>
-                {MUSCLES.map((x, i) => (
-                  <View key={x.k} style={{ paddingVertical: 12, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{x.k}</Text>
-                      {x.v > 0 ? (
-                        <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.muted }}><Text style={{ color: c.good, fontFamily: font.geist600 }}>{x.v}</Text> / {x.t} sets</Text>
-                      ) : (
-                        <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: c.amber, justifyContent: 'center' }}>
-                          <Text style={{ fontFamily: font.geist500, fontSize: 12, color: c.amber }}>Not trained</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Blocks v={x.v} t={x.t} />
-                  </View>
-                ))}
-              </View>
-              <CardEdge radius={24} />
-            </Card>
-          </View>
-        ) : null}
         <View style={show('overview')}>
           <H action={pt ? 'All sessions' : undefined} onAction={() => router.push(('/sessions/' + m.id) as never)}>{pt ? 'Sessions' : 'Visits'}</H>
           {pt ? (
@@ -782,10 +703,16 @@ export default function MemberPage() {
       {scrolled ? (
         <>
           {contact ? <Pressable accessibilityLabel="Close menu" onPress={() => setContact(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 25 }} /> : null}
-          <ContactMorph top={top + 8} open={contact} onToggle={() => setContact(true)} label={'Contact ' + first} items={[
-            { label: 'Audio call', Icon: Phone, onPress: () => { setContact(false); showToast('Calling ' + m.name); } },
-            { label: 'Message', Icon: MessageSquare, onPress: () => { setContact(false); router.push('/thread/' + m.id); } },
-          ]} />
+          <LiquidMorph top={top + 8} open={contact} onOpen={() => setContact(true)} label={'Contact ' + first} closedSize={[64, 44]} openSize={[220, 104]} closed={<><Phone size={19} color={c.ink} /><ChevronDown size={14} color={c.ink} strokeWidth={2.4} /></>}>
+            <View style={{ padding: 6 }}>
+              {[{ label: 'Audio call', Icon: Phone, onPress: () => { setContact(false); showToast('Calling ' + m.name); } }, { label: 'Message', Icon: MessageSquare, onPress: () => { setContact(false); router.push('/thread/' + m.id); } }].map((it) => (
+                <Pressable key={it.label} accessibilityRole="button" accessibilityLabel={it.label} onPress={() => { haptic.pick(); it.onPress(); }} style={({ pressed }) => ({ height: 46, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? 'rgba(255,255,255,0.1)' : 'transparent' })}>
+                  <it.Icon size={20} color={c.ink} />
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: c.ink }}>{it.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </LiquidMorph>
         </>
       ) : null}
       {stuck ? (

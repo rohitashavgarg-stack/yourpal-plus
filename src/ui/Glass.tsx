@@ -58,6 +58,19 @@ export function GlassBackdrop({ radius, tint, frost }: { radius: number; tint?: 
   );
 }
 
+// Liquid glass for popups and menus: a strong blur of what is behind, a light tint, a soft highlight that fades down from the top edge, and a bright rim along the top that thins out
+// round the sides, so the surface reads as a thick pane of glass. Real iOS liquid glass where the phone has it. Put it as the first child of a rounded, clipped container.
+export function LiquidSurface({ radius, dark = 0.3 }: { radius: number; dark?: number }) {
+  return (
+    <>
+      <GlassBackdrop radius={radius} frost={90} tint="rgba(255,255,255,0.06)" />
+      {dark ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(18,22,30,' + dark + ')' }} /> : null}
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '48%' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderTopColor: 'rgba(255,255,255,0.42)' }} />
+    </>
+  );
+}
+
 // Progressive blur, as in the member app: stacked blur layers that get shorter, so the blur is strongest at the edge and fades to nothing.
 // Only a very light wash of the page colour on top, so there is no solid colour and no hard line: what scrolls under it stays visible, just softly blurred.
 export function ProgressiveBlur({ height, edge = 'top' }: { height: number; edge?: 'top' | 'bottom'; solid?: number }) {

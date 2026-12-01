@@ -237,7 +237,7 @@ export function ScreenShell({
 }
 
 // Pushed pages (no nav): glass back button, centered compact title, more button (as the member app's SubPage).
-export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', backText, right, extra = 0, person, onBack, close, onTitle }: { title?: string; sub?: string; onMore?: () => void; moreIcon?: React.ReactNode; moreLabel?: string; backText?: string; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean; onTitle?: () => void }) {
+export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', backText, backGhost, right, extra = 0, person, onBack, close, onTitle }: { title?: string; sub?: string; onMore?: () => void; moreIcon?: React.ReactNode; moreLabel?: string; backText?: string; backGhost?: boolean; right?: React.ReactNode; extra?: number; person?: { name: string; onPress?: () => void }; onBack?: () => void; close?: boolean; onTitle?: () => void }) {
   const ins = useSafeAreaInsets();
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20, paddingTop: ins.top + 8, height: ins.top + 8 + 56, paddingHorizontal: 16, justifyContent: 'center' }}>
@@ -268,7 +268,9 @@ export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', b
           </Pressable>
         )}
         {right}
-        {backText ? (
+        {backText && backGhost ? (
+          <View style={{ width: 88, height: 44 }} />
+        ) : backText ? (
           <GlassBtn label={backText} width={88} onPress={() => (onBack ? onBack() : goBack('/dashboard'))}>
             <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>{backText}</Text>
           </GlassBtn>

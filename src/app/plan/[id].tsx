@@ -22,7 +22,9 @@ import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { goBack } from '@/ui/nav';
 import { Segmented } from '@/ui/Segmented';
-import { BottomAction, GlassFace, Glow, PageHeader } from '@/ui/Shell';
+import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
+import { LiquidMorph } from '@/ui/LiquidMorph';
+import { haptic } from '@/ui/haptic';
 import { ProgressiveBlur } from '@/ui/Glass';
 import { SetEntry } from '@/components/SetEntry';
 
@@ -300,14 +302,12 @@ export default function PlanEditor() {
   const [snap, setSnap] = useState<null | { ex: Exercise[][]; warm: Light[][]; cool: Light[][]; rp: typeof rp; linked: string[]; meals: Meal[][]; kcal: number; preset: string; ovr: Ovr }>(null);
   const [leaveAsk, setLeaveAsk] = useState(false);
   // the Cancel button turns into the question: it grows from the button's own size and place, and shrinks back when closed
-  const pop = useRef(new Animated.Value(0)).current;
-  const openLeave = () => { setLeaveAsk(true); Animated.timing(pop, { toValue: 1, duration: 320, useNativeDriver: false }).start(); };
-  const closeLeave = () => { Animated.timing(pop, { toValue: 0, duration: 180, useNativeDriver: false }).start(() => setLeaveAsk(false)); };
+  const openLeave = () => setLeaveAsk(true);
+  const closeLeave = () => setLeaveAsk(false);
   const startEdit = () => { setSnap({ ex: exBase, warm: warmBase, cool: coolBase, rp, linked, meals: mealBase, kcal: kcalTarget, preset: macroPreset, ovr }); setEditing(true); };
   const changed = !!snap && JSON.stringify([exBase, warmBase, coolBase, rp, linked, mealBase, kcalTarget, macroPreset, ovr]) !== JSON.stringify([snap.ex, snap.warm, snap.cool, snap.rp, snap.linked, snap.meals, snap.kcal, snap.preset, snap.ovr]);
   const discard = () => {
     if (snap) { setExBase(snap.ex); setWarmBase(snap.warm); setCoolBase(snap.cool); setRp(snap.rp); setLinked(snap.linked); setMealBase(snap.meals); setKcalTarget(snap.kcal); setMacroPreset(snap.preset); setOvr(snap.ovr); }
-    pop.setValue(0);
     setLeaveAsk(false);
     setEditing(false);
   };
@@ -326,6 +326,7 @@ export default function PlanEditor() {
 
   const slot = diet ? day : day * 2 + sess;
   const hasSecond = !diet && exDays[day * 2 + 1].length > 0;
+  const showTabs = !diet && !dayFlags[day]; // Workout 1 and Workout 2 sit in the fixed header, so scrolling never puts them under the day strip
   const exs = exDays[slot];
   const dayTotals = sumOf(mealDays[day].flatMap((m) => m.items));
   const target = kcalTarget;
@@ -880,7 +881,7 @@ export default function PlanEditor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="editor" />
-      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (diet ? 16 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
         {repeats ? (
           <Card pad={16}>
             <View style={{ gap: 12 }}>
@@ -909,29 +910,6 @@ export default function PlanEditor() {
         {diet ? <DaySummary day={dayTotals} kcalTarget={kcalTarget} preset={macroPreset} onKcal={setKcalTarget} onPreset={setMacroPreset} readOnly={locked || viewing} /> : null}
 
 
-        {!diet ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {[0, 1].filter((k) => k === 0 || hasSecond || sess === 1).map((k) => {
-              const on = sess === k;
-              return (
-                <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={'Workout ' + (k + 1) + ' of ' + dn(day)} onPress={() => setSess(k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: on ? c.dark : c.ink }}>{'Workout ' + (k + 1)}</Text>
-                </Pressable>
-              );
-            })}
-            {!hasSecond && sess === 0 && !locked && !viewing ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Add a second workout to this day" onPress={() => setSess(1)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine }}>
-                <Plus size={15} color={c.accent} />
-                <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>Second workout</Text>
-              </Pressable>
-            ) : null}
-            {sess === 1 && !locked && !viewing ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Remove the second workout" onPress={removeSecond} hitSlop={8} style={{ marginLeft: 'auto', height: 40, justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.red }}>Remove</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
 
         {viewing && !locked && (diet ? meals.length === 0 : exs.length === 0) ? (
           <Card pad={20}>
@@ -1080,9 +1058,32 @@ export default function PlanEditor() {
           })()}
         </ScrollView>
         {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 }} /> : null}
+        {showTabs ? (
+          <View style={{ paddingHorizontal: 16, marginTop: 6, height: 40, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {[0, 1].filter((k) => k === 0 || hasSecond || sess === 1).map((k) => {
+              const on = sess === k;
+              return (
+                <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={'Workout ' + (k + 1) + ' of ' + dn(day)} onPress={() => setSess(k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: on ? c.dark : c.ink }}>{'Workout ' + (k + 1)}</Text>
+                </Pressable>
+              );
+            })}
+            {!hasSecond && sess === 0 && !locked && !viewing ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Add a second workout to this day" onPress={() => setSess(1)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine }}>
+                <Plus size={15} color={c.accent} />
+                <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.accent }}>Second workout</Text>
+              </Pressable>
+            ) : null}
+            {sess === 1 && !locked && !viewing ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Remove the second workout" onPress={removeSecond} hitSlop={8} style={{ marginLeft: 'auto', height: 40, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.red }}>Remove</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
       {dayMenu !== null ? <Pressable accessibilityLabel="Close menu" onPress={() => setDayMenu(null)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 24 }} /> : null}
-      <PageHeader backText={fromView && editing ? 'Cancel' : undefined} title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={(compact ? 52 + 8 : 40 + 60 + 8) + (diet ? (compact ? 12 : 16) : 0)} onBack={fromView && editing ? () => (changed ? openLeave() : setEditing(false)) : () => goBack(memberMode ? '/member/' + memberParam : '/plans')} onMore={viewing ? startEdit : undefined} moreLabel={viewing ? 'Edit' : 'More'} moreIcon={viewing ? <Pencil size={20} color={c.ink} /> : undefined} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
+      <PageHeader backText={fromView && editing ? 'Cancel' : undefined} backGhost title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={(compact ? 52 + 8 : 40 + 60 + 8) + (diet ? (compact ? 12 : 16) : 0) + (showTabs ? 46 : 0)} onBack={fromView && editing ? () => (changed ? openLeave() : setEditing(false)) : () => goBack(memberMode ? '/member/' + memberParam : '/plans')} onMore={viewing ? startEdit : undefined} moreLabel={viewing ? 'Edit' : 'More'} moreIcon={viewing ? <Pencil size={20} color={c.ink} /> : undefined} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
       {diet && viewing ? null : <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />}
       {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
       <View pointerEvents="box-none" style={{ display: diet && viewing ? 'none' : 'flex', position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -1134,22 +1135,17 @@ export default function PlanEditor() {
         </View>
       </Sheet>
 
-      {leaveAsk ? (
+      {fromView && editing ? (
         <>
-          <Pressable accessibilityLabel="Close" onPress={closeLeave} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60 }} />
-          <Animated.View style={{ position: 'absolute', zIndex: 61, top: ins.top + 8 + 6, right: 16, overflow: 'hidden', width: pop.interpolate({ inputRange: [0, 1], outputRange: [88, 252] }), height: pop.interpolate({ inputRange: [0, 1], outputRange: [44, 142] }), borderRadius: pop.interpolate({ inputRange: [0, 1], outputRange: [22, 26] }), shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
-            <GlassFace radius={26} />
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#2A303B', opacity: pop.interpolate({ inputRange: [0, 0.7], outputRange: [0, 1], extrapolate: 'clamp' }) }} />
-            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pop.interpolate({ inputRange: [0, 0.35], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Cancel</Text>
-            </Animated.View>
-            <Animated.View style={{ position: 'absolute', top: 0, right: 0, width: 252, padding: 16, gap: 14, opacity: pop.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+          {leaveAsk ? <Pressable accessibilityLabel="Close" onPress={closeLeave} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60 }} /> : null}
+          <LiquidMorph top={ins.top + 8 + 6} open={leaveAsk} onOpen={() => (changed ? openLeave() : setEditing(false))} label="Cancel" closedSize={[88, 44]} openSize={[252, 142]} closed={<Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Cancel</Text>}>
+            <View style={{ padding: 16, gap: 14 }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 16, lineHeight: 23, color: c.ink }}>Are you sure you want to discard your changes?</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Discard changes" onPress={discard} style={({ pressed }) => ({ height: 48, borderRadius: 24, backgroundColor: pressed ? 'rgba(255,122,112,0.22)' : 'rgba(255,122,112,0.14)', alignItems: 'center', justifyContent: 'center' })}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Discard changes" onPress={() => { haptic.warn(); discard(); }} style={({ pressed }) => ({ height: 48, borderRadius: 24, backgroundColor: pressed ? 'rgba(255,122,112,0.22)' : 'rgba(255,122,112,0.14)', alignItems: 'center', justifyContent: 'center' })}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.red }}>Discard changes</Text>
               </Pressable>
-            </Animated.View>
-          </Animated.View>
+            </View>
+          </LiquidMorph>
         </>
       ) : null}
 
