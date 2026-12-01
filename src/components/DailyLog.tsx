@@ -185,7 +185,7 @@ function Workout({ log, first, onLog, onSkip }: { log: DayLog; first: string; on
     later: { Icon: Dumbbell, tone: 'muted' as const, title: 'Workout planned', body: 'It has not started yet. It shows here once ' + first + ' logs it.' },
     none: { Icon: Dumbbell, tone: 'muted' as const, title: 'No workout plan', body: first + ' has no workout plan yet, so there is nothing to log.' },
   }[w.state as 'missed' | 'rest' | 'later' | 'none' | 'skipped'];
-  return <StateCard minHeight={360} Icon={note.Icon} tone={note.tone} title={note.title} body={note.body} />;
+  return <StateCard bare minHeight={360} Icon={note.Icon} tone={note.tone} title={note.title} body={note.body} />;
 }
 
 // A veg, egg or non-veg mark: a small square with a dot.
@@ -331,7 +331,7 @@ function WeekStrip({ kind, days, sel, onPick, title, onPrev, onNext, canPrev, ca
 // The meals of one day, as the member app shows them once they are logged. Read only.
 function MealsDay({ log, first, onEdit }: { log: DayLog; first: string; onEdit: (name: string) => void }) {
   if (!log.hasPlan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no diet plan yet, so there are no meals to log.'}</Text>;
-  if (log.cheat && log.mealsDone === 0) return <StateCard minHeight={360} Icon={Cookie} tone="amber" title="Cheat day" body={'A break from the strict plan. ' + first + ' can eat what they like today, and the meals are only a guide.'} />;
+  if (log.cheat && log.mealsDone === 0) return <StateCard bare minHeight={360} Icon={Cookie} tone="amber" title="Cheat day" body={'A break from the strict plan. ' + first + ' can eat what they like today, and the meals are only a guide.'} />;
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
