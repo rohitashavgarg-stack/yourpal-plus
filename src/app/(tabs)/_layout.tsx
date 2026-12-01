@@ -27,6 +27,7 @@ const BAR_H = 64; // the height of the bar at rest
 const PAD = 5; // the small margin between the selected pill and the edge of the bar
 const ACTIVE_W = 56; // width of the one tab that stays while the bar is shrunk
 const GAP = 8; // on Plans: the space between the pill and the capsule
+const CAP_K = 1.15; // on Plans: each capsule tab is this much wider than a pill tab, so Workout and Diet have room to breathe
 
 // One tab. While the bar is shrunk (t = 1) the selected tab stays, the other tabs close up and fade out.
 function TabItem({ on, name, seg, hidden, onPress, badge = 0, split }: { on: boolean; name: string; seg: SharedValue<number>; hidden: SharedValue<number> | undefined; onPress: () => void; badge?: number; split?: SharedValue<number> }) {
@@ -109,11 +110,12 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const h = BAR_H - 16 * t;
     const pad = PAD - 2 * t;
     const normalW = av - t * (av - compactW);
-    // on Plans all five tabs are the same width: the pill (Home, Members, Chat) takes three shares and the capsule (Workout, Diet) two
-    const tabFull = (av - GAP - 4 * PAD - 2) / 5;
+    // on Plans the pill (Home, Members, Chat) takes three shares and the capsule (Workout, Diet) two, each a little wider
+    const tabFull = (av - GAP - 4 * PAD - 2) / (3 + 2 * CAP_K);
     const tabW = tabFull - t * (tabFull - 44); // while scrolling each tab narrows to a 44 px icon slot, so the pill and the capsule pull in from their sides like the single bar does
     const splitW = 3 * tabW + 2 * pad + 2;
-    const capW = 2 * tabW + 2 * pad; // no border, so no extra 2
+    const capTab = CAP_K * tabFull - t * (CAP_K * tabFull - 44);
+    const capW = 2 * capTab + 2 * pad; // no border, so no extra 2
     const w = normalW + (splitW - normalW) * sp;
     const group = w + sp * (GAP + capW);
     const barLeft = Math.max(0, (av - group) / 2);
