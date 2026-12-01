@@ -70,9 +70,8 @@ export function BodyCompStep({ x, set, name }: P) {
 
   return (
     <View style={{ gap: 20 }}>
-      <Heading title="Body Composition Analysis" sub="Upload the BCA report to generate body composition insights." />
+      <Heading title="Body Composition Analysis" sub="Upload the BCA report for insights." />
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 230, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: c.accentFill }} />
         <Image source={require('../../../assets/body-front.png')} resizeMode="contain" style={{ width: 150, height: 230 }} />
       </View>
 

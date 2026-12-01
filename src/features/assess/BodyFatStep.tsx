@@ -33,8 +33,8 @@ export function BodyFatStep({ female, pct, notSure, onChange }: { female: boolea
   const [boxW, setBoxW] = React.useState(0);
   const W = boxW ? Math.floor((boxW - 26) / 3) : 100; // three to a row, measured
   return (
-    <View style={{ gap: 24 }}>
-      <Heading title="Body fat" sub="Enter it if you know it, or pick the photo that looks most like your client." />
+    <View style={{ gap: 16 }}>
+      <Heading title="Body fat" sub="Enter it, or pick the closest photo." />
       <NumField key={pct == null ? 'empty' : 'set'} label="Body fat" unit="%" value={pct} onChange={(n) => onChange(n, false)} lo={3} hi={60} decimal placeholder="Enter body fat" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
@@ -46,8 +46,8 @@ export function BodyFatStep({ female, pct, notSure, onChange }: { female: boolea
           const on = !notSure && pct === o.v;
           return (
             <Pressable key={o.r} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={'Body fat ' + o.r} onPress={() => onChange(o.v, false)} style={{ width: W, borderRadius: 16, overflow: 'hidden', borderWidth: on ? 2 : 1, borderColor: on ? c.btn : c.line, backgroundColor: on ? 'rgba(76,130,247,0.14)' : c.card }}>
-              <Image accessibilityIgnoresInvertColors source={o.src} resizeMode="cover" style={{ width: '100%', height: 76 }} />
-              <Text style={{ textAlign: 'center', paddingVertical: 6, fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{o.r}</Text>
+              <Image accessibilityIgnoresInvertColors source={o.src} resizeMode="cover" style={{ width: '100%', height: 56 }} />
+              <Text style={{ textAlign: 'center', paddingVertical: 4, fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{o.r}</Text>
             </Pressable>
           );
         })}

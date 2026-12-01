@@ -31,7 +31,7 @@ export function SleepStep({ hours, onChange }: { hours: number | null; onChange:
   const note = h < 6 ? 'Under the 7 to 9 hours most adults need' : h <= 9 ? 'In the 7 to 9 hour range most adults need' : 'More than most adults need';
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Sleep" sub="How long does your client sleep on a usual night?" />
+      <Heading title="Sleep" sub="Hours on a usual night." />
       <View style={{ alignItems: 'center' }}>
         <View accessibilityRole="adjustable" accessibilityLabel="Hours of sleep" accessibilityValue={{ min: 0, max: MAXH, now: h }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => set(h + (e.nativeEvent.actionName === 'increment' ? 0.5 : -0.5))} {...pan.panHandlers} style={{ width: SIZE, height: SIZE }}>
           <Svg width={SIZE} height={SIZE} pointerEvents="none">
@@ -61,7 +61,7 @@ export function WaterStep({ litres, onChange, name }: { litres: number | null; o
   const L = glasses * 0.25;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Water" sub={'How much water does ' + name + ' drink on a usual day? Tap the glasses, one is 250 ml.'} />
+      <Heading title="Water" sub="Tap the glasses. One is 250 ml." />
       <View style={{ alignItems: 'center', gap: 2 }}>
         <Text style={{ fontFamily: font.geist400, fontSize: 56, lineHeight: 64, letterSpacing: -2, color: c.ink }}>{L.toFixed(2).replace(/\.?0+$/, '')}</Text>
         <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.muted }}>{'LITRES, ' + glasses + (glasses === 1 ? ' GLASS' : ' GLASSES')}</Text>

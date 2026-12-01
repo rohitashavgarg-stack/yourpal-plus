@@ -104,8 +104,8 @@ export default function Assess() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="plans" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 140 }}>
-        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: i + 1 }} style={{ flexDirection: 'row', gap: 4, marginBottom: 24 }}>
+      <ScrollView showsVerticalScrollIndicator={false} scrollEnabled={step === 'summary'} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: 124 }}>
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: i + 1 }} style={{ flexDirection: 'row', gap: 4, marginBottom: 18 }}>
           {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.white : c.surface3 }} />)}
         </View>
         <Animated.View key={step} entering={FadeIn.duration(180)}>{body}</Animated.View>

@@ -19,32 +19,32 @@ const PARTS: { key: MeasureKey; label: string; cx: number; cy: number; lo: numbe
   { key: 'calf', label: 'Calf', cx: 0.425, cy: 0.77, lo: 20, hi: 60, band: [0.39, 0.465] },
 ];
 
-const BOX = 96, FW = 240, FH = Math.round((FW * 988) / 600);
+const BOX = 52, FW = Math.round(BOX * 2.5), FH = Math.round((FW * 988) / 600);
 
 /** A square crop of the body centred on the part, with a blue band where the tape goes. */
 function PartPicture({ p }: { p: (typeof PARTS)[number] }) {
   const left = BOX / 2 - p.cx * FW, top = BOX / 2 - p.cy * FH;
   const bx = p.band[0] * FW + left, bw = (p.band[1] - p.band[0]) * FW;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: BOX, height: BOX, borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface2 }}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: BOX, height: BOX, borderRadius: 14, overflow: 'hidden', backgroundColor: c.surface2 }}>
       <Image source={require('../../../assets/body-front.png')} resizeMode="contain" style={{ position: 'absolute', left, top, width: FW, height: FH }} />
-      <View style={{ position: 'absolute', left: bx, top: BOX / 2 - 7, width: bw, height: 14, borderRadius: 7, backgroundColor: 'rgba(76,130,247,0.55)', borderWidth: 2, borderColor: c.accent }} />
+      <View style={{ position: 'absolute', left: bx, top: BOX / 2 - 5, width: bw, height: 10, borderRadius: 5, backgroundColor: 'rgba(76,130,247,0.55)', borderWidth: 2, borderColor: c.accent }} />
     </View>
   );
 }
 
 export function MeasureStep({ values, onChange }: { values: Measures; onChange: (v: Measures) => void }) {
   return (
-    <View style={{ gap: 20 }}>
-      <Heading title="Body measurements" sub="Measure each part with a tape, in centimetres. Skip any you cannot take today." />
-      <View style={{ gap: 12 }}>
+    <View style={{ gap: 14 }}>
+      <Heading title="Body measurements" sub="Use a tape, in cm. Skip any." />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {PARTS.map((p) => (
-          <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 24, padding: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
-            <PartPicture p={p} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{p.label}</Text>
-              <NumField label={p.label} unit="cm" placeholder={'Enter ' + p.label.toLowerCase() + ' size'} value={values[p.key]} onChange={(n) => onChange({ ...values, [p.key]: n })} lo={p.lo} hi={p.hi} />
+          <View key={p.key} style={{ width: '48%', flexGrow: 1, gap: 8, borderRadius: 22, padding: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <PartPicture p={p} />
+              <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{p.label}</Text>
             </View>
+            <NumField label={p.label} unit="cm" placeholder="Size" value={values[p.key]} onChange={(n) => onChange({ ...values, [p.key]: n })} lo={p.lo} hi={p.hi} />
           </View>
         ))}
       </View>

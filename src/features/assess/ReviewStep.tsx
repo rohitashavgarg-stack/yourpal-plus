@@ -40,9 +40,9 @@ export function reviewGroups(a: Answers, steps: StepKey[], isWeight: boolean) {
       { step: 'dietpref', label: 'Diet type', value: x.dietType ? x.dietType + (x.mealsDay ? ', ' + (x.mealsDay > 5 ? 'more than 5' : x.mealsDay) + ' meals a day' : '') : null },
     ] },
     { title: 'Tests', rows: [
-      { step: 'cardio', label: 'Cardio', value: test('cardioSkip', x.cardio == null ? null : x.cardio + ' bpm') },
+      { step: 'cardio', label: 'Cardiovascular endurance', value: test('cardioSkip', x.cardio == null ? null : x.cardio + ' km/h') },
       { step: 'strength', label: 'Strength', value: test('strengthSkip', x.leg == null && x.bench == null ? null : 'Leg ' + (x.leg ?? '-') + ' kg, bench ' + (x.bench ?? '-') + ' kg') },
-      { step: 'flex', label: 'Flexibility', value: test('flexSkip', x.flex == null ? null : x.flex + ' cm') },
+      { step: 'flex', label: 'Flexibility', value: test('flexSkip', x.flex == null ? null : ['Poor', 'Moderate', 'Good', 'Very good', 'Excellent'][x.flex]) },
       { step: 'breath', label: 'Breath-hold', value: test('breathSkip', x.breath == null ? null : x.breath + ' s') },
     ] },
     { title: 'Health', rows: [
@@ -62,7 +62,7 @@ export function ReviewStep({ a, name, steps, onEdit, isWeight }: { a: Answers; n
   const missing = all.filter((r) => r.value == null).length;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title={'Review ' + name + '’s assessment'} sub={missing ? missing + (missing === 1 ? ' answer is' : ' answers are') + ' missing. Tap a row to add it, or finish and add it later.' : 'Everything is in. Tap a row to change it, then finish. Coach Vikram sees it straight away.'} />
+      <Heading title={'Review ' + name + '’s assessment'} sub={missing ? missing + ' missing. Tap a row to add it.' : 'Tap a row to change it.'} />
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: all.length, now: all.length - missing }} style={{ gap: 8 }}>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surface3, overflow: 'hidden' }}><View style={{ width: ((all.length - missing) / all.length) * 100 + '%', height: 8, borderRadius: 4, backgroundColor: c.btn }} /></View>
         <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{all.length - missing + ' of ' + all.length + ' answered'}</Text>

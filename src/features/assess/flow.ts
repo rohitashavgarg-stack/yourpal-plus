@@ -19,7 +19,7 @@ export const stepsFor = (kind: Kind, goal?: string): StepKey[] => ALL[kind].filt
 
 export const TITLE: Record<StepKey, string> = {
   goal: 'Goal', target: 'Target weight', days: 'Duration', weight: 'Current weight', height: 'Height', measure: 'Body measurements', bodyfat: 'Body fat', sleep: 'Sleep', water: 'Water', activity: 'Activity level', frequency: 'Workouts a week',
-  dietintro: 'Diet assessment', lifestyle: 'Lifestyle habits', dietpref: 'Dietary preferences', allergy: 'Allergies and diseases', dislikes: 'Disliked foods', level: 'Training level', bca: 'Body composition report', cardio: 'Cardio test', strength: 'Strength test',
+  dietintro: 'Diet assessment', lifestyle: 'Lifestyle habits', dietpref: 'Dietary preferences', allergy: 'Allergies and diseases', dislikes: 'Disliked foods', level: 'Training level', bca: 'Body composition report', cardio: 'Cardiovascular endurance', strength: 'Strength test',
   flex: 'Flexibility test', breath: 'Breath-hold test', injury: 'Injuries and diseases', vitals: 'Vitals', next: 'Next assessment', summary: 'Summary',
 };
 

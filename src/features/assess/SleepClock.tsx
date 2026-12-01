@@ -67,7 +67,7 @@ export function SleepStep({ bed, wake, onChange, name }: { bed: number; wake: nu
   const note = dur < 360 ? name + ' sleeps less than the 7 to 9 hours most adults need' : dur <= 540 ? 'That is within the 7 to 9 hours most adults need' : 'That is more than most adults need';
   return (
     <View style={{ gap: 28 }}>
-      <Heading title="Sleep and wake up time" sub={'When does ' + name + ' usually go to bed and wake up? Drag the moon and the alarm round the clock.'} />
+      <Heading title="Sleep and wake up time" sub="Drag the moon and the alarm." />
       <SleepClock bed={bed} wake={wake} onChange={onChange} />
       <Text style={{ textAlign: 'center', fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{note}</Text>
     </View>

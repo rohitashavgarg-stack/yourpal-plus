@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { Check, Pause, Play, RotateCcw } from 'lucide-react-native';
+import { Minus, Pause, Play, Plus, RotateCcw } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Ruler } from '@/ui/Ruler';
 import { BigNumber, Heading } from './parts';
+import { StopSlider } from '@/components/StopSlider';
+import { FlexFigure } from './FlexFigure';
 
 // The four tests. Each one is done with the client in front of the trainer, so each page does the job: a timer for the step test and the breath-hold, a ruler for the reach,
 // and weights with a ruler for the lifts. Every test can also be marked as not done today.
@@ -14,15 +16,6 @@ type X = Record<string, any>;
 type P = { x: X; set: (k: string, v: any) => void; name: string };
 const buzz = (ok = false) => { try { ok ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch { /* no haptics */ } };
 const mmss = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-
-function SkipLink({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
-  return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>{on ? <Check size={15} color={c.dark} strokeWidth={3} /> : null}</View>
-      <Text style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{label}</Text>
-    </Pressable>
-  );
-}
 
 /** Seconds counting down (or up), with start, pause and reset. */
 function useClock(from: number, down: boolean, onDone?: () => void) {
@@ -41,16 +34,25 @@ function useClock(from: number, down: boolean, onDone?: () => void) {
   return { s, on, start: () => { buzz(); setOn(true); }, pause: () => setOn(false), reset: () => { setOn(false); setS(from); }, setS };
 }
 
-function Ring({ t, total, label, sub, tint }: { t: string; total: number; label: number; sub: string; tint?: string }) {
+function Ring({ t, total, label, sub, tint, onEdit, edit, decimal }: { t: string; total: number; label: number; sub: string; tint?: string; onEdit?: (text: string) => boolean; edit?: string; decimal?: boolean }) {
   const R = 96, C = 2 * Math.PI * R, p = Math.max(0, Math.min(1, label / total));
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState('');
+  const commit = () => { if (onEdit && text.trim() !== '') onEdit(text); setTyping(false); };
   return (
     <View style={{ width: 232, height: 232, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={232} height={232} style={{ position: 'absolute' }}>
         <Circle cx={116} cy={116} r={R} stroke={c.surface3} strokeWidth={14} fill="none" />
         <Circle cx={116} cy={116} r={R} stroke={tint ?? c.btn} strokeWidth={14} fill="none" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - p)} transform="rotate(-90 116 116)" />
       </Svg>
-      <Text style={{ fontFamily: font.geist400, fontSize: 52, lineHeight: 60, letterSpacing: -2, color: c.ink }}>{t}</Text>
-      <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, letterSpacing: 1.2, color: c.muted }}>{sub.toUpperCase()}</Text>
+      {typing ? (
+        <TextInput autoFocus value={text} onChangeText={(v) => setText(v.replace(decimal ? /[^\d.]/g : /[^\d:]/g, ''))} keyboardType={decimal ? 'decimal-pad' : 'number-pad'} onSubmitEditing={commit} onBlur={commit} accessibilityLabel={edit ?? 'Edit the time'} style={{ width: 150, textAlign: 'center', fontFamily: font.geist400, fontSize: 52, lineHeight: 60, letterSpacing: -2, color: c.ink, padding: 0, outlineStyle: 'none' } as never} />
+      ) : (
+        <Pressable disabled={!onEdit} accessibilityRole={onEdit ? 'button' : undefined} accessibilityLabel={onEdit ? t + '. Tap to edit' : t} onPress={() => { setText(t.includes(':') && label >= 60 ? t : String(label)); setTyping(true); }} hitSlop={10}>
+          <Text style={{ fontFamily: font.geist400, fontSize: 52, lineHeight: 60, letterSpacing: -2, color: c.ink }}>{t}</Text>
+        </Pressable>
+      )}
+      <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, letterSpacing: 1.2, color: tint && tint !== c.btn ? tint : c.muted }}>{sub.toUpperCase()}</Text>
     </View>
   );
 }
@@ -59,46 +61,26 @@ const Round = ({ label, onPress, big, children }: { label: string; onPress: () =
   <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: big ? 72 : 52, height: big ? 72 : 52, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: big ? c.white : c.surface2, transform: [{ scale: pressed ? 0.94 : 1 }] })}>{children}</Pressable>
 );
 
-/** Cardio: step for 3 minutes on a timer, rest for one, then read the heart rate off a ruler. */
-export function CardioStep({ x, set, name }: P) {
-  const skip = !!x.cardioSkip;
-  const [phase, setPhase] = useState<'step' | 'rest' | 'rate'>(x.cardio ? 'rate' : 'step');
-  const step = useClock(180, true, () => { setPhase('rest'); });
-  const rest = useClock(60, true, () => { setPhase('rate'); });
-  const c0 = phase === 'step' ? step : rest;
+/** Cardiovascular endurance: the treadmill test. The speed they kept, in km/h, typed in the ring or moved with plus and minus. */
+const parseRun = (t: string) => {
+  const m = t.trim();
+  if (m.includes(':')) { const [mm, ss] = m.split(':'); return (parseInt(mm || '0', 10) || 0) * 60 + (parseInt(ss || '0', 10) || 0); }
+  return parseInt(m, 10) || 0;
+};
+export function CardioStep({ x, set }: P) {
+  const v: number = x.cardio ?? 0;
+  const nudge = (d: number) => { buzz(); set('cardio', Math.max(0, Math.min(30, Math.round((v + d) * 10) / 10))); };
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Cardio test" sub={'Ask ' + name + ' to step on and off a bench for 3 minutes. Then rest for one minute and take the heart rate.'} />
-      {skip ? null : (
-        <>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {(['step', 'rest', 'rate'] as const).map((p, i) => (
-              <View key={p} style={{ flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: phase === p ? c.white : c.surface2 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: phase === p ? c.dark : c.muted }}>{i + 1 + '. ' + (p === 'step' ? 'Step' : p === 'rest' ? 'Rest' : 'Heart rate')}</Text>
-              </View>
-            ))}
-          </View>
-          {phase === 'rate' ? (
-            <View style={{ gap: 24 }}>
-              <View style={{ alignItems: 'center' }}>
-                <BigNumber title="Heart rate" big={String(x.cardio ?? 90)} unit="bpm" hint="Between 40 and 220 bpm" onCommit={(t) => { const n = parseInt(t, 10); if (!isFinite(n) || n < 40 || n > 220) return false; set('cardio', n); return true; }} />
-              </View>
-              <Ruler accessibilityLabel="Heart rate in beats a minute" value={x.cardio ?? 90} onChange={(v) => set('cardio', Math.round(v))} min={40} max={220} step={1} majorEvery={10} markEvery={5} label={(v) => String(Math.round(v))} />
-              <Text style={{ textAlign: 'center', fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Count the pulse for 15 seconds and multiply by 4, or read it off a watch.</Text>
-            </View>
-          ) : (
-            <View style={{ alignItems: 'center', gap: 20 }}>
-              <Ring t={mmss(c0.s)} total={phase === 'step' ? 180 : 60} label={c0.s} sub={phase === 'step' ? 'Keep stepping' : 'Rest, stay still'} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-                <Round label="Reset the timer" onPress={c0.reset}><RotateCcw size={20} color={c.ink} /></Round>
-                <Round big label={c0.on ? 'Pause' : 'Start'} onPress={c0.on ? c0.pause : c0.start}>{c0.on ? <Pause size={28} color={c.dark} fill={c.dark} /> : <Play size={28} color={c.dark} fill={c.dark} />}</Round>
-                <Pressable accessibilityRole="button" accessibilityLabel="Skip the timer" onPress={() => { c0.pause(); setPhase(phase === 'step' ? 'rest' : 'rate'); }} style={{ minHeight: 52, justifyContent: 'center', paddingHorizontal: 8 }}><Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.muted }}>Skip</Text></Pressable>
-              </View>
-            </View>
-          )}
-        </>
-      )}
-      <SkipLink on={skip} onPress={() => set('cardioSkip', !skip)} label="Not done today" />
+      <Heading title="Cardiovascular endurance" sub="The speed they kept on the treadmill." />
+      <View style={{ alignItems: 'center', gap: 20 }}>
+        <Ring t={v.toFixed(1)} total={20} label={v} sub="km/h" tint={v >= 12 ? '#F5A623' : v >= 8 ? '#1FB67A' : c.btn} decimal edit="Treadmill speed in kilometres an hour" onEdit={(t) => { const n = parseFloat(t); if (!isFinite(n)) return false; set('cardio', Math.max(0, Math.min(30, Math.round(n * 10) / 10))); return true; }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+          <Round big label="Slower" onPress={() => nudge(-0.5)}><Minus size={28} color={c.dark} /></Round>
+          <Round big label="Faster" onPress={() => nudge(0.5)}><Plus size={28} color={c.dark} /></Round>
+        </View>
+        <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: c.muted }}>Tap the number to type the speed.</Text>
+      </View>
     </View>
   );
 }
@@ -111,7 +93,7 @@ export function StrengthStep({ x, set, name }: P) {
   const val = x[lift] ?? cfg.def;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Strength test" sub={'The heaviest weight ' + name + ' can lift for 5 clean reps. Start light and add weight between sets.'} />
+      <Heading title="Strength test" sub="Heaviest weight for 5 clean reps." />
       {skip ? null : (
         <>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 10 }}>
@@ -132,67 +114,69 @@ export function StrengthStep({ x, set, name }: P) {
           <Text style={{ textAlign: 'center', fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Drag the ruler in 2.5 kg steps, or tap the number to type.</Text>
         </>
       )}
-      <SkipLink on={skip} onPress={() => set('strengthSkip', !skip)} label="Not done today" />
     </View>
   );
 }
 
-/** Flexibility: sit and reach. A picture of the reach against the toe line, and a ruler for the centimetres. */
+const FLEX_LEVELS = [
+  { k: 'Poor', d: 'Stops well short of the toes.' },
+  { k: 'Moderate', d: 'Reaches towards the toes, not quite there.' },
+  { k: 'Good', d: 'Touches the toes with the fingertips.' },
+  { k: 'Very good', d: 'Reaches just past the toes.' },
+  { k: 'Excellent', d: 'Folds forward and reaches well past the toes.' },
+];
+
+/** Flexibility: sit and reach. Drag the bar to the level they reached; the picture above shows how that reach looks. */
 export function FlexStep({ x, set, name }: P) {
   const skip = !!x.flexSkip;
-  const v = x.flex ?? 0;
-  const pct = Math.min(1, v / 40);
+  const lv = x.flex ?? 2;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Flexibility test" sub={'Sit and reach. Measure how far ' + name + '’s fingertips go past the toes, in centimetres. Enter 0 if they stop at the toes.'} />
+      <Heading title="Flexibility test" sub="Drag the bar to the level they reached." />
       {skip ? null : (
         <>
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 84, borderRadius: 20, backgroundColor: c.surface2, justifyContent: 'center', paddingHorizontal: 20 }}>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface3 }}>
-              <View style={{ position: 'absolute', left: 0, top: -9, width: 2, height: 24, backgroundColor: c.muted }} />
-              <View style={{ width: pct * 100 + '%', height: 6, borderRadius: 3, backgroundColor: c.btn }} />
-              <View style={{ position: 'absolute', left: pct * 100 + '%', top: -7, marginLeft: -10, width: 20, height: 20, borderRadius: 10, backgroundColor: c.white, borderWidth: 3, borderColor: c.btn }} />
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 17, color: c.muted }}>Toes</Text>
-              <Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 17, color: c.muted }}>40 cm past</Text>
-            </View>
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <FlexFigure level={lv} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: c.ink }}>{FLEX_LEVELS[lv].k}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: 'center', paddingHorizontal: 20 }}>{FLEX_LEVELS[lv].d}</Text>
           </View>
-          <View style={{ alignItems: 'center' }}>
-            <BigNumber title="Reach" big={String(v)} unit="cm" hint="Between 0 and 60 cm" onCommit={(t) => { const n = parseInt(t, 10); if (!isFinite(n) || n < 0 || n > 60) return false; set('flex', n); return true; }} />
+          <View>
+            <StopSlider name="Flexibility level" stops={FLEX_LEVELS.map((l) => l.k)} value={lv} onChange={(i) => set('flex', i)} />
           </View>
-          <Ruler accessibilityLabel="Reach in centimetres" value={v} onChange={(val) => set('flex', Math.round(val))} min={0} max={60} step={1} majorEvery={10} markEvery={5} label={(val) => String(Math.round(val))} />
         </>
       )}
-      <SkipLink on={skip} onPress={() => set('flexSkip', !skip)} label="Not done today" />
     </View>
   );
 }
 
 /** Breath-hold: a stopwatch. Start when they hold, stop when they let go. The number can also be typed. */
+const LUNGS = [
+  { from: 60, t: 'Super lungs', col: '#F5A623' },
+  { from: 30, t: 'Strong lungs', col: '#1FB67A' },
+  { from: 10, t: 'Normal lungs', col: '#4C82F7' },
+];
+const lungsFor = (s: number) => LUNGS.find((l) => s >= l.from) ?? null;
+
 export function BreathStep({ x, set, name }: P) {
   const skip = !!x.breathSkip;
   const w = useClock(0, false);
+  const shown = w.on || w.s > 0 ? w.s : x.breath ?? 0;
+  const tier = lungsFor(shown);
   const stop = () => { w.pause(); buzz(true); if (w.s > 0) set('breath', w.s); };
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Breath-hold test" sub={'Ask ' + name + ' to breathe in fully and hold. Start the timer when they hold and stop it when they let go.'} />
+      <Heading title="Breath-hold test" sub="Start when they hold, stop when they let go." />
       {skip ? null : (
-        <>
-          <View style={{ alignItems: 'center', gap: 20 }}>
-            <Ring t={mmss(w.s)} total={120} label={w.s} sub={w.on ? 'Holding' : x.breath ? 'Saved ' + x.breath + ' s' : 'Ready'} tint={w.on ? c.accent : c.btn} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-              <Round label="Reset the stopwatch" onPress={() => { w.reset(); }}><RotateCcw size={20} color={c.ink} /></Round>
-              <Round big label={w.on ? 'Stop' : 'Start'} onPress={w.on ? stop : w.start}>{w.on ? <Pause size={28} color={c.dark} fill={c.dark} /> : <Play size={28} color={c.dark} fill={c.dark} />}</Round>
-              <View style={{ width: 52 }} />
-            </View>
+        <View style={{ alignItems: 'center', gap: 20 }}>
+          <Ring t={mmss(shown)} total={120} label={shown} sub={tier ? tier.t : w.on ? 'Holding' : 'Ready'} tint={tier ? tier.col : c.btn} edit="Breath-hold seconds" onEdit={(t) => { const n = Math.min(300, parseRun(t)); w.setS(0); set('breath', n); return true; }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+            <Round label="Reset the stopwatch" onPress={() => { w.reset(); set('breath', null); }}><RotateCcw size={20} color={c.ink} /></Round>
+            <Round big label={w.on ? 'Stop' : 'Start'} onPress={w.on ? stop : w.start}>{w.on ? <Pause size={28} color={c.dark} fill={c.dark} /> : <Play size={28} color={c.dark} fill={c.dark} />}</Round>
+            <View style={{ width: 52 }} />
           </View>
-          <View style={{ alignItems: 'center' }}>
-            <BigNumber title="Breath-hold" big={String(x.breath ?? 0)} unit="seconds" hint="Between 5 and 300 seconds" onCommit={(t) => { const n = parseInt(t, 10); if (!isFinite(n) || n < 5 || n > 300) return false; set('breath', n); w.setS(n); return true; }} />
-          </View>
-        </>
+          <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: c.muted }}>Tap the time to type it.</Text>
+        </View>
       )}
-      <SkipLink on={skip} onPress={() => set('breathSkip', !skip)} label="Could not do it" />
     </View>
   );
 }

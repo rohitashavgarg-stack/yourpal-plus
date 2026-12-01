@@ -19,14 +19,14 @@ const Heading = ({ title, sub }: { title: string; sub: string }) => (
 /** What does the client want to achieve: one of a set, in a grid of cards. */
 export function GoalStep({ goal, onChange }: { goal: string; onChange: (g: string) => void }) {
   return (
-    <View style={{ gap: 20 }}>
-      <Heading title="What is the goal?" sub="Pick the one your client wants most. It shapes the rest of the assessment." />
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+    <View style={{ gap: 14 }}>
+      <Heading title="What is the goal?" sub="Pick the one your client wants most." />
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {GOALS.map((g) => {
           const on = g === goal;
           const Icon = GOAL_ICON[g];
           return (
-            <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g} onPress={() => onChange(g)} style={{ width: '48%', flexGrow: 1, height: 104, borderRadius: 22, padding: 14, justifyContent: 'space-between', backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.white : c.line }}>
+            <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g} onPress={() => onChange(g)} style={{ width: '48%', flexGrow: 1, height: 86, borderRadius: 22, padding: 14, justifyContent: 'space-between', backgroundColor: c.card, borderWidth: on ? 2 : 1, borderColor: on ? c.white : c.line }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>{Icon ? <Icon size={20} color={on ? c.white : c.accent} /> : null}</View>
                 {on ? <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' }}><Check size={15} color={c.dark} strokeWidth={3} /></View> : null}
@@ -71,7 +71,7 @@ export function DaysStep({ days, onChange }: { days: number; onChange: (d: numbe
   const commit = (t: string) => { const n = parseInt(t, 10); if (!isFinite(n) || n < 7 || n > 365) return false; onChange(n); return true; };
   return (
     <View style={{ gap: 28 }}>
-      <Heading title="In how many days?" sub="How long does your client want to take to reach the goal?" />
+      <Heading title="In how many days?" sub="How long to reach the goal?" />
       <View style={{ alignItems: 'center', gap: 12, paddingTop: 16 }}>
         <BigNumber title="Days" big={String(days)} unit="days" hint="Between 7 and 365 days" onCommit={commit} />
         <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{'Reaching it by ' + fmtDate(days)}</Text>

@@ -112,3 +112,20 @@ export function UnitPill<T extends string>({ options, value, onChange, label, ce
     </View>
   );
 }
+
+/** The steps of a test, numbered, so the trainer can read them out. */
+export function HowTo({ steps, title = 'How to perform' }: { steps: string[]; title?: string }) {
+  return (
+    <View style={{ borderRadius: 24, backgroundColor: c.card, padding: 16, gap: 14 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{title}</Text>
+      {steps.map((t, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, color: c.accent }}>{String(i + 1).padStart(2, '0')}</Text>
+          </View>
+          <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 14.5, lineHeight: 22, color: c.ink, paddingTop: 3 }}>{t}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
