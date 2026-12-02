@@ -3,7 +3,7 @@ import { Animated, PanResponder, Pressable, ScrollView, Text, View } from 'react
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Apple, ArrowDown, ArrowUp, RefreshCw, Clock, Cookie, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
+import { Apple, ArrowDown, ArrowUp, RefreshCw, Clock, Cookie, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronDown, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
@@ -27,6 +27,7 @@ import { LiquidMorph } from '@/ui/LiquidMorph';
 import { haptic } from '@/ui/haptic';
 import { ProgressiveBlur } from '@/ui/Glass';
 import { SetEntry } from '@/components/SetEntry';
+import { PlanDateSheet } from '@/components/PlanDateSheet';
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
@@ -135,6 +136,7 @@ export default function PlanEditor() {
   const PILL_W = 44; // the pill that starts a cycle: the cycle icon with its number
   const PROG_W = 58; // the progression marker between two cycles
   const stripX = (w: number, d: number) => {
+    if (!cyc && memberMode) { const n = (w - 1) * N + d; return n * 60 + 62 * (1 + (WEEK_START + n > 30 ? 1 : 0) + (WEEK_START + n > 61 ? 1 : 0)); } // the days are 54 wide, and a month pill comes before the first day and before 1 Dec
     if (!cyc) return ((w - 1) * N + d) * 58;
     let x = 0;
     for (let k = 0; k < w - 1; k++) x += PILL_W + 6 + N * 58 + (progAfter(k) ? PROG_W + 6 : 0);
@@ -146,6 +148,7 @@ export default function PlanEditor() {
   const [exBase, setExBase] = useState<Exercise[][]>(() => Array.from({ length: N * 2 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] ? dayExercises.map((e) => ({ ...e })) : [])));
   const [mealBase, setMealBase] = useState<Meal[][]>(() => Array.from({ length: N }, (_, i) => (struct?.days[i] ? defaultMeals() : [])));
   const [day, setDay] = useState(0);
+  const [dateOpen, setDateOpen] = useState(false); // the date picker that jumps to a day of a member's plan
   const [sess, setSess] = useState(0); // which workout of the day (0 or 1)
   const [week, setWeek] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -326,7 +329,7 @@ export default function PlanEditor() {
 
   const slot = diet ? day : day * 2 + sess;
   const hasSecond = !diet && exDays[day * 2 + 1].length > 0;
-  const showTabs = !diet && !dayFlags[day]; // Workout 1 and Workout 2 sit in the fixed header, so scrolling never puts them under the day strip
+  const showTabs = !diet && !dayFlags[day] && (hasSecond || !viewing); // a single Workout 1 pill means nothing when the plan is only being read; the tabs show when the day has two workouts or the plan is being edited // Workout 1 and Workout 2 sit in the fixed header, so scrolling never puts them under the day strip
   const exs = exDays[slot];
   const dayTotals = sumOf(mealDays[day].flatMap((m) => m.items));
   const target = kcalTarget;
@@ -881,7 +884,7 @@ export default function PlanEditor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="editor" />
-      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 28 : 0) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
         {repeats ? (
           <Card pad={16}>
             <View style={{ gap: 12 }}>
@@ -985,16 +988,28 @@ export default function PlanEditor() {
         )}
       </ScrollView>
 
+      {memberMode && !cyc ? <PlanDateSheet visible={dateOpen} onClose={() => setDateOpen(false)} start={new Date(2026, 10, 16)} days={weeks * N} selected={(week - 1) * N + day} onPick={(n) => { setDayMenu(null); setWeek(Math.floor(n / N) + 1); setDay(n % N); setSess(0); }} /> : null}
+
       {/* The day strip stays under the header and scrolls sideways through every day of the plan. It sits above the header blur. */}
       <View style={{ position: 'absolute', top: Math.max(ins.top, 0) + 8 + 56, left: 0, right: 0, zIndex: 25, paddingBottom: 8 }}>
         {compact ? null : (
-        <View style={{ paddingHorizontal: 16, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{U} {week} of {weeks}</Text>
+        <View style={{ paddingHorizontal: 16, height: memberMode && !cyc ? 56 : 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          {memberMode && !cyc ? (() => {
+            const at = (n: number) => new Date(2026, 10, 16 + n);
+            const fmtD = (d: Date) => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+            const range = fmtD(at((week - 1) * N)) + ' to ' + fmtD(at((week - 1) * N + N - 1));
+            return (
+              <Pressable accessibilityRole="button" accessibilityLabel={range + ', choose a date'} onPress={() => setDateOpen(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: c.ink }}>{range}</Text>
+                <ChevronDown size={18} color={c.muted} />
+              </Pressable>
+            );
+          })() : <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{U} {week} of {weeks}</Text>}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Previous ' + u} disabled={week <= 1} onPress={() => setWeek((w) => w - 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week <= 1 ? 0.4 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Previous ' + u} disabled={week <= 1} onPress={() => setWeek((w) => w - 1)} hitSlop={6} style={{ width: memberMode && !cyc ? 44 : 34, height: memberMode && !cyc ? 44 : 34, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week <= 1 ? 0.4 : 1 }}>
               <ChevronLeft size={20} color={c.ink} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={'Next ' + u} disabled={week >= weeks} onPress={() => setWeek((w) => w + 1)} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week >= weeks ? 0.4 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Next ' + u} disabled={week >= weeks} onPress={() => setWeek((w) => w + 1)} hitSlop={6} style={{ width: memberMode && !cyc ? 44 : 34, height: memberMode && !cyc ? 44 : 34, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: week >= weeks ? 0.4 : 1 }}>
               <ChevronRight size={20} color={c.ink} />
             </Pressable>
           </View>
@@ -1021,7 +1036,7 @@ export default function PlanEditor() {
                 accessibilityHint="Press and hold for more options"
                 accessibilityLabel={(memberMode ? DAY[d] + ' ' + shown : 'Day ' + (n + 1)) + ', ' + u + ' ' + w + (flagOf(w, d) === 'rest' ? ', rest day' : flagOf(w, d) === 'cheat' ? ', cheat day' : planned ? (diet && dayK < kcalTarget ? ', planned, under the calorie target' : ', planned') : ', rest')}
                 accessibilityState={{ selected: on }}
-                style={{ width: 52, height: (compact ? 52 : 60) + (diet ? (compact ? 12 : 16) : 0), borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: compact ? 0 : 2, backgroundColor: on ? c.ink : c.card, borderWidth: on ? 0 : 1, borderColor: c.line }}
+                style={{ width: memberMode && !cyc ? 54 : 52, height: (memberMode && !cyc ? (compact ? 56 : 72) : compact ? 52 : 60) + (diet ? (compact ? 12 : 16) : 0), borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: memberMode && !cyc ? 4 : compact ? 0 : 2, backgroundColor: on ? c.ink : memberMode && !cyc ? c.surface2 : c.card, borderWidth: on ? 0 : 1, borderColor: c.line }}
               >
                 <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 15, color: on ? c.dark : c.muted }}>{memberMode ? DAY[d] : 'Day'}</Text>
                 <Text style={{ fontFamily: font.geist600, fontSize: compact ? 18 : 19, lineHeight: compact ? 22 : 24, color: on ? c.dark : c.ink }}>{memberMode ? shown : n + 1}</Text>
@@ -1030,7 +1045,16 @@ export default function PlanEditor() {
               </Pressable>
             );
             };
-            if (!cyc) return Array.from({ length: weeks * N }, (_, n) => chip(n));
+            // the month sits between its days as a narrow pill with the name written upwards, as on the Activity pages
+            const monthOf = (n: number) => (WEEK_START + n > 61 ? 'JAN' : WEEK_START + n > 30 ? 'DEC' : 'NOV');
+            const monthPill = (n: number) => (n === 0 || monthOf(n) !== monthOf(n - 1) ? (
+              <View key={'m' + n} accessible accessibilityLabel={monthOf(n) === 'JAN' ? 'January' : monthOf(n) === 'DEC' ? 'December' : 'November'} style={{ width: 44, height: compact ? 56 : 72, marginHorizontal: 6, borderRadius: 18, backgroundColor: c.surface3, overflow: 'hidden' }}>
+                <View style={{ position: 'absolute', left: (44 - 72) / 2, top: ((compact ? 56 : 72) - 44) / 2, width: 72, height: 44, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-90deg' }] }}>
+                  <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.ink }}>{monthOf(n)}</Text>
+                </View>
+              </View>
+            ) : null);
+            if (!cyc) return Array.from({ length: weeks * N }, (_, n) => (memberMode ? <React.Fragment key={n}>{monthPill(n)}{chip(n)}</React.Fragment> : chip(n)));
             const h = compact ? 52 : 60;
             return Array.from({ length: weeks }, (_, cy) => {
               const cur = cy + 1 === week;
@@ -1057,7 +1081,7 @@ export default function PlanEditor() {
             });
           })()}
         </ScrollView>
-        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 }} /> : null}
+        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 + (memberMode && !cyc ? 28 : 0) }} /> : null}
         {showTabs ? (
           <View style={{ paddingHorizontal: 16, marginTop: 6, height: 40, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {[0, 1].filter((k) => k === 0 || hasSecond || sess === 1).map((k) => {
