@@ -115,8 +115,8 @@ export function WorkoutEditor({ log, first, onCancel, onSave, setBar }: { log: D
           </Card>
         );
       })}
-      <Pressable accessibilityRole="button" accessibilityLabel="Add an exercise" onPress={openLibrary} style={{ minHeight: 56, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <Plus size={16} color={c.accent} /><Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.accent }}>Add an exercise</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Add an exercise" onPress={openLibrary} style={{ height: 52, borderRadius: 26, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <Plus size={18} color={c.ink} /><Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Add an exercise</Text>
       </Pressable>
       <Card pad={0}>
         <View style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -188,8 +188,8 @@ export function MealEditSheet({ visible, onClose, meal, who, onSave }: { visible
               ))}
             </View>
           ) : (
-            <Pressable accessibilityRole="button" accessibilityLabel="Add a food" onPress={() => setAdding(true)} style={{ minHeight: 48, borderRadius: 18, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <Plus size={16} color={c.accent} /><Text style={{ fontFamily: font.geist600, fontSize: 14.5, color: c.accent }}>Add a food</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Add a food" onPress={() => setAdding(true)} style={{ height: 52, borderRadius: 26, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Plus size={18} color={c.ink} /><Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Add a food</Text>
             </Pressable>
           )}
           <View style={{ minHeight: 58, borderRadius: 18, backgroundColor: c.surface2, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
