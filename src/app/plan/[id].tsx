@@ -884,7 +884,7 @@ export default function PlanEditor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="editor" />
-      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 28 : 0) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 40 : 0) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
         {repeats ? (
           <Card pad={16}>
             <View style={{ gap: 12 }}>
@@ -1081,7 +1081,7 @@ export default function PlanEditor() {
             });
           })()}
         </ScrollView>
-        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 + (memberMode && !cyc ? 28 : 0) }} /> : null}
+        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 + (memberMode && !cyc ? 40 : 0) }} /> : null}
         {showTabs ? (
           <View style={{ paddingHorizontal: 16, marginTop: 6, height: 40, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {[0, 1].filter((k) => k === 0 || hasSecond || sess === 1).map((k) => {

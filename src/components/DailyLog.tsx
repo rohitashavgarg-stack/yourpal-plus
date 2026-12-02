@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Check, ChevronLeft, ChevronRight, Clock, Cookie, Droplet, Dumbbell, Footprints, Moon, Pencil, Utensils } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Cookie, Droplet, Dumbbell, Footprints, Moon, Pencil, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { Button, Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
@@ -11,6 +11,7 @@ import { DayLog, LoggedEx, LoggedMeal, dayLogFor as rawDayLog } from '@/mock/day
 import { applyEdits, saveMealEdit, saveWorkoutEdit, useDayEdits } from '@/state/dayEdits';
 import { MealEditSheet, WorkoutEditor } from '@/components/DayEditors';
 import { useStore } from '@/state/store';
+import { PlanDateSheet } from '@/components/PlanDateSheet';
 
 // a day as the page shows it: what the member logged, with the trainer's changes laid over it
 const dayLogFor = (m: { id: string; plan?: string | null }, back: number): DayLog => applyEdits(m.id, rawDayLog(m, back));
@@ -282,7 +283,7 @@ function Meal({ ml, onEdit }: { ml: LoggedMeal; onEdit?: () => void }) {
 const PILL = 54, GAP = 6, MONTH = 44, MONTH_SPACE = 6; // the month pill has a little more room on both sides than the days
 // a month starts where the day before is in another month (and at the first day): a narrow pill with the month written upwards
 const startsMonth = (days: DayLog[], i: number) => i === 0 || days[i - 1].mon !== days[i].mon;
-function WeekStrip({ kind, days, sel, onPick, title, onPrev, onNext, canPrev, canNext }: { kind: 'workout' | 'meals'; days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
+function WeekStrip({ kind, days, sel, onPick, title, onOpen, onPrev, onNext, canPrev, canNext }: { kind: 'workout' | 'meals'; days: DayLog[]; sel: number; onPick: (b: number) => void; title: string; onOpen?: () => void; onPrev: () => void; onNext: () => void; canPrev: boolean; canNext: boolean }) {
   const ref = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [w, setW] = useState(0);
   const idx = Math.max(0, days.findIndex((x) => x.back === sel));
@@ -298,7 +299,12 @@ function WeekStrip({ kind, days, sel, onPick, title, onPrev, onNext, canPrev, ca
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: c.ink }}>{title}</Text>
+        {onOpen ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={title + ', choose a date'} onPress={onOpen} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: c.ink }}>{title}</Text>
+            <ChevronDown size={18} color={c.muted} />
+          </Pressable>
+        ) : <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: c.ink }}>{title}</Text>}
         <View style={{ flexDirection: 'row', gap: 8 }}>{arrow('prev', canPrev, onPrev)}{arrow('next', canNext, onNext)}</View>
       </View>
       <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP }}>
@@ -367,6 +373,12 @@ export function ActivityDayPage({ kind, m, first, week, weeks, setBar }: { kind:
   const step = (d: number) => setSel((v) => Math.max(newest, Math.min(oldest, v + d)));
   const pick = (b: number) => { setEditing(false); setSel(b); };
   const dayText = cur.label + ' ' + cur.day + ' ' + cur.mon;
+  const [dateOpen, setDateOpen] = useState(false);
+  // the dates of the week the picked day is in (Monday to Sunday), and the picker that jumps to any day of the plan
+  const mon0 = new Date(cur.date.getFullYear(), cur.date.getMonth(), cur.date.getDate() - ((cur.date.getDay() + 6) % 7));
+  const sun0 = new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() + 6);
+  const fmtD = (d: Date) => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+  const rangeText = fmtD(mon0) + ' to ' + fmtD(sun0);
   const meal = cur.meals.find((x) => x.name === mealName) ?? null;
   // Edit (a logged workout) or Log workout (one not logged yet) is one button pinned to the bottom of the page
   const st = cur.workout.state;
@@ -378,7 +390,8 @@ export function ActivityDayPage({ kind, m, first, week, weeks, setBar }: { kind:
   useEffect(() => () => setBar?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ gap: 24 }}>
-      <WeekStrip kind={kind} days={days} sel={cur.back} onPick={pick} title={'Week ' + Math.min(weeks, Math.max(1, week - wk)) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
+      <WeekStrip kind={kind} days={days} sel={cur.back} onPick={pick} title={rangeText} onOpen={() => setDateOpen(true)} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
+      <PlanDateSheet visible={dateOpen} onClose={() => setDateOpen(false)} start={days[0].date} days={days.length} selected={Math.max(0, days.findIndex((x) => x.back === cur.back))} onPick={(n) => pick(days[n].back)} />
       {kind === 'workout' && editing ? (
         <WorkoutEditor key={cur.back} setBar={setBar} log={cur} first={first} onCancel={() => setEditing(false)} onSave={(exercises, minutes) => { const how = cur.workout.state === 'done' || cur.workout.state === 'part' ? 'edited' : 'logged'; saveWorkoutEdit(m.id, cur.back, { exercises, minutes, how }); setEditing(false); showToast((how === 'edited' ? cur.workout.title + ' changed for ' : cur.workout.title + ' logged for ') + first + '. ' + first + ' is told'); }} />
       ) : null}
