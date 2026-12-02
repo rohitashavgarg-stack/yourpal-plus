@@ -2,7 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Check, Clock, Dumbbell, Minus, PersonStanding, Plus, Search, Timer, X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
+import { router } from 'expo-router';
 import { Button, Card } from '@/ui/primitives';
+import { useStore } from '@/state/store';
+import { EXERCISES } from '@/mock/exercises';
+import { library } from '@/mock/data';
 import { Stepped } from '@/components/SetEntry';
 import { Field } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
@@ -51,17 +55,27 @@ export function WorkoutEditor({ log, first, onCancel, onSave, setBar }: { log: D
     return { ex, on: had || !logged, sets: had ? ex.sets.map((s) => ({ ...s })) : plan.map((s) => ({ ...s })) };
   }));
   const [mins, setMins] = useState(w.minutes || 45);
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [type, setType] = useState<LoggedEx['type']>('Weighted');
+  const { pickerCb, setPickerKind } = useStore();
   const patch = (i: number, f: (r: Row) => Row) => setRows((rs) => rs.map((r, k) => (k === i ? f(r) : r)));
   const setSet = (i: number, j: number, p: Partial<LoggedSet>) => patch(i, (r) => ({ ...r, sets: r.sets.map((s, k) => (k === j ? { ...s, ...p } : s)) }));
   const done = rows.filter((r) => r.on && r.sets.length).length;
-  const addCustom = () => {
-    const n = name.trim();
-    if (!n) return;
-    setRows((rs) => [...rs, { ex: { name: n, type, planned: 3, sets: [] }, on: true, sets: [defaultSet(type), defaultSet(type), defaultSet(type)], custom: true }]);
-    setName(''); setAdding(false);
+  // Add an exercise opens the same exercise library page as building a plan; what is picked comes back as new exercises on this day
+  const openLibrary = () => {
+    setPickerKind('main');
+    pickerCb.current = (ids) => {
+      pickerCb.current = null;
+      setRows((rs) => [...rs, ...ids.map((id) => {
+        const l = EXERCISES.find((x) => x.id === id) ?? library.find((x) => x.id === id);
+        if (!l) return null;
+        const t = 'type' in l ? l.type : undefined;
+        const bw = l.equipment === 'Bodyweight' || l.equipment === 'Cardio machine';
+        const timed = ('timed' in l && l.timed) || t === 'Mobility' || t === 'Cardio' || /Plank|Wall Sit|Dead Bug|Bird Dog/.test(l.name);
+        const type: LoggedEx['type'] = timed ? 'Timed' : bw ? 'Bodyweight' : 'Weighted';
+        const one = timed ? { w: 0, r: 45 } : bw ? { w: 0, r: 12 } : { w: 20, r: 10 };
+        return { ex: { name: l.name, type, planned: 3, sets: [] }, on: true, sets: [{ ...one }, { ...one }, { ...one }], custom: true } as Row;
+      }).filter(Boolean) as Row[]]);
+    };
+    router.push('/library' as never);
   };
   const save = () => onSave(rows.filter((r) => r.on || !r.custom).map((r) => ({ ...r.ex, planned: r.custom ? r.sets.length : r.ex.planned, sets: r.on ? r.sets : [] })), mins);
   const bar = (
@@ -101,26 +115,9 @@ export function WorkoutEditor({ log, first, onCancel, onSave, setBar }: { log: D
           </Card>
         );
       })}
-      {adding ? (
-        <Card pad={16} style={{ gap: 0 }}><View style={{ gap: 12 }}>
-          <Field solid value={name} onChangeText={setName} placeholder="Exercise name" accessibilityLabel="Exercise name" />
-          <View accessibilityRole="radiogroup" accessibilityLabel="Type" style={{ flexDirection: 'row', gap: 8 }}>
-            {(['Weighted', 'Bodyweight', 'Timed'] as const).map((t) => (
-              <Pressable key={t} accessibilityRole="radio" accessibilityState={{ checked: type === t }} onPress={() => setType(t)} style={{ flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: type === t ? c.white : c.surface3 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 13, color: type === t ? c.dark : c.ink }}>{t}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button label="Cancel" kind="dark" height={44} flex onPress={() => setAdding(false)} />
-            <Button label="Add exercise" kind="white" height={44} flex disabled={!name.trim()} onPress={addCustom} />
-          </View>
-        </View></Card>
-      ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel="Add an exercise" onPress={() => setAdding(true)} style={{ minHeight: 56, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Plus size={16} color={c.accent} /><Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.accent }}>Add an exercise</Text>
-        </Pressable>
-      )}
+      <Pressable accessibilityRole="button" accessibilityLabel="Add an exercise" onPress={openLibrary} style={{ minHeight: 56, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <Plus size={16} color={c.accent} /><Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.accent }}>Add an exercise</Text>
+      </Pressable>
       <Card pad={0}>
         <View style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.ink }}>How long</Text>
