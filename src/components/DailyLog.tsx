@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check, ChevronLeft, ChevronRight, Clock, Cookie, Droplet, Dumbbell, Footprints, Moon, Pencil, Utensils } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { Card } from '@/ui/primitives';
+import { Button, Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
 import { StateCard } from '@/ui/StateCard';
 import { MuscleBody, MuscleName } from '@/ui/MuscleBody';
@@ -368,24 +368,17 @@ export function ActivityDayPage({ kind, m, first, week, weeks, setBar }: { kind:
   const pick = (b: number) => { setEditing(false); setSel(b); };
   const dayText = cur.label + ' ' + cur.day + ' ' + cur.mon;
   const meal = cur.meals.find((x) => x.name === mealName) ?? null;
+  // Edit (a logged workout) or Log workout (one not logged yet) is one button pinned to the bottom of the page
+  const st = cur.workout.state;
+  const barKind = kind !== 'workout' || editing || !cur.hasPlan || !cur.workout.exercises.length || cur.back < 0 ? null : st === 'done' || st === 'part' ? 'edit' : st === 'missed' || st === 'skipped' || (st === 'later' && cur.back === 0) ? 'log' : null;
+  useEffect(() => {
+    if (!setBar || editing) return;
+    setBar(barKind ? <Button label={barKind === 'edit' ? 'Edit ' + cur.workout.title.toLowerCase() : 'Log ' + cur.workout.title.toLowerCase()} kind="white" height={54} icon={<Pencil size={17} color={c.dark} />} onPress={() => setEditing(true)} /> : null);
+  }, [barKind, editing, cur.workout.title]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => setBar?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ gap: 24 }}>
       <WeekStrip kind={kind} days={days} sel={cur.back} onPick={pick} title={'Week ' + Math.min(weeks, Math.max(1, week - wk)) + ' of ' + weeks} onPrev={() => step(7)} onNext={() => step(-7)} canPrev={sel + 7 <= oldest} canNext={sel - 7 >= newest} />
-      {kind === 'workout' && cur.hasPlan && cur.workout.exercises.length && !editing ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: c.white }}><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.dark }}>{cur.workout.title}</Text></View>
-          {cur.back >= 0 && (cur.workout.state === 'missed' || cur.workout.state === 'skipped' || (cur.workout.state === 'later' && cur.back === 0)) ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={'Log ' + cur.workout.title} onPress={() => setEditing(true)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface2 }}>
-              <Pencil size={15} color={c.ink} /><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Log workout</Text>
-            </Pressable>
-          ) : null}
-          {cur.back >= 0 && (cur.workout.state === 'done' || cur.workout.state === 'part') ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={'Edit ' + cur.workout.title} onPress={() => setEditing(true)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface2 }}>
-              <Pencil size={15} color={c.ink} /><Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Edit</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
       {kind === 'workout' && editing ? (
         <WorkoutEditor key={cur.back} setBar={setBar} log={cur} first={first} onCancel={() => setEditing(false)} onSave={(exercises, minutes) => { const how = cur.workout.state === 'done' || cur.workout.state === 'part' ? 'edited' : 'logged'; saveWorkoutEdit(m.id, cur.back, { exercises, minutes, how }); setEditing(false); showToast((how === 'edited' ? cur.workout.title + ' changed for ' : cur.workout.title + ' logged for ') + first + '. ' + first + ' is told'); }} />
       ) : null}
