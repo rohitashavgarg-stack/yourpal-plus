@@ -884,7 +884,7 @@ export default function PlanEditor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="editor" />
-      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 40 : 0) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 40 : 26) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
         {repeats ? (
           <Card pad={16}>
             <View style={{ gap: 12 }}>
@@ -993,7 +993,7 @@ export default function PlanEditor() {
       {/* The day strip stays under the header and scrolls sideways through every day of the plan. It sits above the header blur. */}
       <View style={{ position: 'absolute', top: Math.max(ins.top, 0) + 8 + 56, left: 0, right: 0, zIndex: 25, paddingBottom: 8 }}>
         {compact ? null : (
-        <View style={{ paddingHorizontal: 16, height: memberMode && !cyc ? 56 : 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ paddingHorizontal: 16, height: memberMode && !cyc ? 56 : 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {memberMode && !cyc ? (() => {
             const at = (n: number) => new Date(2026, 10, 16 + n);
             const fmtD = (d: Date) => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
@@ -1047,9 +1047,10 @@ export default function PlanEditor() {
             };
             // the month sits between its days as a narrow pill with the name written upwards, as on the Activity pages
             const monthOf = (n: number) => (WEEK_START + n > 61 ? 'JAN' : WEEK_START + n > 30 ? 'DEC' : 'NOV');
+            const mh = (compact ? 56 : 72) + (diet ? (compact ? 12 : 16) : 0); // as tall as a day, with the calories line of a diet day
             const monthPill = (n: number) => (n === 0 || monthOf(n) !== monthOf(n - 1) ? (
-              <View key={'m' + n} accessible accessibilityLabel={monthOf(n) === 'JAN' ? 'January' : monthOf(n) === 'DEC' ? 'December' : 'November'} style={{ width: 44, height: compact ? 56 : 72, marginHorizontal: 6, borderRadius: 18, backgroundColor: c.surface3, overflow: 'hidden' }}>
-                <View style={{ position: 'absolute', left: (44 - 72) / 2, top: ((compact ? 56 : 72) - 44) / 2, width: 72, height: 44, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-90deg' }] }}>
+              <View key={'m' + n} accessible accessibilityLabel={monthOf(n) === 'JAN' ? 'January' : monthOf(n) === 'DEC' ? 'December' : 'November'} style={{ width: 44, height: mh, marginHorizontal: 6, borderRadius: 18, backgroundColor: c.surface3, overflow: 'hidden' }}>
+                <View style={{ position: 'absolute', left: (44 - 72) / 2, top: (mh - 44) / 2, width: 72, height: 44, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-90deg' }] }}>
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, letterSpacing: 1.2, color: c.ink }}>{monthOf(n)}</Text>
                 </View>
               </View>
@@ -1081,7 +1082,7 @@ export default function PlanEditor() {
             });
           })()}
         </ScrollView>
-        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 + (memberMode && !cyc ? 40 : 0) }} /> : null}
+        {dayMenu !== null ? <ContextMenu items={dayItems(dayMenu)} style={{ left: 16, top: compact ? 66 : 112 + (memberMode && !cyc ? 40 : 26) }} /> : null}
         {showTabs ? (
           <View style={{ paddingHorizontal: 16, marginTop: 6, height: 40, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {[0, 1].filter((k) => k === 0 || hasSecond || sess === 1).map((k) => {
