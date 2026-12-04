@@ -14,7 +14,7 @@ import { ContextMenu, MenuItem } from '@/ui/ContextMenu';
 import { CardEdge } from '@/ui/Glass';
 import { StateCard } from '@/ui/StateCard';
 import { DaySummary, MacroSplit, MacroText, eff, sumOf, macrosOfLib } from '@/components/DietParts';
-import { FOOD_CATS, foodLibrary, FoodCat } from '@/mock/foods';
+import { FOOD_CATS, foodLibrary, FoodCat, fmtQty, qtyOf } from '@/mock/foods';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 import { Button, Card, Chip, ProgressBar, Txt } from '@/ui/primitives';
 import { Field, NoteField } from '@/ui/Field';
@@ -386,11 +386,14 @@ export default function PlanEditor() {
   };
   // The food library is its own page. It hands back the foods picked, and for a new meal the meal's name.
   const openFoods = (meal: string) => {
-    pickerCb.current = (ids, name) => {
+    pickerCb.current = (ids, name, por) => {
       const items: FoodItem[] = ids.map((id) => {
         const x = foodLibrary.find((y) => y.id === id)!;
         const m = macrosOfLib(x);
-        return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: x.kcal, p: m.p, c: m.c, f: m.f, mark: x.mark, serving: x.serving };
+        // the amount set on the card in the food library scales the serving, calories and macros
+        const k = por?.[id] ?? 1;
+        const q = qtyOf(x.serving);
+        return { id: 'f' + Math.random().toString(36).slice(2, 6), name: x.name, kcal: Math.round(x.kcal * k), p: Math.round(m.p * k), c: Math.round(m.c * k), f: Math.round(m.f * k), mark: x.mark, serving: q && k !== 1 ? fmtQty(Math.round(q.n * k * 100) / 100, q.word) : x.serving };
       });
       if (!items.length) return;
       if (meal === 'new') setMeals((m) => [...m, { id: 'm' + Math.random().toString(36).slice(2, 6), name: name || 'Meal', time: '', items }]);

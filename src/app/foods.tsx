@@ -2,9 +2,10 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Info, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { Check, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { haptic } from '@/ui/haptic';
 import { c, font } from '@/theme/tokens';
-import { FOOD_CATS, FoodCat, foodLibrary } from '@/mock/foods';
+import { FOOD_CATS, FoodCat, fmtQty, foodLibrary, qtyOf } from '@/mock/foods';
 import { created } from '@/mock/created';
 import { MacroText, macrosOfLib } from '@/components/DietParts';
 import { useStore } from '@/state/store';
@@ -36,6 +37,7 @@ export default function Foods() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<FoodCat | 'All'>('All');
   const [picked, setPicked] = useState<string[]>([]);
+  const [por, setPor] = useState<Record<string, number>>({}); // how much of the usual serving, by food: 1 is as listed
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [ff, setFf] = useState<FoodFilters>(NO_FOOD_FILTERS);
   const markOn = ff.mark !== 'any';
@@ -57,7 +59,7 @@ export default function Foods() {
 
   const done = () => {
     goBack('/plans');
-    if (pickerCb.current) pickerCb.current(picked, mealName);
+    if (pickerCb.current) pickerCb.current(picked, mealName, por);
   };
 
   const list = foodLibrary.filter((x) => (cat === 'All' || x.cat === cat) && x.name.toLowerCase().includes(q.trim().toLowerCase()) && (ff.mark === 'any' || x.mark === ff.mark) && x.kcal >= ff.kcal[0] && x.kcal <= ff.kcal[1] && x.protein >= ff.protein[0] && x.protein <= ff.protein[1]);
@@ -103,30 +105,48 @@ export default function Foods() {
       </View>
         {list.map((x) => {
           const on = picked.includes(x.id);
+          const q = qtyOf(x.serving);
+          const m = por[x.id] ?? 1;
+          const kcal = Math.round(x.kcal * m);
+          const lib = macrosOfLib(x);
+          const toggle = () => setPicked((p) => (on ? p.filter((y) => y !== x.id) : [...p, x.id]));
+          // hold a card for the details of the food (a food of your own opens to edit)
+          const details = () => { haptic.open(); router.push((x.custom ? '/food-new?id=' + x.id : '/food-detail?name=' + encodeURIComponent(x.name)) as never); };
+          const go = (n: number) => { if (!q) return; const v = Math.min(q.max, Math.max(q.step, Math.round(n * 100) / 100)); if (v !== q.n * m) setPor((o) => ({ ...o, [x.id]: v / q.n })); };
+          const cur = q ? Math.round(q.n * m * 100) / 100 : 0;
           return (
-            <View key={x.id} style={{ borderRadius: 18, backgroundColor: on ? c.accentFill : c.surface2, flexDirection: 'row', alignItems: 'center' }}>
             <Pressable
+              key={x.id}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={x.name + ', ' + x.kcal + ' kcal'}
-              onPress={() => setPicked((p) => (on ? p.filter((y) => y !== x.id) : [...p, x.id]))}
-              style={{ flex: 1, minHeight: 76, paddingVertical: 8, paddingLeft: 14, paddingRight: 4, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+              accessibilityLabel={x.name + ', ' + (q ? fmtQty(cur, q.word) : x.serving) + ', ' + kcal + ' kcal'}
+              accessibilityHint="Hold for details"
+              onPress={toggle}
+              onLongPress={details}
+              delayLongPress={350}
+              style={{ borderRadius: 18, backgroundColor: c.surface2, paddingVertical: 12, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}
             >
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.mark === 'veg' ? c.good : x.mark === 'egg' ? c.amber : '#E5646B' }} />
-              <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{x.name}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{x.serving}</Text>
-                {(() => { const m = macrosOfLib(x); return <MacroText p={m.p} c={m.c} f={m.f} size={12} plain />; })()}
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.mark === 'veg' ? c.good : x.mark === 'egg' ? c.amber : '#E5646B' }} />
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{x.name}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  {q ? (
+                    <View style={{ height: 40, borderRadius: 20, borderWidth: 1, borderColor: c.chipLine, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, gap: 4 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'Less ' + x.name} disabled={cur <= q.step} hitSlop={4} onPress={() => { haptic.pick(); go(cur - q.step); }} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.surface3, alignItems: 'center', justifyContent: 'center', opacity: cur <= q.step ? 0.4 : 1 }}><Minus size={16} color={c.ink} /></Pressable>
+                      <Text accessibilityLabel={'Amount ' + fmtQty(cur, q.word)} style={{ minWidth: 56, textAlign: 'center', fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{fmtQty(cur, q.word)}</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'More ' + x.name} disabled={cur >= q.max} hitSlop={4} onPress={() => { haptic.pick(); go(cur + q.step); }} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center', opacity: cur >= q.max ? 0.4 : 1 }}><Plus size={16} color={c.dark} /></Pressable>
+                    </View>
+                  ) : <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{x.serving}</Text>}
+                  <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>{kcal + ' kcal'}</Text>
+                </View>
+                <MacroText p={Math.round(lib.p * m)} c={Math.round(lib.c * m)} f={Math.round(lib.f * m)} size={12} plain />
               </View>
-              <Text style={{ fontFamily: font.geist600, fontSize: 14, color: c.ink }}>{x.kcal} kcal</Text>
-              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: c.chipLine, backgroundColor: on ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                {on ? <Check size={14} color={c.dark} strokeWidth={3} /> : null}
+              <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: on ? 0 : 1.5, borderColor: c.chipLine, backgroundColor: on ? c.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {on ? <Check size={16} color={c.white} strokeWidth={3} /> : null}
               </View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={(x.custom ? 'Edit ' : 'Details of ') + x.name} onPress={() => router.push((x.custom ? '/food-new?id=' + x.id : '/food-detail?name=' + encodeURIComponent(x.name)) as never)} style={{ width: 44, height: 44, marginRight: 4, alignItems: 'center', justifyContent: 'center' }}>
-              {x.custom ? <Pencil size={18} color={c.muted} /> : <Info size={18} color={c.muted} />}
-            </Pressable>
-            </View>
           );
         })}
         {!list.length ? <Text style={{ textAlign: 'center', paddingTop: 24, fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>No food matches.</Text> : null}

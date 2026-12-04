@@ -37,7 +37,7 @@ export function UnitDropdown({ value, options, onChange, label }: { value: strin
   const [open, setOpen] = useState(false);
   return (
     <View style={{ width: 128, zIndex: open ? 60 : 0 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label + ', ' + value} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={{ height: 58, borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label + ', ' + value} accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={{ height: 56, borderRadius: 28, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink }}>{value}</Text>
         <ChevronDown size={18} color={c.muted} />
       </Pressable>
@@ -78,7 +78,7 @@ export function NumberUnit({ label, hint, value, onChange, unit, onUnit, options
       <Label hint={hint}>{label}</Label>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Field solid value={value} onChangeText={(v) => onChange(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder={placeholder} accessibilityLabel={label} />
+          <Field solid round value={value} onChangeText={(v) => onChange(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder={placeholder} accessibilityLabel={label} />
         </View>
         <UnitDropdown label={label + ' unit'} value={unit} options={options} onChange={onUnit} />
       </View>

@@ -10,7 +10,7 @@ const EDGE = hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)';
 // Same text fields as the member app (design-system Input): 56 px, radius 28, glass fill, Geist medium 16 for the text.
 // The focus outline is drawn over the edge by its own layer (a 1.5 px blue line and a soft outer halo) that fades in, so the box never changes size
 // and the line is even all the way round. Amber on error.
-export function Field({ error, leading, trailing, style, solid, glass, ...rest }: TextInputProps & { error?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; solid?: boolean; glass?: boolean }) {
+export function Field({ error, leading, trailing, style, solid, glass, round, ...rest }: TextInputProps & { error?: boolean; leading?: React.ReactNode; trailing?: React.ReactNode; solid?: boolean; glass?: boolean; round?: boolean }) {
   const [focus, setFocus] = useState(false);
   const f = useSharedValue(0);
   useEffect(() => {
@@ -19,8 +19,8 @@ export function Field({ error, leading, trailing, style, solid, glass, ...rest }
   const show = useAnimatedStyle(() => ({ opacity: f.value }));
   const col = error ? c.amber : c.btn;
   // solid: the same box as the code boxes on the sign-in page (surface fill, a quiet line, radius 18, lit in blue when it has focus)
-  const H = solid ? 58 : 56;
-  const RAD = solid ? radii.md : radii.xl;
+  const H = solid && !round ? 58 : 56;
+  const RAD = solid && !round ? radii.md : radii.xl; // round: a solid field with the full radius, as in the member app
   return (
     <View style={{ height: H }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: RAD + 4, borderWidth: 3, borderColor: col + '33' }, show]} />

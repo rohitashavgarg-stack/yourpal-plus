@@ -69,3 +69,22 @@ export function updateFood(id: string, v: NewFood) {
   if (i >= 0) foodLibrary[i] = { ...foodLibrary[i], ...patchOf(v) };
 }
 export const dietOf = (f: LibFood): DietType => (f.vegan ? 'vegan' : f.mark);
+
+// "1 plate", "3 idlis", "150 g": how much the card starts with, the word after it, and how far the stepper goes
+const PLURAL: Record<string, string> = { glass: 'glasses' };
+const BASES = ['bowl', 'plate', 'cup', 'glass', 'roti', 'egg', 'idli', 'slice', 'piece', 'scoop'];
+export function qtyOf(serving: string) {
+  const m = /^(\d+(?:\.\d+)?)\s+(.+)$/.exec(serving.trim());
+  if (!m) return null;
+  const n = Number(m[1]);
+  const raw = m[2].toLowerCase();
+  const base = raw === 'glass' ? 'glass' : raw.replace(/s$/, '');
+  // "pieces" and "eggs" style words are plural in the list: the base word is what is kept
+  const word = BASES.includes(base) ? base : raw;
+  const step = word === 'g' || word === 'ml' ? 10 : ['bowl', 'plate', 'cup', 'glass', 'scoop', 'tbsp', 'medium'].includes(word) ? 0.5 : 1;
+  return { n, word, step, max: Math.max(n * 4, step * 10) };
+}
+export function fmtQty(n: number, word: string) {
+  const w = BASES.includes(word) ? (n === 1 ? word : PLURAL[word] ?? word + 's') : word;
+  return n + ' ' + w;
+}
