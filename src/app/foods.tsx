@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { haptic } from '@/ui/haptic';
+import { FoodMark } from '@/ui/FoodMark';
 import { c, font } from '@/theme/tokens';
 import { FOOD_CATS, FoodCat, fmtQty, foodLibrary, qtyOf } from '@/mock/foods';
 import { created } from '@/mock/created';
@@ -128,7 +129,7 @@ export default function Foods() {
             >
               <View style={{ flex: 1, gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.mark === 'veg' ? c.good : x.mark === 'egg' ? c.amber : '#E5646B' }} />
+                  <FoodMark type={x.mark} size={13} />
                   <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{x.name}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
