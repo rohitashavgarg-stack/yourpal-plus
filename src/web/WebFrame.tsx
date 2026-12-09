@@ -6,7 +6,7 @@ import { Dumbbell, House, LayoutGrid, MessageSquare, SlidersHorizontal, Sparkles
 import { c, font } from '@/theme/tokens';
 import { programs } from '@/mock/data';
 import { useStore } from '@/state/store';
-import { ActionChip, Choice, P, PanelCard, ScreenItem } from '@/web/ControlParts';
+import { ActionChip, Choice, P, PanelCard, ScreenItem, Timeline } from '@/web/ControlParts';
 import { PhoneFrameContext } from '@/web/frameContext';
 
 const PHONE_W = 390;
@@ -45,7 +45,7 @@ function StatusBarMock() {
 
 // The demo controls: what the app shows (gym, empty or busy), how sets are entered, and a list of screens to jump to. Outside the phone on a wide screen.
 function SidePanel({ height }: { height: number }) {
-  const { programId, setProgram, empty, setEmpty, planKind, setPlanKind, showToast, signIn } = useStore();
+  const { programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, showToast, signIn } = useStore();
   const go = (path: string) => router.navigate(path as never);
   const prog = programs.find((p) => p.id === programId)?.gym ?? 'Sarvika Fitness';
   return (
@@ -58,6 +58,15 @@ function SidePanel({ height }: { height: number }) {
         <PanelCard icon={SlidersHorizontal} title="Trainer">
           <Choice label="Gym" options={programs.map((p) => p.gym.split(' ')[0])} value={prog.split(' ')[0]} onPick={(g) => setProgram(programs.find((p) => p.gym.split(' ')[0] === g)!.id)} />
           <Choice label="Home" options={['Busy day', 'All caught up']} value={empty ? 'All caught up' : 'Busy day'} onPick={(v) => setEmpty(v === 'All caught up')} />
+        </PanelCard>
+        <PanelCard icon={CalendarCheck} title="Trainer journey">
+          <Timeline label="Where the trainer is" value={journey} onPick={setJourney} steps={[
+            { k: 'Members assigned', sub: 'Your gym assigns the first members' },
+            { k: 'Needs assessment', sub: 'Who to assess first' },
+            { k: 'Needs plans', sub: 'Plans, goals and diets to give' },
+            { k: 'Running sessions', sub: 'Sessions, check-ins, the first weeks' },
+            { k: 'Established', sub: 'Retention, renewals and trends' },
+          ]} />
         </PanelCard>
         <PanelCard icon={Dumbbell} title="Plans">
           <Choice label="Plan list" options={['Workout plans', 'Diet plans']} value={planKind} onPick={setPlanKind} />

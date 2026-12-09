@@ -181,7 +181,7 @@ export function SectionBanner({ title, sub, kind, hue, onPress }: { title: strin
       ) : null}
       <View style={{ paddingRight: kind ? 96 : 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.5, color: c.ink }}>{title}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.5, color: c.ink }}>{title}</Text>
           {onPress ? <ChevronRight size={18} color={c.muted} /> : null}
         </View>
         <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{sub}</Text>
@@ -200,7 +200,7 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
   return (
     <View
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ marginHorizontal: -16, marginTop: backdrop ? 8 : 24, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 24 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
+      style={{ marginHorizontal: -16, marginTop: backdrop ? 12 : 28, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 24 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
     >
       {backdrop ? <LinearGradient pointerEvents="none" colors={[col + '00', col + '24', col + '10', col + '00']} locations={[0, 0.12, 0.6, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bh }} /> : null}
       {backdrop && box.w > 0 ? (

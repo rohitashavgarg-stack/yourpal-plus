@@ -438,13 +438,13 @@ export function Section({
   );
 }
 
-export function Rail({ children, snap }: { children: React.ReactNode; snap?: number }) {
+export function Rail({ children, snap, fit }: { children: React.ReactNode; snap?: number; fit?: boolean }) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ marginHorizontal: -16 }}
-      contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}
+      contentContainerStyle={{ gap: 12, paddingHorizontal: 16, alignItems: fit ? 'flex-start' : 'stretch' }}
       snapToInterval={snap ? snap + 12 : undefined}
       decelerationRate="fast"
     >

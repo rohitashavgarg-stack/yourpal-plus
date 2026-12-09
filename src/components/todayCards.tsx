@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { memberById } from '@/state/store';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeftRight, ChevronDown, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeftRight, ChevronDown, ClipboardCheck, ClipboardList, Flame, ListChecks, MessageCircle, Target, Users, Utensils } from 'lucide-react-native';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Hero3D } from '@/components/SectionBanner';
 import { Avatar, Button, Card } from '@/ui/primitives';
@@ -75,9 +75,9 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
   );
 }
 
-export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' };
-const TYPE_LABEL: Record<TodoRow['type'], string> = { plan: 'Plans', goal: 'Goals', request: 'Requests' };
-const CHIP_ICON = { all: ListChecks, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
+export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' | 'assessment' };
+const TYPE_LABEL: Record<TodoRow['type'], string> = { assessment: 'Assessments', plan: 'Plans', goal: 'Goals', request: 'Requests' };
+const CHIP_ICON = { all: ListChecks, assessment: ClipboardCheck, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
 // The control under the To do list: a white pill with the number of jobs still hidden, centred in the card's last row. It is a button like the rest of the app, so it is easy to see.
 // The arrow turns over as the list opens.
@@ -95,6 +95,7 @@ function MoreRow({ open, count, hidden, onPress }: { open: boolean; count: numbe
 
 // The icon and colour that say what kind of job a row is (the first thing a trainer scans for).
 function typeLook(r: TodoRow) {
+  if (r.type === 'assessment') return { Icon: ClipboardCheck, color: c.amber };
   if (r.type === 'goal') return { Icon: Target, color: c.good };
   if (r.type === 'request') return { Icon: ArrowLeftRight, color: c.amber };
   return { Icon: r.title.toLowerCase().includes('diet') ? Utensils : ClipboardList, color: c.accent };
@@ -103,7 +104,7 @@ function typeLook(r: TodoRow) {
 // Everything waiting on the trainer, filtered by kind. Each row has one plain action button that opens the place where the job is done.
 export function TodoList({ rows }: { rows: TodoRow[] }) {
   const [f, setF] = useState<'all' | TodoRow['type']>('all');
-  const types = (['plan', 'goal', 'request'] as const).filter((t) => rows.some((r) => r.type === t));
+  const types = (['assessment', 'plan', 'goal', 'request'] as const).filter((t) => rows.some((r) => r.type === t));
   const shown = rows.filter((r) => f === 'all' || r.type === f);
   // In the All view a member with several open jobs is one row (a new member's checklist); a filtered view keeps one row per job.
   const [all, setAll] = useState(false);
@@ -115,7 +116,8 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
   let items: Item[] = [];
   const seen: Record<string, boolean> = {};
   for (const r of shown) {
-    const same = shown.filter((x) => x.memberId === r.memberId);
+    if (r.type === 'assessment') { items.push({ kind: 'job', row: r }); continue; } // an assessment is always its own row, never folded into a member's other jobs
+    const same = shown.filter((x) => x.memberId === r.memberId && x.type !== 'assessment');
     if (f === 'all' && !all && r.type === 'request' && shown.filter((x) => x.type === 'request').length > 2) { if (!seen.rq) { seen.rq = true; items.push({ kind: 'requests', rows: shown.filter((x) => x.type === 'request') }); } continue; }
     if (f === 'all' && same.length > 1) { if (!seen[r.memberId]) { seen[r.memberId] = true; items.push({ kind: 'member', memberId: r.memberId, rows: same }); } } else items.push({ kind: 'job', row: r });
   }

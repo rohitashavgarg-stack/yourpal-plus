@@ -347,20 +347,24 @@ export function WatchCard({ ids }: { ids: string[] }) {
   );
 }
 
-export function GroupCard({ g, to = '/members', tint, action }: { g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
+export function GroupCard({ g, to = '/members', tint, action, full, bare }: { full?: boolean; bare?: boolean; g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
   // The District "offers" card: a coloured title with a chevron, one line under it, then rows of a 64 px tile, the name, a quiet line and a coloured tag line.
   return (
-    <View style={{ width: 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={g.title} onPress={() => router.navigate(to as never)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: tint ?? c.accent }}>{g.title}</Text>
-        <ChevronRight size={22} color={c.ink} />
-      </Pressable>
-      <Txt variant="sub" style={{ fontSize: 15, lineHeight: 21, color: c.ink, marginBottom: 8 }}>{g.sub}</Txt>
-      <View style={{ gap: 16, marginTop: 8 }}>
+    <View style={bare ? { width: '100%' } : { width: full ? '100%' : 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16 }}>
+      {bare ? null : (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel={g.title} onPress={() => router.navigate(to as never)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: tint ?? c.accent }}>{g.title}</Text>
+            <ChevronRight size={22} color={c.ink} />
+          </Pressable>
+          <Txt variant="sub" style={{ fontSize: 15, lineHeight: 21, color: c.ink, marginBottom: 8 }}>{g.sub}</Txt>
+        </>
+      )}
+      <View style={{ gap: bare ? 12 : 16, marginTop: bare ? 0 : 8 }}>
         {g.rows.slice(0, 4).map((r, i) => {
           const m = memberById(r.memberId);
           return (
-            <View key={r.memberId + i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64 }}>
+            <View key={r.memberId + i} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64 }, bare ? { borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 12 } : null]}>
               <Pressable
                 onPress={() => router.push('/member/' + m.id)}
                 accessibilityRole="button"
@@ -378,15 +382,16 @@ export function GroupCard({ g, to = '/members', tint, action }: { g: { title: st
                 </View>
               </Pressable>
               {action ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={action + ', ' + m.name} onPress={() => router.push('/member/' + m.id)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={action + ', ' + m.name} onPress={() => router.push((to === '/list/reassess' ? '/assess?m=' + m.id + '&kind=workout' : '/member/' + m.id) as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{action}</Text>
                 </Pressable>
               ) : null}
+              {bare ? <CardEdge radius={24} /> : null}
             </View>
           );
         })}
       </View>
-      <CardEdge radius={24} />
+      {bare ? null : <CardEdge radius={24} />}
     </View>
   );
 }

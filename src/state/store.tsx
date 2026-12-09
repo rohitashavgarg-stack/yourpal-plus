@@ -15,6 +15,8 @@ type Ctx = {
   pickerCb: React.MutableRefObject<((ids: string[], extra?: string, por?: Record<string, number>) => void) | null>;
   planKind: string;
   setPlanKind: (k: string) => void;
+  journey: string; // where the trainer is on the road from a first day to an established roster; Home shows what comes next (demo panel)
+  setJourney: (k: string) => void;
   pickerKind: 'main' | 'warm' | 'cool';
   setPickerKind: (k: 'main' | 'warm' | 'cool') => void;
   closeSheet: () => void;
@@ -59,6 +61,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [draftJob, setDraftJob] = useState<DraftJob | null>(null);
   const pickerCb = React.useRef<((ids: string[], extra?: string, por?: Record<string, number>) => void) | null>(null);
   const [planKind, setPlanKind] = useState('Workout plans');
+  const [journey, setJourney] = useState('Established');
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
 
   const showToast = useCallback((m: string) => {
@@ -101,6 +104,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       pickerCb,
       planKind,
       setPlanKind,
+      journey,
+      setJourney,
       pickerKind,
       setPickerKind,
       closeSheet: () => setSheet(null),
@@ -126,7 +131,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
       clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, pickerKind, memberPlans, draftJob],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pickerKind, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }

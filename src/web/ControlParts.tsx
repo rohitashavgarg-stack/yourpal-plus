@@ -57,6 +57,34 @@ export function Choice({ label, options, value, onPick }: { label: string; optio
   );
 }
 
+// Steps in order, drawn as a vertical timeline: a dot for each step on a line. The steps before the chosen one are done (filled), the chosen one is the ring, the rest are still ahead.
+export function Timeline({ label, steps, value, onPick }: { label: string; steps: { k: string; sub: string }[]; value: string; onPick: (v: string) => void }) {
+  const at = steps.findIndex((s) => s.k === value);
+  return (
+    <View style={{ gap: 6 }}>
+      <Label>{label}</Label>
+      <View>
+        {steps.map((s, i) => {
+          const done = i < at, now = i === at;
+          return (
+            <Pressable key={s.k} accessibilityRole="button" accessibilityState={{ selected: now }} accessibilityLabel={s.k + '. ' + s.sub} onPress={() => onPick(s.k)} style={{ flexDirection: 'row', gap: 12, minHeight: 46 }}>
+              <View style={{ width: 18, alignItems: 'center' }}>
+                <View style={{ width: 2, height: 8, backgroundColor: i === 0 ? 'transparent' : done || now ? P.ink : P.chip }} />
+                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: now ? P.ink : done ? P.ink : 'transparent', borderWidth: now ? 4 : 2, borderColor: now ? '#4C82F7' : done ? P.ink : P.chip }} />
+                <View style={{ width: 2, flex: 1, backgroundColor: i === steps.length - 1 ? 'transparent' : done ? P.ink : P.chip }} />
+              </View>
+              <View style={{ flex: 1, paddingTop: 4, paddingBottom: 6 }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: now ? P.ink : done ? P.ink : P.muted }}>{s.k}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 11.5, lineHeight: 16, color: P.muted }}>{s.sub}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 // A screen to jump to: a small pill with an icon.
 export function ScreenItem({ icon: Icon, label, onPress }: { icon: IconC; label: string; onPress: () => void }) {
   return (
