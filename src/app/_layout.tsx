@@ -39,6 +39,8 @@ export default function RootLayout() {
             <Stack.Screen name="plan/[id]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="new-plan" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="edit-profile" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="change-password" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="library" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="assess" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="activity/[kind]" options={{ animation: 'slide_from_right' }} />
