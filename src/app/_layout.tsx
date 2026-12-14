@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
 import { Outfit_500Medium, Outfit_600SemiBold } from '@expo-google-fonts/outfit';
+import { Anton_400Regular } from '@expo-google-fonts/anton';
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { c } from '@/theme/tokens';
 import { StoreProvider } from '@/state/store';
@@ -16,6 +17,7 @@ import { WebFrame } from '@/web/WebFrame';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
+    Anton_400Regular,
     Outfit_500Medium,
     Outfit_600SemiBold,
     Geist_400Regular,
@@ -43,6 +45,11 @@ export default function RootLayout() {
             <Stack.Screen name="food-detail" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="list/[kind]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="photo" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
+            <Stack.Screen name="streak/[m]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="badges/[m]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="muscles/[m]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="home-list/[k]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="prs/[m]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="foods" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
           <Sheets />

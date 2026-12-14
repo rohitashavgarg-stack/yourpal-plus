@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Check } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
@@ -15,14 +16,17 @@ import {
 } from '@/components/dashboardCards';
 import { weekDots } from '@/features/dashboard/pulse';
 import { HomeTop } from '@/components/HomeTops';
+import { Glow } from '@/features/member/TrendCards';
 import type { Member } from '@/mock/data';
 
 // Home. The day first: four numbers, the sessions to mark and what is waiting on the trainer. Then the PT members as numbers with a trend (the same rows the member Progress
 // page uses), who showed up this week, the members to watch, and the sections that were already here: assessments, replies, new members, milestones and goals behind.
 // One heading for every section of Home: the title with a count, a line under it, and "See all" on the right when there is a longer list. The same size and spacing for all of them.
-function Block({ title, sub, count, onPress, children }: { title: string; sub?: string; count?: number; onPress?: () => void; children?: React.ReactNode }) {
+// card: the block sits in one card with a soft glow from the top right corner, the way the member app's cards do (a flat fill, no gradient)
+function Block({ title, sub, count, onPress, card, plain, children }: { title: string; sub?: string; count?: number; onPress?: () => void; card?: boolean; plain?: boolean; children?: React.ReactNode }) {
   return (
-    <View style={{ marginTop: 28 }}>
+    <View style={card ? { marginTop: 14, borderRadius: 28, backgroundColor: c.card, padding: 16, overflow: 'hidden' } : plain ? { marginTop: 28, borderRadius: 24, backgroundColor: c.card, padding: 16, overflow: 'hidden' } : { marginTop: 28 }}>
+      {card ? <Glow color={c.accent} /> : null}
       <View style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -38,6 +42,25 @@ function Block({ title, sub, count, onPress, children }: { title: string; sub?: 
         ) : null}
       </View>
       {children}
+      {card ? <CardEdge radius={28} /> : plain ? <CardEdge radius={24} /> : null}
+    </View>
+  );
+}
+
+// A soft white light from the top left corner of Home, behind the greeting. It stays put while the page scrolls.
+function TopLeftGlow() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 460 }}>
+      <Svg width="100%" height="460">
+        <Defs>
+          <RadialGradient id="homeGlow" cx="0%" cy="0%" rx="95%" ry="75%" fx="0%" fy="0%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.2" />
+            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.07" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="460" fill="url(#homeGlow)" />
+      </Svg>
     </View>
   );
 }
@@ -90,6 +113,8 @@ export default function Dashboard() {
   const stageSub = stage === 'Members assigned' ? members.length + ' members were assigned to you' : stage === 'Needs assessment' ? toAssessN + (toAssessN === 1 ? ' member needs' : ' members need') + ' a first assessment' : stage === 'Needs plans' ? needPlanN + (needPlanN === 1 ? ' member is' : ' members are') + ' waiting for a plan' : null;
   const sub = stageSub ? stageSub : isEmpty ? 'You are all caught up' : sessions.length + (sessions.length === 1 ? ' session today' : ' sessions today') + (toMark ? ', ' + toMark + ' need marking' : ', all marked');
 
+  // the second greeting line is short enough to stay on one line at the title size
+  const line2 = sub.replace(' sessions today, ', ' sessions, ').replace(' session today, ', ' session, ').replace(' need marking', ' to mark');
   // Assessments as swipeable cards, the most needed one first: first assessments, then overdue, then reassessments. While first assessments are waiting only they show.
   const rowOf = (r: (typeof dash.reassessments)[number]) => ({ memberId: r.memberId, line: r.last, status: r.status, tone: r.tone === 'warn' ? ('warn' as const) : ('good' as const) });
   const firstG = { title: 'First assessment', sub: 'New members, none done yet', tint: c.accent, rows: dash.reassessments.filter((r) => r.kind.startsWith('First')).map(rowOf) };
@@ -102,12 +127,12 @@ export default function Dashboard() {
   // Everything waiting on the trainer: plan requests, goals to set, diets to approve, members with no plan.
   const first = (id: string) => memberById(id).name.split(' ')[0];
   const rest = (s: string) => { const t = s.includes(', ') ? s.slice(s.indexOf(', ') + 2) : s; return t.charAt(0).toUpperCase() + t.slice(1); };
-  const ago = (t: string) => t.replace(/ h$/, ' hours ago').replace(/ d$/, ' day ago').replace(/^1 hours/, '1 hour');
-  const todo: TodoRow[] = [
-    ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' requested a ' + r.tag.toLowerCase() + ' change', sub: ago(r.time).replace(/^./, (x) => x.toUpperCase()) + '. “' + r.quote + '”', what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'] })),
+  const ago = (t: string) => t.replace(/ h$/, ' hours ago').replace(/^(\d+) d$/, (_x, n) => n + (n === '1' ? ' day ago' : ' days ago')).replace(/^1 hours/, '1 hour');
+  const todo: TodoRow[] = ([
+    ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' requested a ' + r.tag.toLowerCase() + ' change', sub: ago(r.time).replace(/^./, (x) => x.toUpperCase()) + '. “' + r.quote + '”', what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'], age: /d$/.test(r.time) ? parseInt(r.time, 10) : 0 })),
     ...dash.pending.filter((p) => p.title !== 'Give a plan' && inProg(p.memberId)).map((p) => ({ id: p.id, title: p.icon === 'target' ? first(p.memberId) + ' needs a goal' : first(p.memberId) + '’s diet is ready', sub: p.icon === 'target' ? rest(p.sub) : rest(p.sub) + '. Approve it to share.', what: p.icon === 'target' ? 'a goal' : 'a diet plan to approve', memberId: p.memberId, route: p.route, action: p.icon === 'target' ? 'Set' : 'Review', type: (p.icon === 'target' ? 'goal' : 'plan') as TodoRow['type'] })),
     ...members.filter((m) => !m.plan).map((m) => ({ id: 'np' + m.id, title: first(m.id) + ' needs a plan', sub: rest(m.name + ', ' + m.footer), what: 'a plan', memberId: m.id, route: '/draft?m=' + m.id, action: 'Draft', type: 'plan' as TodoRow['type'] })),
-  ];
+  ] as TodoRow[]).sort((a, b) => (b.age ?? 0) - (a.age ?? 0));
 
   const todoShown = stage === 'Needs plans' ? todo.filter((r) => r.type !== 'request') : todo;
   const live = stage === 'Running sessions' || stage === 'Established';
@@ -130,12 +155,33 @@ export default function Dashboard() {
     </View>
   ) : null;
 
+  const todoNode = isToday && stage !== 'Members assigned' && stage !== 'Needs assessment' && todoShown.length ? (
+    <View {...mark('todo')}>
+      <Block card title="To do" count={todoShown.length} sub="Plans, goals and requests waiting on you">
+        <TodoList bare rows={todoShown} />
+      </Block>
+    </View>
+  ) : null;
+  const sessionsNode = () => (live && isToday && sessions.length > 0 ? (
+    <View {...mark('carried')}>
+      <Block title="Sessions to mark" count={sessions.length} sub="Waiting on you" onPress={() => router.push('/list/sessions' as never)}>
+        <Rail snap={330}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
+      </Block>
+    </View>
+  ) : null);
+  const milestonesNode = stage === 'Established' && isRet && dash.milestones.length ? (
+    <SectionBand hue="gold" backdrop={<Celebrate hue="gold" />}>
+      <SectionBanner center title="Milestones" sub="Good news to cheer" hue="gold" onPress={() => router.push('/list/milestones' as never)} />
+      <Rail snap={158}>{dash.milestones.slice(0, 6).map((m) => <MilestoneCard key={m.id} m={m as never} />)}{dash.milestones.length > 6 ? <SeeAllCard label="Milestones" count={dash.milestones.length} width={158} onPress={() => router.push('/list/milestones' as never)} /> : null}</Rail>
+    </SectionBand>
+  ) : null;
+
   return (
-    <ScreenShell title="Home" sub={sub} scrollRef={scroll}>
+    <ScreenShell title="Home" sub={sub} scrollRef={scroll} backdrop={<TopLeftGlow />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 2 }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{stage === 'Members assigned' ? 'Welcome, Vikram' : isEmpty ? 'Nothing to do right now' : greet() + ', Vikram'}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{sub}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 32, lineHeight: 42, letterSpacing: -1.2, color: c.muted }}>{stage === 'Members assigned' ? 'Welcome, Vikram' : isEmpty ? 'Nothing to do right now' : greet() + ', Vikram'}</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 32, lineHeight: 42, letterSpacing: -1.2, color: c.muted }}><Text style={{ color: c.ink }}>{line2.includes(', ') ? line2.slice(0, line2.indexOf(', ')) : line2}</Text>{line2.includes(', ') ? line2.slice(line2.indexOf(', ')) : ''}</Text>
       </View>
       </View>
 
@@ -144,7 +190,7 @@ export default function Dashboard() {
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.goodFill, alignItems: 'center', justifyContent: 'center' }}><Check size={32} color={c.good} /></View>
           <Txt variant="h1" style={{ marginTop: 8 }}>You are all caught up</Txt>
           <Txt variant="sub" style={{ textAlign: 'center', maxWidth: 300 }}>
-            PT members with a session to mark stay here until you do. Floor members are one search away.
+            PT members with a session to mark stay here until you do. Non-PT members are one search away.
           </Txt>
           <Button label="Find a member" kind="white" onPress={() => router.navigate('/members')} style={{ marginTop: 8 }} />
         </View>
@@ -153,27 +199,9 @@ export default function Dashboard() {
 
       {early ? assessBlock : null}
 
-      {live && isToday && sessions.length > 0 ? (
-        <View {...mark('carried')}>
-          <Block title="Sessions to mark" count={sessions.length} sub="Waiting on you" onPress={() => router.push('/list/sessions' as never)}>
-            <Rail snap={330}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
-          </Block>
-        </View>
-      ) : null}
-
-      {live && assessUrgent ? assessBlock : null}
-
-      {isToday && stage !== 'Members assigned' && stage !== 'Needs assessment' && todoShown.length ? (
-        <View {...mark('todo')}>
-          <Block title="To do" count={todoShown.length} sub="Plans, goals and requests waiting on you">
-            <TodoList rows={todoShown} />
-          </Block>
-        </View>
-      ) : null}
-
-      {!early && !assessUrgent ? assessBlock : null}
-
-
+      {todoNode}
+      {sessionsNode()}
+      {!early ? assessBlock : null}
 
       {isRet && dash.floor.length ? (
         <View {...mark('watch')}>
@@ -183,23 +211,14 @@ export default function Dashboard() {
         </View>
       ) : null}
 
-      {stage === 'Established' && isToday && dash.replies.length ? (
-        <View {...mark('replies')}>
-          <Block title="Needs a reply" sub="Unread and waiting on you" onPress={() => router.navigate('/chat')}>
-            <Card pad={0}>
-              <View style={{ paddingHorizontal: 16 }}>
-                {dash.replies.slice(0, 4).map((t) => <ThreadRow key={t.id} t={t} />)}
-              </View>
-            </Card>
-          </Block>
+      {milestonesNode}
+      {stage === 'Established' && dash.goalsBehind.length ? (
+        <View {...mark('behind')}>
+          <SectionBand hue="violet">
+            <SectionBanner title="Behind on goals" sub="Members against the pace they need" hue="violet" onPress={() => router.push('/list/goals' as never)} />
+            <PaceRows rows={dash.goalsBehind.slice(0, 5)} />
+          </SectionBand>
         </View>
-      ) : null}
-
-      {stage === 'Established' && isRet && dash.milestones.length ? (
-        <SectionBand hue="gold" backdrop={<Celebrate hue="gold" />}>
-          <SectionBanner title="Milestones" sub="Good news to cheer" hue="gold" onPress={() => router.push('/list/milestones' as never)} />
-          <Rail snap={158}>{dash.milestones.slice(0, 6).map((m) => <MilestoneCard key={m.id} m={m as never} />)}{dash.milestones.length > 6 ? <SeeAllCard label="Milestones" count={dash.milestones.length} width={158} onPress={() => router.push('/list/milestones' as never)} /> : null}</Rail>
-        </SectionBand>
       ) : null}
     </ScreenShell>
   );

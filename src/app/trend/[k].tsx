@@ -11,6 +11,8 @@ import { Segmented } from '@/ui/Segmented';
 import { PageHeader } from '@/ui/Shell';
 import { SoftGlow } from '@/ui/Glass';
 
+import { TrendPage } from '@/features/member/TrendPage';
+import { METRIC_KEYS } from '@/features/member/memberTrend';
 // One trend of one member, opened from the Progress list on the member page. Same idea as the member app's metric page:
 // a period switch, a big number with a chart, then the numbers behind it. (The trainer only reads it, there is nothing to log here.)
 type Def = { title: string; unit: string; base: (kg: number) => number; dec: number; tint: string; Icon: React.ComponentType<{ size?: number; color?: string }>; source: string; extra: { l: string; v: string }[]; spread: number };
@@ -20,12 +22,12 @@ const DEFS: Record<string, Def> = {
   diet: { title: 'Diet', unit: 'kcal', base: () => 1766, dec: 0, tint: '#FFB072', Icon: Utensils, source: 'Member meal logs', extra: [{ l: 'Daily target', v: '1,800 kcal' }, { l: 'Set by', v: 'Coach Vikram' }], spread: 160 },
   lifts: { title: 'Lifts and PRs', unit: 'kg', base: () => 130, dec: 0, tint: '#8C7DFF', Icon: Dumbbell, source: 'Logged workouts', extra: [{ l: 'Lift', v: 'Leg press' }, { l: 'Latest PR', v: '24 Sep' }], spread: 14 },
   water: { title: 'Water', unit: 'L', base: () => 2.3, dec: 1, tint: '#5AA8F5', Icon: Droplet, source: 'Member logged', extra: [{ l: 'Daily target', v: '3 L' }], spread: 0.6 },
-  attendance: { title: 'Attendance', unit: 'visits', base: () => 4, dec: 0, tint: '#3CCB9A', Icon: MapPin, source: 'Check-ins', extra: [{ l: 'This month', v: '18 visits' }, { l: 'Last visit', v: 'Wed 24' }], spread: 2 },
+  attendance: { title: 'Attendance', unit: 'visits', base: () => 4, dec: 0, tint: '#3CCB9A', Icon: MapPin, source: 'Check-ins', extra: [{ l: 'This month', v: '18 visits' }, { l: 'Last visit', v: 'Tue 24' }], spread: 2 },
 };
 
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// Day, as in the member app: today's reading, with the 7 days that lead up to it (today is Wed 24 in the sample)
+// Day, as in the member app: today's reading, with the 7 days that lead up to it (today is Tue 24 in the sample)
 const LAST7 = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'];
 
 // a steady made-up series (sample data): the same member and the same metric always draw the same line
@@ -81,7 +83,7 @@ function Chart({ values, labels, tint, dec, unit }: { values: number[]; labels: 
   );
 }
 
-export default function TrendDetail() {
+function TrendDetail() {
   const { k, m: mid } = useLocalSearchParams<{ k: string; m?: string }>();
   const def = DEFS[(k as string) ?? 'weight'] ?? DEFS.weight;
   const member = memberById((mid as string) ?? 'aarav');
@@ -154,4 +156,12 @@ export default function TrendDetail() {
       <PageHeader title={def.title} sub={member.name} />
     </View>
   );
+}
+
+// The seven metrics the member app has get its own page with this member's numbers; the older two (lifts, attendance) keep the page above.
+export default function TrendRoute() {
+  const { k, m } = useLocalSearchParams<{ k: string; m?: string }>();
+  const key = METRIC_KEYS[(k as string) ?? ''];
+  if (key) return <TrendPage k={key} mid={(m as string) ?? 'aarav'} />;
+  return <TrendDetail />;
 }

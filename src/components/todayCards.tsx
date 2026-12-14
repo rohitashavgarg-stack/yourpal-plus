@@ -75,7 +75,7 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
   );
 }
 
-export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' | 'assessment' };
+export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' | 'assessment'; age?: number; late?: boolean };
 const TYPE_LABEL: Record<TodoRow['type'], string> = { assessment: 'Assessments', plan: 'Plans', goal: 'Goals', request: 'Requests' };
 const CHIP_ICON = { all: ListChecks, assessment: ClipboardCheck, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
@@ -102,7 +102,8 @@ function typeLook(r: TodoRow) {
 }
 
 // Everything waiting on the trainer, filtered by kind. Each row has one plain action button that opens the place where the job is done.
-export function TodoList({ rows }: { rows: TodoRow[] }) {
+// bare: no box of its own, for a list that already sits in a card; the rows are told apart by the lines between them
+export function TodoList({ rows, bare }: { rows: TodoRow[]; bare?: boolean }) {
   const [f, setF] = useState<'all' | TodoRow['type']>('all');
   const types = (['assessment', 'plan', 'goal', 'request'] as const).filter((t) => rows.some((r) => r.type === t));
   const shown = rows.filter((r) => f === 'all' || r.type === f);
@@ -118,37 +119,40 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
   for (const r of shown) {
     if (r.type === 'assessment') { items.push({ kind: 'job', row: r }); continue; } // an assessment is always its own row, never folded into a member's other jobs
     const same = shown.filter((x) => x.memberId === r.memberId && x.type !== 'assessment');
-    if (f === 'all' && !all && r.type === 'request' && shown.filter((x) => x.type === 'request').length > 2) { if (!seen.rq) { seen.rq = true; items.push({ kind: 'requests', rows: shown.filter((x) => x.type === 'request') }); } continue; }
+    if (false && f === 'all' && !all && r.type === 'request' && shown.filter((x) => x.type === 'request').length > 2) { if (!seen.rq) { seen.rq = true; items.push({ kind: 'requests', rows: shown.filter((x) => x.type === 'request') }); } continue; }
     if (f === 'all' && same.length > 1) { if (!seen[r.memberId]) { seen[r.memberId] = true; items.push({ kind: 'member', memberId: r.memberId, rows: same }); } } else items.push({ kind: 'job', row: r });
   }
   // The All view is the short list: requests are one row and only the first few jobs show. View all opens the whole list in place.
   const short = f === 'all' && !all;
-  const canExpand = f === 'all' && (rows.filter((x) => x.type === 'request').length > 2 || items.length > 5);
+  const Wrap: React.ElementType = bare ? View : Card;
+  const wrapProps = bare ? {} : { pad: 0 };
+  const canExpand = f === 'all' && items.length > 5;
   if (short) items = items.slice(0, 5);
   return (
     <View style={{ gap: 12 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: bare ? 4 : 6 }}>
         {[{ k: 'all' as const, label: 'All ' + rows.length }, ...types.map((t) => ({ k: t, label: TYPE_LABEL[t] + ' ' + rows.filter((r) => r.type === t).length }))].map((x) => {
           const on = f === x.k;
           return (
             <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 36, paddingHorizontal: 11, borderRadius: 18, backgroundColor: on ? c.white : c.surface2, justifyContent: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                {x.k === 'all' ? null : React.createElement(CHIP_ICON[x.k], { size: 14, color: on ? c.dark : c.muted })}
+                {x.k === 'all' || bare ? null : React.createElement(CHIP_ICON[x.k], { size: 14, color: on ? c.dark : c.muted })}
                 <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: on ? c.dark : c.ink }}>{x.label}</Text>
               </View>
             </Pressable>
           );
         })}
       </ScrollView>
+      {bare ? <View accessibilityElementsHidden style={{ height: 0, borderTopWidth: 1.5, borderStyle: 'dotted', borderColor: c.chipLine }} /> : null}
       <Animated.View style={[{ overflow: 'hidden', borderRadius: 24 }, grow]}>
       <View style={{ flexShrink: 0 }} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (!all) shortH.current = h; boxH.value = boxH.value < 0 ? h : withTiming(h, { duration: 320, easing: Easing.out(Easing.cubic) }); }}>
-      <Card pad={0}>
+      <Wrap {...wrapProps}>
         {items.map((it, i) => {
           const last = i === items.length - 1;
           if (it.kind === 'requests') {
             const names = it.rows.map((r) => memberById(r.memberId).name.split(' ')[0]);
             return (
-              <Animated.View entering={FadeIn.duration(180)} key="rq" style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+              <Animated.View entering={FadeIn.duration(180)} key="rq" style={{ minHeight: 68, paddingHorizontal: bare ? 0 : 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
                 <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
                   <ArrowLeftRight size={20} color={c.amber} />
                 </View>
@@ -168,7 +172,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
           if (it.kind === 'member') {
             const m = memberById(it.memberId);
             return (
-              <Animated.View entering={FadeIn.duration(180)} key={'m' + it.memberId} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+              <Animated.View entering={FadeIn.duration(180)} key={'m' + it.memberId} style={{ minHeight: 68, paddingHorizontal: bare ? 0 : 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
                 <Avatar name={m.name} size={44} />
                 <View style={{ flex: 1, gap: 1 }}>
                   <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{m.name.split(' ')[0] + ' needs ' + it.rows.length + ' things'}</Text>
@@ -183,13 +187,13 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
           const r = it.row;
           const T = typeLook(r);
           return (
-            <Animated.View entering={FadeIn.duration(180)} key={r.id} style={{ minHeight: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+            <Animated.View entering={FadeIn.duration(180)} key={r.id} style={{ minHeight: 68, paddingHorizontal: bare ? 0 : 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
                 <T.Icon size={20} color={T.color} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={2} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.sub}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: r.late || (r.age ?? 0) >= 2 ? c.amber : c.muted }}>{r.sub}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.title + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
@@ -197,7 +201,7 @@ export function TodoList({ rows }: { rows: TodoRow[] }) {
             </Animated.View>
           );
         })}
-      </Card>
+      </Wrap>
       </View>
       </Animated.View>
       {canExpand ? <MoreRow open={all} count={rows.length} hidden={Math.max(0, rows.length - items.reduce((n, it) => n + (it.kind === 'job' ? 1 : it.rows.length), 0))} onPress={() => { if (!all) setAll(true); else { boxH.value = withTiming(shortH.current, { duration: 280, easing: Easing.out(Easing.cubic) }); setTimeout(() => setAll(false), 290); } }} /> : null}

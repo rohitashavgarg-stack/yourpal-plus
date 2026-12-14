@@ -81,7 +81,7 @@ const toExercise = (libId: string): Exercise => {
 };
 
 // The grip on a food card. Press it and drag: the card follows the finger and the meal under it lights up; let go over a meal to move the food there.
-function DragHandle({ onStart, onMove, onEnd }: { onStart: (pageY: number) => void; onMove: (dy: number) => void; onEnd: (dy: number) => void }) {
+function DragHandle({ onStart, onMove, onEnd, label = 'Drag to another meal' }: { onStart: (pageY: number) => void; onMove: (dy: number) => void; onEnd: (dy: number) => void; label?: string }) {
   const cb = useRef({ onStart, onMove, onEnd });
   cb.current = { onStart, onMove, onEnd };
   const pan = useRef(
@@ -96,7 +96,7 @@ function DragHandle({ onStart, onMove, onEnd }: { onStart: (pageY: number) => vo
     }),
   ).current;
   return (
-    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="Drag to another meal" style={{ width: 24, height: 32, marginLeft: -4, alignItems: 'center', justifyContent: 'center', cursor: 'grab', userSelect: 'none', touchAction: 'none' } as never}>
+    <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={label} style={{ width: 24, height: 32, marginLeft: -4, alignItems: 'center', justifyContent: 'center', cursor: 'grab', userSelect: 'none', touchAction: 'none' } as never}>
       <GripVertical size={16} color={c.muted} />
     </View>
   );
@@ -104,7 +104,7 @@ function DragHandle({ onStart, onMove, onEnd }: { onStart: (pageY: number) => vo
 
 export default function PlanEditor() {
   // a new plan made from the Plans list arrives with its name, goal, level and length already chosen
-  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam, food: foodParam, cycle: cycleParam } = useLocalSearchParams<{ id: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string; food?: string; cycle?: string }>();
+  const { id, kind, m: memberParam, name: nameParam, goal: goalParam, level: levelParam, weeks: weeksParam, food: foodParam, cycle: cycleParam, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string; kind?: string; m?: string; name?: string; goal?: string; level?: string; weeks?: string; food?: string; cycle?: string }>();
   const memberMode = !!memberParam;
   // A workout runs in cycles of N days (7 unless the trainer chose another length). The first cycle is built by hand, the next ones repeat it.
   const N = memberMode ? 7 : Math.max(1, Math.min(42, parseInt(cycleParam ?? '7', 10) || 7));
@@ -170,6 +170,8 @@ export default function PlanEditor() {
   const [timeFor, setTimeFor] = useState<null | string>(null);
   const [renameFor, setRenameFor] = useState<null | string>(null);
   const [noteFor, setNoteFor] = useState<null | string>(null);
+  // the workout tip on a meal (for example, a 10 minute walk after it): which meal it is being written for
+  const [tipFor, setTipFor] = useState<null | string>(null);
   const [copyFor, setCopyFor] = useState<null | string>(null);
   const [mealText, setMealText] = useState('');
   // a long press on a day: its menu, which day is asking to copy from another, and which days are marked as a rest day (workout) or a cheat day (diet)
@@ -308,6 +310,8 @@ export default function PlanEditor() {
   const openLeave = () => setLeaveAsk(true);
   const closeLeave = () => setLeaveAsk(false);
   const startEdit = () => { setSnap({ ex: exBase, warm: warmBase, cool: coolBase, rp, linked, meals: mealBase, kcal: kcalTarget, preset: macroPreset, ovr }); setEditing(true); };
+  // the Edit item in a plan's three dots on the Plans list opens the plan already in edit mode
+  React.useEffect(() => { if (editParam === '1' && !draftOpen) startEdit(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = !!snap && JSON.stringify([exBase, warmBase, coolBase, rp, linked, mealBase, kcalTarget, macroPreset, ovr]) !== JSON.stringify([snap.ex, snap.warm, snap.cool, snap.rp, snap.linked, snap.meals, snap.kcal, snap.preset, snap.ovr]);
   const discard = () => {
     if (snap) { setExBase(snap.ex); setWarmBase(snap.warm); setCoolBase(snap.cool); setRp(snap.rp); setLinked(snap.linked); setMealBase(snap.meals); setKcalTarget(snap.kcal); setMacroPreset(snap.preset); setOvr(snap.ovr); }
@@ -455,6 +459,20 @@ export default function PlanEditor() {
     );
   };
 
+  // an exercise being dragged to a new place in the day: the card follows the finger, and where it lands is worked out from the heights of the cards it passes
+  const [exDrag, setExDrag] = useState<null | { id: string; dy: number }>(null);
+  const exH = useRef<Record<string, number>>({});
+  const endExDrag = (id: string, dy: number) => {
+    setExDrag(null);
+    const from = exs.findIndex((e) => e.id === id);
+    if (from < 0) return;
+    let to = from;
+    let left = dy;
+    while (left > 0 && to < exs.length - 1) { const h = (exH.current[exs[to + 1].id] ?? 200) + 12; if (left < h / 2) break; left -= h; to += 1; }
+    while (left < 0 && to > 0) { const h = (exH.current[exs[to - 1].id] ?? 200) + 12; if (-left < h / 2) break; left += h; to -= 1; }
+    if (to === from) return;
+    setExs((arr) => { const next = [...arr]; const [it] = next.splice(from, 1); next.splice(to, 0, it); return next; });
+  };
   const exIndex = (id: string) => exs.findIndex((e) => e.id === id);
   const moveEx = (id: string, dir: -1 | 1) => {
     const i = exIndex(id);
@@ -504,11 +522,7 @@ export default function PlanEditor() {
     ...(exIndex(id) > 0 ? [{ label: linked.includes(id) ? 'Split from the one above' : 'Superset with the one above', Icon: Link2, onPress: () => { setLinked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id])); setMenuFor(null); } }] : []),
     { label: 'Edit exercise', Icon: Pencil, onPress: () => { setEditFor(id); setMenuFor(null); } },
     { label: 'Replace exercise', Icon: Repeat, onPress: () => replaceEx(id) },
-    { label: 'Insert above', Icon: Plus, onPress: () => insertEx(id, 'above') },
-    { label: 'Insert below', Icon: Plus, onPress: () => insertEx(id, 'below') },
     { label: 'Duplicate', Icon: Copy, onPress: () => duplicateEx(id) },
-    { label: 'Move up', Icon: ArrowUp, onPress: () => { moveEx(id, -1); setMenuFor(null); }, off: exIndex(id) <= 0 },
-    { label: 'Move down', Icon: ArrowDown, onPress: () => { moveEx(id, 1); setMenuFor(null); }, off: exIndex(id) >= exs.length - 1 },
     { label: 'Remove exercise', Icon: Trash2, onPress: () => removeEx(id), danger: true, dividerBefore: true },
   ];
 
@@ -565,7 +579,7 @@ export default function PlanEditor() {
     const Ic = ex.type === 'Bodyweight' ? PersonStanding : ex.type === 'Timed' ? Timer : Dumbbell;
     const joined = linked.includes(ex.id);
     return (
-      <View key={ex.id} style={{ zIndex: menuFor === ex.id ? 20 : 0 }}>
+      <View key={ex.id} onLayout={(e) => { exH.current[ex.id] = e.nativeEvent.layout.height; }} style={{ zIndex: exDrag?.id === ex.id ? 50 : menuFor === ex.id ? 20 : 0, ...(exDrag?.id === ex.id ? { transform: [{ translateY: exDrag.dy }, { scale: 1.02 }], opacity: 0.96 } : null) }}>
         {ei > 0 ? (
           <Pressable
             accessibilityRole="button"
@@ -580,6 +594,7 @@ export default function PlanEditor() {
         <Card pad={0}>
           <View style={{ padding: 16, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {exs.length > 1 ? <DragHandle label={'Drag ' + ex.name + ' to a new place in the day'} onStart={() => setExDrag({ id: ex.id, dy: 0 })} onMove={(dy) => setExDrag({ id: ex.id, dy })} onEnd={(dy) => endExDrag(ex.id, dy)} /> : null}
               <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }}>
                 <Ic size={24} color={c.accent} />
               </View>
@@ -644,6 +659,7 @@ export default function PlanEditor() {
     { label: m.time ? 'Change time' : 'Set time', Icon: Clock, onPress: () => { setMealMenu(null); setTimeFor(m.id); } },
     { label: 'Rename', Icon: Pencil, onPress: () => { setMealMenu(null); setMealText(m.name); setRenameFor(m.id); } },
     { label: m.note ? 'Edit note' : 'Add a note', Icon: StickyNote, onPress: () => { setMealMenu(null); setMealText(m.note ?? ''); setNoteFor(m.id); } },
+    { label: m.workout ? 'Edit workout tip' : 'Add a workout tip', Icon: Dumbbell, onPress: () => { setMealMenu(null); setMealText(m.workout ?? ''); setTipFor(m.id); } },
     { label: 'Copy to other days', Icon: Copy, onPress: () => { setMealMenu(null); setCopyDays([]); setCopyFor(m.id); } },
     { label: 'Delete meal', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setMealMenu(null); setMeals((arr) => arr.filter((x) => x.id !== m.id)); showToast(m.name + ' deleted'); } },
   ];
@@ -724,6 +740,12 @@ export default function PlanEditor() {
               <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.ink }}>{m.note}</Text>
             </Pressable>
           ) : null}
+          {m.workout ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={'Workout tip: ' + m.workout + '. Edit'} onPress={() => { setMealText(m.workout ?? ''); setTipFor(m.id); }} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 14, backgroundColor: c.accentFill, padding: 12 }}>
+              <Dumbbell size={15} color={c.accent} />
+              <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.ink }}>{m.workout}</Text>
+            </Pressable>
+          ) : null}
           <View style={{ gap: 8 }}>
             <MacroSplit p={tot.p} c={tot.c} f={tot.f} />
             <MacroText p={tot.p} c={tot.c} f={tot.f} size={13} />
@@ -798,6 +820,12 @@ export default function PlanEditor() {
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 14, backgroundColor: c.surface2, padding: 12 }}>
             <StickyNote size={15} color={c.muted} />
             <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.ink }}>{m.note}</Text>
+          </View>
+        ) : null}
+        {m.workout ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderRadius: 14, backgroundColor: c.accentFill, padding: 12 }}>
+            <Dumbbell size={15} color={c.accent} />
+            <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.ink }}>{m.workout}</Text>
           </View>
         ) : null}
         <View style={{ gap: 8 }}>
@@ -887,7 +915,7 @@ export default function PlanEditor() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Glow k="editor" />
-      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 40 : 26) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!drag && !exDrag} automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setCompact(e.nativeEvent.contentOffset.y > 24)} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 112 + (memberMode && !cyc ? 40 : 26) + (diet ? 16 : 0) + (showTabs ? 52 : 0), paddingHorizontal: 16, paddingBottom: 150, gap: 12, ...(drag ? ({ userSelect: 'none' } as object) : null) }}>
         {repeats ? (
           <Card pad={16}>
             <View style={{ gap: 12 }}>
@@ -1247,6 +1275,14 @@ export default function PlanEditor() {
         <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
           <Field solid value={mealText} onChangeText={setMealText} placeholder="Meal name" accessibilityLabel="Meal name" autoFocus returnKeyType="done" onSubmitEditing={() => { if (renameFor && mealText.trim()) patchMeal(renameFor, { name: mealText.trim() }); setRenameFor(null); }} />
           <Button label="Save name" kind="white" height={56} disabled={!mealText.trim()} onPress={() => { if (renameFor) patchMeal(renameFor, { name: mealText.trim() }); setRenameFor(null); }} />
+        </View>
+      </Sheet>
+
+      <Sheet visible={tipFor !== null} onClose={() => setTipFor(null)}>
+        <SheetTitle title="Workout tip for this meal" sub="The member sees it with the meal." onClose={() => setTipFor(null)} />
+        <View style={{ paddingHorizontal: 16, gap: 16, paddingBottom: 8 }}>
+          <NoteField value={mealText} onChangeText={setMealText} placeholder="For example, a 10 minute walk after this meal" accessibilityLabel="Workout tip" minHeight={120} />
+          <Button label={mealText.trim() ? 'Save tip' : 'Remove tip'} kind="white" height={56} onPress={() => { if (tipFor) patchMeal(tipFor, { workout: mealText.trim() || undefined }); setTipFor(null); }} />
         </View>
       </Sheet>
 

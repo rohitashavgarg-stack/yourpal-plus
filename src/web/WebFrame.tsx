@@ -45,9 +45,9 @@ function StatusBarMock() {
 
 // The demo controls: what the app shows (gym, empty or busy), how sets are entered, and a list of screens to jump to. Outside the phone on a wide screen.
 function SidePanel({ height }: { height: number }) {
-  const { programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, showToast, signIn } = useStore();
+  const { programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, memberStage, setMemberStage, fitnessView, setFitnessView, pinned, setPinnedIds, showToast, signIn } = useStore();
   const go = (path: string) => router.navigate(path as never);
-  const prog = programs.find((p) => p.id === programId)?.gym ?? 'Sarvika Fitness';
+  const prog = programs.find((p) => p.id === programId)?.gym ?? 'Antimatter';
   return (
     <View style={{ width: 330, height, borderRadius: 28, backgroundColor: P.bg, borderWidth: 1, borderColor: P.line, overflow: 'hidden' }}>
       <View style={{ padding: 16, paddingBottom: 10 }}>
@@ -67,6 +67,13 @@ function SidePanel({ height }: { height: number }) {
             { k: 'Running sessions', sub: 'Sessions, check-ins, the first weeks' },
             { k: 'Established', sub: 'Retention, renewals and trends' },
           ]} />
+        </PanelCard>
+        <PanelCard icon={UserRound} title="Member page">
+          <Choice label="Stage" options={['Auto', 'Getting started', 'On track', 'Behind', 'Away', 'Goal reached', 'Paused', 'Expired']} value={memberStage} onPick={setMemberStage} />
+          <Choice label="Top card" options={['Current', 'Fitness score']} value={fitnessView} onPick={setFitnessView} />
+        </PanelCard>
+        <PanelCard icon={Users} title="Members">
+          <Choice label="Pinned at the top" options={["Three", "One", "None"]} value={pinned.length === 0 ? "None" : pinned.length === 1 ? "One" : "Three"} onPick={(v) => setPinnedIds(v === "None" ? [] : v === "One" ? ["aarav"] : ["aarav", "diya", "kabir"])} />
         </PanelCard>
         <PanelCard icon={Dumbbell} title="Plans">
           <Choice label="Plan list" options={['Workout plans', 'Diet plans']} value={planKind} onPick={setPlanKind} />

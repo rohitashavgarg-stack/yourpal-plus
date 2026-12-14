@@ -128,7 +128,7 @@ function Table({ ex, onChange, onCell }: P & { onCell?: (i: number, f: 'w' | 'r'
   );
 }
 
-/** The sets table with a stepper for every number (kg, reps or time), one rest stepper for all sets, and Copy last set and Add set. */
+/** The sets table with a stepper for every number (kg, reps or time), one rest stepper for all sets, and Add set. */
 export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) {
   const upd = (i: number, k: keyof SetRow, v: number) => onChange(ex.sets.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   const [lo, hi] = repsLimit(ex);
@@ -169,7 +169,7 @@ export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) 
         </ReanimatedSwipeable>
       ))}
       {/* the rest stepper sits in the same column as the last stepper of the set rows, so all the plus buttons line up */}
-      {hideRest ? <View style={{ height: 12 }} /> : <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingRight: 8, borderTopWidth: 1, borderTopColor: c.hair }}>
+      {hideRest ? <View style={{ height: 12 }} /> : <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingRight: 8 }}>
         {ex.type === 'Weighted' ? (
           <>
             <Txt variant="sub" style={{ position: 'absolute', left: 0, fontSize: 13 }}>Rest between sets</Txt>
@@ -184,7 +184,6 @@ export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) 
         </View>
       </View>}
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Button label="Copy last set" kind="dark" height={44} flex onPress={() => onChange([...ex.sets, { ...ex.sets[ex.sets.length - 1] }])} />
         <Button label="Add set" kind="dark" height={44} flex onPress={() => onChange([...ex.sets, ex.sets[ex.sets.length - 1] ?? { w: 0, r: 10, rest: 60 }])} />
       </View>
     </View>

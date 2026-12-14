@@ -73,16 +73,23 @@ export function LiquidSurface({ radius, dark = 0.3 }: { radius: number; dark?: n
 
 // Progressive blur, as in the member app: stacked blur layers that get shorter, so the blur is strongest at the edge and fades to nothing.
 // Only a very light wash of the page colour on top, so there is no solid colour and no hard line: what scrolls under it stays visible, just softly blurred.
-export function ProgressiveBlur({ height, edge = 'top' }: { height: number; edge?: 'top' | 'bottom'; solid?: number }) {
+// A real progressive blur: several layers, each blurring harder toward the edge and fading out by its own band, so the content goes from sharp to soft without a line.
+// solid: how far from the edge the tint stays strong (the header itself); below it the tint fades to nothing.
+// soft: a page header that is on screen at the very top (a member's photo sits right under it), so the blur is light and the tint thin, and nothing is cut off.
+export function ProgressiveBlur({ height, edge = 'top', solid, soft }: { height: number; edge?: 'top' | 'bottom'; solid?: number; soft?: boolean }) {
   const top = edge === 'top';
+  const hold = Math.min(0.9, Math.max(0.3, (solid ?? height * 0.55) / height));
   if (Platform.OS === 'web') {
-    const mask = top
-      ? 'linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.6) 45%, transparent 100%)'
-      : 'linear-gradient(to top, #000 0%, rgba(0,0,0,0.6) 45%, transparent 100%)';
+    const dir = top ? 'to bottom' : 'to top';
+    // blur in px, then where the band is fully on and where it has faded out (share of the height)
+    const layers: [number, number, number][] = soft ? [[10, hold * 0.4, hold * 0.8], [5, hold * 0.7, hold + (1 - hold) * 0.4], [2, hold, 1]] : [[32, hold * 0.55, hold * 0.95], [16, hold * 0.8, hold + (1 - hold) * 0.3], [8, hold, hold + (1 - hold) * 0.55], [4, hold + (1 - hold) * 0.2, hold + (1 - hold) * 0.8], [2, hold + (1 - hold) * 0.4, 1]];
     return (
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height, [top ? 'top' : 'bottom']: 0 }}>
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', maskImage: mask, WebkitMaskImage: mask } as never} />
-        <LinearGradient colors={top ? [c.bg + '8C', c.bg + '00'] : [c.bg + '00', c.bg + '8C']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        {layers.map(([px, on, off]) => {
+          const mask = 'linear-gradient(' + dir + ', #000 0%, #000 ' + Math.round(on * 100) + '%, transparent ' + Math.round(off * 100) + '%)';
+          return <View key={px} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backdropFilter: 'blur(' + px + 'px)', WebkitBackdropFilter: 'blur(' + px + 'px)', maskImage: mask, WebkitMaskImage: mask } as never} />;
+        })}
+        <LinearGradient colors={soft ? (top ? [c.bg + '99', c.bg + '55', c.bg + '00'] : [c.bg + '00', c.bg + '55', c.bg + '99']) : top ? [c.bg + 'E6', c.bg + 'B8', c.bg + '00'] : [c.bg + '00', c.bg + 'B8', c.bg + 'E6']} locations={top ? [0, hold, 1] : [0, 1 - hold, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       </View>
     );
   }
@@ -93,7 +100,7 @@ export function ProgressiveBlur({ height, edge = 'top' }: { height: number; edge
             <BlurView key={i} intensity={4} tint="dark" style={{ position: 'absolute', left: 0, right: 0, height: height * Math.pow(1 - i / 12, 1.4), [top ? 'top' : 'bottom']: 0 } as never} />
           ))
         : null}
-      <LinearGradient colors={top ? [c.bg + (Platform.OS === 'android' ? 'B3' : '4D'), c.bg + '00'] : [c.bg + '00', c.bg + (Platform.OS === 'android' ? 'B3' : '4D')]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <LinearGradient colors={top ? [c.bg + (Platform.OS === 'android' ? 'D9' : '99'), c.bg + '00'] : [c.bg + '00', c.bg + (Platform.OS === 'android' ? 'D9' : '99')]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
     </View>
   );
 }

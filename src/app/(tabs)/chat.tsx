@@ -12,7 +12,7 @@ import { SearchRow, ThreadRow } from '@/components/dashboardCards';
 const chips = [
   { key: 'all', label: 'All' },
   { key: 'pt', label: 'PT members' },
-  { key: 'floor', label: 'Floor members' },
+  { key: 'floor', label: 'Non-PT members' },
 ];
 
 export default function Chat() {

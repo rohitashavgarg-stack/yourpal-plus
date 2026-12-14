@@ -17,6 +17,15 @@ type Ctx = {
   setPlanKind: (k: string) => void;
   journey: string; // where the trainer is on the road from a first day to an established roster; Home shows what comes next (demo panel)
   setJourney: (k: string) => void;
+  pinned: string[]; // the members the trainer pinned: they show at the top of Members, and only they
+  togglePin: (id: string) => void;
+  setPinnedIds: (ids: string[]) => void; // the demo panel sets how many are pinned
+  fitnessView: string; // the top card on the member Overview: the Current page or the Fitness score card (demo panel)
+  setFitnessView: (k: string) => void;
+  memberStage: string; // the stage the member page shows: Auto works it out from the member, the others force one (demo panel)
+  setMemberStage: (k: string) => void;
+  removed: string[]; // members the trainer took off their own list; the gym owner can assign them again
+  removeMember: (id: string) => void;
   pickerKind: 'main' | 'warm' | 'cool';
   setPickerKind: (k: 'main' | 'warm' | 'cool') => void;
   closeSheet: () => void;
@@ -62,6 +71,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const pickerCb = React.useRef<((ids: string[], extra?: string, por?: Record<string, number>) => void) | null>(null);
   const [planKind, setPlanKind] = useState('Workout plans');
   const [journey, setJourney] = useState('Established');
+  const [pinned, setPinned] = useState<string[]>(['aarav', 'diya', 'kabir']);
+  const [memberStage, setMemberStage] = useState('Auto');
+  const [fitnessView, setFitnessView] = useState('Current');
+  const [removed, setRemoved] = useState<string[]>([]);
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
 
   const showToast = useCallback((m: string) => {
@@ -106,6 +119,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setPlanKind,
       journey,
       setJourney,
+      pinned,
+      setPinnedIds: setPinned,
+      togglePin: (id: string) => setPinned((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
+      memberStage,
+      fitnessView,
+      setFitnessView,
+      setMemberStage,
+      removed,
+      removeMember: (id: string) => setRemoved((r) => (r.includes(id) ? r : [...r, id])),
       pickerKind,
       setPickerKind,
       closeSheet: () => setSheet(null),
@@ -131,7 +153,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
       clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pickerKind, memberPlans, draftJob],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, fitnessView, removed, pickerKind, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }
@@ -144,11 +166,11 @@ export const useStore = () => {
 
 // Repository layer: everything reads through here, filtered by program.
 export function useRepo() {
-  const { programId, empty } = useStore();
+  const { programId, empty, removed } = useStore();
   return useMemo(() => {
     const inProg = (memberId: string) =>
-      programId === 'all' || members.find((m) => m.id === memberId)?.program === programId;
-    const mine = members.filter((m) => programId === 'all' || m.program === programId);
+      !removed.includes(memberId) && (programId === 'all' || members.find((m) => m.id === memberId)?.program === programId);
+    const mine = members.filter((m) => !removed.includes(m.id) && (programId === 'all' || m.program === programId));
     const dash = {
       carried: ptCards.filter((p) => p.carried && inProg(p.memberId)),
       today: ptCards.filter((p) => !p.carried && inProg(p.memberId)),
@@ -170,7 +192,7 @@ export function useRepo() {
         dash.reassessments.length + dash.goalsBehind.length + dash.milestones.length +
         dash.floor.length === 0);
     return { members: mine, dash, isEmpty, inProg, threads: threads.filter((t) => inProg(t.memberId)) };
-  }, [programId, empty]);
+  }, [programId, empty, removed]);
 }
 
 export const memberById = (id: string) => members.find((m) => m.id === id)!;

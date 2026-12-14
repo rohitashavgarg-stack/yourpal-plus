@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values are written from scroll callbacks */
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, Text, View, type ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -91,7 +91,9 @@ export function GlassFace({ radius }: { radius: number }) {
 }
 
 // Programme logo mark: round, accent, initials (the member app's ProgLogo).
-function ProgLogo({ badge, size = 40, color = c.btn }: { badge: string; size?: number; color?: string }) {
+// logo: the gym's own picture when it has one; otherwise its initials on a colour
+function ProgLogo({ badge, size = 40, color = c.btn, logo }: { badge: string; size?: number; color?: string; logo?: ImageSourcePropType }) {
+  if (logo) return <Image source={logo} accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: c.dark, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' }} />;
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: font.geist600, fontSize: size * 0.36, lineHeight: size * 0.46, color: c.white }}>{badge}</Text>
@@ -114,7 +116,7 @@ export function AppHeader() {
         accessibilityLabel={`Switch program, current: ${p ? p.gym : 'All programs'}`}
         style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, height: 52 }}
       >
-        <ProgLogo badge={p?.badge ?? 'All'} color={PROGRAM_COLOR[p?.id ?? 'all']} />
+        <ProgLogo badge={p?.badge ?? 'All'} color={PROGRAM_COLOR[p?.id ?? 'all']} logo={p?.logo} />
         <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist600, fontSize: fontSizes.xl, lineHeight: 26, letterSpacing: -0.4, color: c.ink }}>
           {p ? p.gym : 'All programs'}
         </Text>
@@ -127,7 +129,8 @@ export function AppHeader() {
           </View>
         ) : null}
       </Pressable>
-      <View style={{ flex: 1 }} />
+      {/* the space between the name and the bell never closes up: a long name is cut short before the chevron reaches the bell */}
+      <View style={{ flexGrow: 1, minWidth: 28 }} />
       <View style={{ width: 44, height: 44 }}>
         <GlassBtn label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} size={44} onPress={() => router.push('/notifications' as never)}>
           <Bell size={19} color={c.ink} />
@@ -242,7 +245,7 @@ export function PageHeader({ title, sub, onMore, moreIcon, moreLabel = 'More', b
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20, paddingTop: ins.top + 8, height: ins.top + 8 + 56, paddingHorizontal: 16, justifyContent: 'center' }}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top + 8 + 56 + extra + 28 }}>
-        <ProgressiveBlur height={ins.top + 8 + 56 + extra + 28} solid={ins.top + 8 + 56 + extra} />
+        <ProgressiveBlur soft height={ins.top + 8 + 56 + extra + 28} solid={ins.top + 8 + 56 + extra} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* with backText the page is being edited: that word (Cancel) is a pill on the right, and the left stays empty so the title stays centred */}

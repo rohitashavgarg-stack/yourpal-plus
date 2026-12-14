@@ -69,7 +69,7 @@ export function Card({
   );
 }
 
-export type BtnKind = 'accent' | 'dark' | 'grey' | 'white' | 'ghost';
+export type BtnKind = 'accent' | 'dark' | 'grey' | 'white' | 'ghost' | 'glassPrimary';
 export function Button({
   label,
   onPress,
@@ -93,8 +93,8 @@ export function Button({
   const solidOff = !!disabled && kind !== 'ghost';
   const bg = solidOff
     ? '#2A2F3A'
-    : kind === 'accent' ? c.btn : kind === 'white' ? c.white : kind === 'dark' ? c.surface2 : kind === 'grey' ? c.greyFill : 'transparent';
-  const color = solidOff ? '#7C8493' : kind === 'white' ? c.dark : kind === 'ghost' ? c.accent : c.white;
+    : kind === 'accent' ? c.btn : kind === 'white' ? c.white : kind === 'glassPrimary' ? 'transparent' : kind === 'dark' ? c.surface2 : kind === 'grey' ? c.greyFill : 'transparent';
+  const color = solidOff ? '#7C8493' : kind === 'white' || kind === 'glassPrimary' ? c.dark : kind === 'ghost' ? c.accent : c.white;
   const border = kind === 'ghost' ? c.accent : 'transparent';
   return (
     <Pressable
@@ -107,6 +107,7 @@ export function Button({
           height,
           minHeight: 44,
           borderRadius: radii.pill,
+          overflow: 'hidden',
           backgroundColor: bg,
           borderWidth: 1,
           borderColor: border,
@@ -122,8 +123,11 @@ export function Button({
         style,
       ]}
     >
+      {kind === 'glassPrimary' && !solidOff ? <GlassBackdrop radius={radii.pill} tint={c.white + 'EB'} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 2 }}>
       {icon}
       <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 20, color }}>{label}</Text>
+      </View>
     </Pressable>
   );
 }

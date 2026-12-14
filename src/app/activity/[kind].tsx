@@ -12,7 +12,7 @@ import { ActivityDayPage } from '@/components/DailyLog';
 
 // The workout or the meals a member logged, day by day: the day strip first, then that day's log. Read only.
 export default function ActivityLog() {
-  const { kind, m: mid } = useLocalSearchParams<{ kind: string; m: string }>();
+  const { kind, m: mid, day } = useLocalSearchParams<{ kind: string; m: string; day?: string }>();
   const id = (mid as string) ?? 'aarav';
   const m = memberById(id);
   const ins = useSafeAreaInsets();
@@ -25,7 +25,7 @@ export default function ActivityLog() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 88, paddingHorizontal: 16, paddingBottom: 80 }}>
         <Animated.View entering={FadeIn.duration(180)}>
-          <ActivityDayPage setBar={setBar} kind={k} m={m} first={m.name.split(' ')[0]} week={m.week} weeks={m.weeks} />
+          <ActivityDayPage startBack={day != null ? Number(day) : undefined} setBar={setBar} kind={k} m={m} first={m.name.split(' ')[0]} week={m.week} weeks={m.weeks} />
         </Animated.View>
       </ScrollView>
       {bar ? <BottomAction>{bar}</BottomAction> : null}

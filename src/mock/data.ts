@@ -1,7 +1,9 @@
+import type { ImageSourcePropType } from 'react-native';
 // Typed stand-in data. Names and numbers are mock (spec).
 export type Program = {
   id: string;
   badge: string;
+  logo?: ImageSourcePropType; // the gym's own logo, shown instead of the initials
   gym: string;
   branch: string;
   summary: string;
@@ -10,7 +12,7 @@ export type Program = {
 };
 
 export const programs: Program[] = [
-  { id: 'sf', badge: 'SF', gym: 'Sarvika Fitness', branch: 'Sector 62, Noida', summary: '17 members, 3 PT today', note: '3 unread', noteTone: 'accent' },
+  { id: 'sf', badge: 'A', logo: require('../../assets/antimatter-logo.png'), gym: 'Antimatter', branch: 'Sector 62, Noida', summary: '17 members, 3 PT today', note: '3 unread', noteTone: 'accent' },
   { id: 'iw', badge: 'IW', gym: 'Iron Works Gym', branch: 'Indirapuram', summary: '14 members, 2 PT today', note: '1 ending', noteTone: 'warn' },
   { id: 'ps', badge: 'PS', gym: 'Pulse Studio', branch: 'Gurugram', summary: '9 members, 0 PT today', note: 'All clear', noteTone: 'mute' },
 ];
@@ -43,7 +45,7 @@ export const members: Member[] = [
   { id: 'kabir', program: 'sf', name: 'Kabir Shah', age: 34, heightCm: 180, weightKg: 81.0, goal: 'Improve stamina', goalDone: 0.62, goalLine: 'Improve stamina, 5 of 8 weeks', plan: 'Stamina plan', pt: true, left: 6, total: 12, status: { label: 'Not in yet', tone: 'mute' }, footer: 'Carried over from Tuesday', checkedIn: false, week: 5, weeks: 8 },
   { id: 'isha', program: 'sf', name: 'Isha Rao', age: 31, heightCm: 160, weightKg: 61.2, goal: 'Lose 6 kg', goalDone: 0.3, goalLine: 'Lose 6 kg, 1.8 of 6 kg', plan: 'Fat loss, 4 days', pt: false, left: null, total: null, status: { label: 'Checked in today', tone: 'good' }, footer: 'Joined 4 days ago', checkedIn: true, week: 2, weeks: 8 },
   { id: 'vikram', program: 'sf', name: 'Vikram Joshi', age: 38, heightCm: 175, weightKg: 77.8, goal: 'Build muscle', goalDone: 0.15, goalLine: 'Build muscle, 0.6 of 4 kg', plan: null, pt: false, left: null, total: null, status: { label: 'No plan yet', tone: 'warn' }, footer: 'Joined 3 days ago', checkedIn: true, week: 1, weeks: 8 },
-  { id: 'meera', program: 'sf', name: 'Meera Iyer', age: 26, heightCm: 164, weightKg: 58.0, goal: 'Tone up', goalDone: 0.5, goalLine: 'Tone up, 3 of 6 weeks', plan: 'Beginner full body', pt: false, left: null, total: null, status: { label: 'Not in yet', tone: 'mute' }, footer: 'Last visit Wed 24', checkedIn: false, week: 3, weeks: 6 },
+  { id: 'meera', program: 'sf', name: 'Meera Iyer', age: 26, heightCm: 164, weightKg: 58.0, goal: 'Tone up', goalDone: 0.5, goalLine: 'Tone up, 3 of 6 weeks', plan: 'Beginner full body', pt: false, left: null, total: null, status: { label: 'Not in yet', tone: 'mute' }, footer: 'Last visit Tue 24', checkedIn: false, week: 3, weeks: 6 },
   { id: 'rohan', program: 'iw', name: 'Rohan Kapoor', age: 30, heightCm: 182, weightKg: 88.5, goal: 'Lose 8 kg', goalDone: 0.35, goalLine: 'Lose 8 kg, 2.8 of 8 kg', plan: 'Fat loss, 4 days', pt: true, left: 5, total: 12, status: { label: 'Checked in today', tone: 'good' }, footer: 'Last session yesterday', checkedIn: true, week: 4, weeks: 8 },
   { id: 'nisha', program: 'iw', name: 'Nisha Verma', age: 28, heightCm: 158, weightKg: 52.0, goal: 'Gain strength', goalDone: 0.55, goalLine: 'Gain strength, 11 of 20 kg', plan: 'Upper and lower', pt: true, left: 1, total: 12, status: { label: 'Pack ending', tone: 'warn' }, packEnds: '9 Nov', footer: 'Last session Tuesday', checkedIn: false, week: 6, weeks: 8 },
   { id: 'rahul', program: 'sf', name: 'Rahul Sethi', age: 33, heightCm: 176, weightKg: 84.2, goal: 'Lose 8 kg', goalDone: 0.31, goalLine: 'Lose 8 kg, 2.5 of 8 kg', plan: 'Fat loss, 4 days', pt: true, left: 7, total: 12, status: { label: 'Checked in today', tone: 'good' }, footer: 'Last session yesterday', checkedIn: true, week: 4, weeks: 8 },
@@ -232,7 +234,7 @@ export const thread: Msg[] = [
 ];
 
 export const sessions = [
-  { id: 's4', title: 'Session 4, leg day', date: 'Mon 24 Nov', ex: '6 exercises' },
+  { id: 's4', title: 'Session 4, leg day', date: 'Mon 23 Nov', ex: '6 exercises' },
   { id: 's3', title: 'Session 3, push day', date: 'Fri 21 Nov', ex: '6 exercises' },
   { id: 's2', title: 'Session 2, pull day', date: 'Wed 19 Nov', ex: '5 exercises' },
 ];
@@ -243,7 +245,7 @@ export const trends = [
   { k: 'Diet', icon: 'utensils', value: '1,766 kcal', delta: 'Average a day, down 67 vs last week', tone: 'good' as const, src: 'Member meal logs', data: [1900, 1850, 1810, 1833, 1766] },
   { k: 'Lifts and PRs', icon: 'dumbbell', value: '130 kg', delta: 'Leg press, latest PR on 24 Sep', tone: 'good' as const, src: 'Logged workouts', data: [110, 115, 120, 125, 130] },
   { k: 'Water', icon: 'droplet', value: '2.3 L', delta: 'Daily average, about the same', tone: 'good' as const, src: 'Member logged', data: [2.2, 2.4, 2.3, 2.3, 2.3] },
-  { k: 'Attendance', icon: 'map', value: '18 visits', delta: 'This month, last visit Wed 24', tone: 'good' as const, src: 'Check-ins', data: [3, 4, 4, 4, 3] },
+  { k: 'Attendance', icon: 'map', value: '18 visits', delta: 'This month, last visit Tue 24', tone: 'good' as const, src: 'Check-ins', data: [3, 4, 4, 4, 3] },
 ];
 
 export const aiOptions = [

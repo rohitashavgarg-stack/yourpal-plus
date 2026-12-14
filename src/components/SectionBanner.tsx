@@ -162,7 +162,8 @@ export function Hero3D({ kind, hue, size = 104 }: { kind: HeroKind; hue: Hue; si
   );
 }
 
-export function SectionBanner({ title, sub, kind, hue, onPress }: { title: string; sub: string; kind?: HeroKind; hue: Hue; onPress?: () => void }) {
+// center: a title and a line in the middle, in the larger page title style (used where a section has a picture behind it, such as Milestones)
+export function SectionBanner({ title, sub, kind, hue, onPress, center }: { title: string; sub: string; kind?: HeroKind; hue: Hue; onPress?: () => void; center?: boolean }) {
   const glow = RAMP[hue].mid;
   return (
     <Pressable
@@ -179,12 +180,12 @@ export function SectionBanner({ title, sub, kind, hue, onPress }: { title: strin
           </View>
         </>
       ) : null}
-      <View style={{ paddingRight: kind ? 96 : 0, gap: 2 }}>
+      <View style={{ paddingRight: kind ? 96 : 0, gap: center ? 4 : 2, alignItems: center ? 'center' : undefined }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 28, letterSpacing: -0.5, color: c.ink }}>{title}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: center ? 26 : 20, lineHeight: center ? 34 : 28, letterSpacing: center ? -0.9 : -0.5, color: c.ink }}>{title}</Text>
           {onPress ? <ChevronRight size={18} color={c.muted} /> : null}
         </View>
-        <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{sub}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: center ? 'center' : undefined }}>{sub}</Text>
       </View>
     </Pressable>
   );
@@ -200,7 +201,7 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
   return (
     <View
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ marginHorizontal: -16, marginTop: backdrop ? 12 : 28, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 24 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
+      style={{ marginHorizontal: -16, marginTop: backdrop ? 36 : 28, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 16 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
     >
       {backdrop ? <LinearGradient pointerEvents="none" colors={[col + '00', col + '24', col + '10', col + '00']} locations={[0, 0.12, 0.6, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bh }} /> : null}
       {backdrop && box.w > 0 ? (
@@ -208,7 +209,7 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
           {React.cloneElement(backdrop, { w: box.w, h: bh })}
         </View>
       ) : null}
-      {backdrop ? <LinearGradient pointerEvents="none" colors={[c.bg, 'rgba(14,17,22,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44 }} /> : null}
+      {backdrop ? <LinearGradient pointerEvents="none" colors={[c.bg, 'rgba(14,17,22,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 14 }} /> : null}
       {backdrop ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }} /> : null}
       {children}
     </View>
@@ -294,30 +295,22 @@ export function Celebrate({ hue, w = 430, h = 420 }: { hue: Hue; w?: number; h?:
     const y2 = -20 + Math.cos(ang + wid) * L;
     return { d: 'M200 -20 L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' Z', o: i % 2 ? 0.07 : 0.12 };
   });
-  const confetti: [number, number, number, number, string][] = [
-    [34, 70, 24, 0.9, light], [88, 150, -30, 0.7, '#FF9A4D'], [150, 54, 40, 0.8, col], [236, 96, -20, 0.9, '#9B8CFF'], [310, 60, 30, 0.8, light],
-    [362, 132, -35, 0.7, col], [60, 250, 20, 0.7, '#47D2A2'], [330, 240, -25, 0.8, '#FF9A4D'], [120, 330, 35, 0.6, col], [270, 320, -15, 0.7, light],
-    [24, 360, 15, 0.6, '#9B8CFF'], [372, 330, 30, 0.6, col],
-  ];
-  const sparks: [number, number, number][] = [[70, 110, 9], [300, 150, 7], [200, 40, 6], [345, 300, 8], [46, 300, 6]];
   return (
     <Svg width={w} height={h} viewBox={'0 0 400 ' + (h * 400) / w} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} pointerEvents="none">
       <Defs>
         <SvgGrad id={'cg' + uid} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#0E1116" stopOpacity="0.96" />
-          <Stop offset="0.22" stopColor="#0E1116" stopOpacity="0" />
+          <Stop offset="0" stopColor="#0E1116" stopOpacity="0.5" />
+          <Stop offset="0.08" stopColor="#0E1116" stopOpacity="0" />
           <Stop offset="0.78" stopColor="#0E1116" stopOpacity="0" />
           <Stop offset="1" stopColor="#0E1116" stopOpacity="0.96" />
         </SvgGrad>
+        <RadialGradient id={'cw' + uid} cx="200" cy="38" rx="190" ry="90" fx="200" fy="38" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={light} stopOpacity="0.34" />
+          <Stop offset="0.5" stopColor={col} stopOpacity="0.14" />
+          <Stop offset="1" stopColor={col} stopOpacity="0" />
+        </RadialGradient>
       </Defs>
       {rays.map((r, i) => <Path key={'r' + i} d={r.d} fill={col} fillOpacity={r.o} />)}
-      {confetti.map(([x, y, rot, o, fill], i) => (
-        <Rect key={'f' + i} x={x} y={y} width={i % 3 === 0 ? 9 : 6} height={i % 3 === 0 ? 5 : 11} rx={1.5} fill={fill} fillOpacity={o * 0.7} transform={'rotate(' + rot + ' ' + x + ' ' + y + ')'} />
-      ))}
-      {confetti.slice(0, 5).map(([x, y], i) => <Circle key={'c' + i} cx={x + 34} cy={y + 46} r={2.4} fill={light} fillOpacity={0.5} />)}
-      {sparks.map(([x, y, s], i) => (
-        <Path key={'s' + i} d={'M' + x + ' ' + (y - s) + ' Q' + x + ' ' + y + ' ' + (x + s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + s) + ' Q' + x + ' ' + y + ' ' + (x - s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - s) + ' Z'} fill="#FFFFFF" fillOpacity={0.7} />
-      ))}
       <Rect x="0" y="0" width="400" height={(h * 400) / w} fill={'url(#cg' + uid + ')'} />
     </Svg>
   );

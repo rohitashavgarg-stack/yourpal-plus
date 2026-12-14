@@ -5,13 +5,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { Easing, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { ArrowRight, Cake, Check, Crown, ChevronRight, Mars, Pin, UserPlus, Venus } from 'lucide-react-native';
+import { ArrowRight, Cake, Check, Crown, ChevronRight, EllipsisVertical, Mars, MessageSquare, Phone, Pin, UserPlus, Venus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { memberById } from '@/state/store';
+import { memberById, useStore } from '@/state/store';
+import { ContextMenu } from '@/ui/ContextMenu';
 import type { Member } from '@/mock/data';
 import { Avatar, Button, PinButton, Txt } from '@/ui/primitives';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { Icon3D, Icon3DKind } from '@/ui/Icon3D';
+import { behindGap } from '@/mock/memberStory';
 import { activityFor, genderOf } from '@/mock/activity';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -22,15 +24,19 @@ const GOLD = '#F2C94C'; // personal training is the premium plan
 // A member as a list card (the District "theatres nearby" card): a round mark, the name, a quiet meta line, a pin button,
 // a hairline, then one line of what matters and a small overlapped stack with a chevron.
 export function MemberListCard({ m }: { m: Member }) {
-  const [pinned, setPinned] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const { showToast, pinned: pins, togglePin } = useStore();
+  const pinned = pins.includes(m.id);
+  const setPinned = (_: (p: boolean) => boolean) => togglePin(m.id);
   const act = activityFor(m);
+  const behind = m.plan ? behindGap(m) : null;
   const ptLeft = m.pt && m.left != null;
   // "Lose 6 kg": the words stay grey and the amount (6 kg) is white
   const gm = m.goal.match(/^(.*?)(d[d.,]*s*[a-zA-Z%]+)$/);
   const goalParts = gm ? [gm[1], gm[2]] : [m.goal, ''];
   const line = ptLeft ? `${m.left} sessions left` : m.plan ? 'Floor member with a plan' : 'No plan yet';
   return (
-    <View style={{ marginBottom: 12 }}>
+    <View style={{ marginBottom: 12, zIndex: menu ? 20 : 0 }}>
       <View style={{ borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: c.card, overflow: 'hidden' }}>
       <Pressable
         onPress={() => router.push('/member/' + m.id)}
@@ -50,6 +56,7 @@ export function MemberListCard({ m }: { m: Member }) {
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 44 }}>
               <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
+              {pinned ? <Pin size={13} color={c.accent} fill={c.accent} /> : null}
               {act.checkedIn ? (
                 <View accessible accessibilityLabel={'Checked in at ' + act.checkInTime} style={{ height: 22, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 11, paddingHorizontal: 8, backgroundColor: c.goodFill }}>
                   <Check size={12} color={c.good} strokeWidth={3} />
@@ -91,14 +98,32 @@ export function MemberListCard({ m }: { m: Member }) {
               <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.dark }}>Attach</Text>
             </Pressable>
           </View>
-        ) : m.status.tone === 'warn' ? (
-          <View style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: c.amberFill }}>
-            <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.amber }}>{m.packEnds ? 'Pack ends on ' + m.packEnds + (m.left != null ? ', ' + m.left + (m.left === 1 ? ' session' : ' sessions') + ' left' : '') : m.status.label}</Text>
+        ) : m.status.tone === 'warn' || behind ? (
+          <View style={{ minHeight: 44, paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center', gap: 2, backgroundColor: c.amberFill }}>
+            {m.status.tone === 'warn' ? <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.amber }}>{m.packEnds ? 'Pack ends on ' + m.packEnds + (m.left != null ? ', ' + m.left + (m.left === 1 ? ' session' : ' sessions') + ' left' : '') : m.status.label}</Text> : null}
+            {behind && m.status.tone !== 'warn' ? <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.amber }}>{'Behind on goal by ' + behind.gap}</Text> : null}
           </View>
         ) : null}
         <CardEdge radius={24} />
       </View>
-      <PinButton top={0} pinned={pinned} name={m.name} onPress={() => setPinned((p) => !p)} />
+      <Pressable accessibilityRole="button" accessibilityLabel={'More for ' + m.name} onPress={() => setMenu((v) => !v)} style={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+          <EllipsisVertical size={18} color={c.ink} />
+        </View>
+      </Pressable>
+      {menu ? (
+        <>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(false)} style={{ position: 'absolute', top: -2000, left: -2000, right: -2000, bottom: -2000, zIndex: 10 }} />
+          <ContextMenu
+            style={{ right: 10, top: 48 }}
+            items={[
+              { label: pinned ? 'Unpin member' : 'Pin member', Icon: Pin, onPress: () => { setPinned((p) => !p); setMenu(false); } },
+              { label: 'Call', Icon: Phone, onPress: () => { setMenu(false); showToast('Calling ' + m.name); } },
+              { label: 'Chat', Icon: MessageSquare, onPress: () => { setMenu(false); router.push('/thread/' + m.id); } },
+            ]}
+          />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -168,7 +193,9 @@ function BackCard({ id, depth, x }: { id: string; depth: number; x: SharedValue<
 
 function DeckCard({ id, bare }: { id: string; bare?: boolean }) {
   const m = memberById(id);
-  const [pinned, setPinned] = useState(false);
+  const { pinned: pins, togglePin } = useStore();
+  const pinned = pins.includes(id);
+  const setPinned = (_: (p: boolean) => boolean) => togglePin(id);
   const joined = m.footer.startsWith('Joined') ? m.footer : 'Joined this week';
   return (
     <View style={{ flex: 1 }}>

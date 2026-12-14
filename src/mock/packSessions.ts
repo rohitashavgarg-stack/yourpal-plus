@@ -17,7 +17,7 @@ export type PackSession = {
 export type SessionOutcome = { kind: 'done' | 'skipped'; reason?: string; feedback?: string };
 
 const FOCUS = ['Push day', 'Pull day', 'Leg day', 'Full body', 'Core and mobility'];
-const PAST = ['Mon 24 Nov, 6:00 PM', 'Fri 21 Nov, 6:30 PM', 'Wed 19 Nov, 6:00 PM', 'Mon 17 Nov, 7:00 AM', 'Fri 14 Nov, 6:00 PM', 'Wed 12 Nov, 6:30 PM', 'Mon 10 Nov, 7:00 AM', 'Fri 7 Nov, 6:00 PM', 'Wed 5 Nov, 6:30 PM', 'Mon 3 Nov, 7:00 AM', 'Fri 31 Oct, 6:00 PM'];
+const PAST = ['Mon 23 Nov, 6:00 PM', 'Fri 20 Nov, 6:30 PM', 'Wed 18 Nov, 6:00 PM', 'Mon 16 Nov, 7:00 AM', 'Fri 13 Nov, 6:00 PM', 'Wed 11 Nov, 6:30 PM', 'Mon 9 Nov, 7:00 AM', 'Fri 6 Nov, 6:00 PM', 'Wed 4 Nov, 6:30 PM', 'Mon 2 Nov, 7:00 AM', 'Fri 30 Oct, 6:00 PM'];
 const SOON = ['Today, 6:00 PM, 60 min', 'Thu 27 Nov, 6:00 PM', 'Sat 29 Nov, 7:30 AM', 'Mon 1 Dec, 6:30 PM', 'Thu 4 Dec, 6:00 PM', 'Sat 6 Dec, 7:30 AM', 'Mon 8 Dec, 6:30 PM', 'Thu 11 Dec, 6:00 PM'];
 const NOTES = ['Good depth on the squats, add weight next week.', 'Kept good form on the last set.', 'Shoulder felt tight, kept the press lighter.', 'A new best on the leg press.'];
 

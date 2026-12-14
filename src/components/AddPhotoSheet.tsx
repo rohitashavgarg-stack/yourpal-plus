@@ -41,9 +41,9 @@ export function AddPhotoSheet({ visible, onClose, memberId, name, pose: poseIn }
     showToast('Photo added to ' + name + '’s pictures');
     onClose();
   };
-  const Row = ({ Icon, title, sub, onPress }: { Icon: React.ComponentType<{ size?: number; color?: string }>; title: string; sub: string; onPress: () => void }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => ({ minHeight: 72, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? c.surface3 : c.surface2 })}>
-      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}><Icon size={22} color={c.accent} /></View>
+  const Row = ({ Icon, title, sub, onPress, divider }: { Icon: React.ComponentType<{ size?: number; color?: string }>; title: string; sub: string; onPress: () => void; divider?: boolean }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => ({ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.6 : 1, borderTopWidth: divider ? 1 : 0, borderTopColor: c.line })}>
+      <Icon size={24} color={c.white} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{title}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{sub}</Text>
@@ -74,10 +74,10 @@ export function AddPhotoSheet({ visible, onClose, memberId, name, pose: poseIn }
             </Pressable>
           </>
         ) : (
-          <>
+          <View>
             <Row Icon={Camera} title="Take a photo" sub="Use the camera now" onPress={() => pick('camera')} />
-            <Row Icon={ImageIcon} title="Choose from library" sub="Pick one you already have" onPress={() => pick('library')} />
-          </>
+            <Row divider Icon={ImageIcon} title="Choose from library" sub="Pick one you already have" onPress={() => pick('library')} />
+          </View>
         )}
         {err ? <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.amber }}>{err}</Text> : null}
       </View>

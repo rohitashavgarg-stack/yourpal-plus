@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Cookie, Droplet, Dumbbell, Footprints, Moon, Pencil, Utensils } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
 import { Button, Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
@@ -14,7 +15,7 @@ import { useStore } from '@/state/store';
 import { PlanDateSheet } from '@/components/PlanDateSheet';
 
 // a day as the page shows it: what the member logged, with the trainer's changes laid over it
-const dayLogFor = (m: { id: string; plan?: string | null }, back: number): DayLog => applyEdits(m.id, rawDayLog(m, back));
+export const dayLogFor = (m: { id: string; plan?: string | null }, back: number): DayLog => applyEdits(m.id, rawDayLog(m, back));
 
 // Day by day, what the member logged, drawn the way the member sees it in their own app: a logged workout (a green check, the name,
 // three big numbers, each exercise with its sets, how hard it felt) and the meals (each food with its calories and protein, the total).
@@ -355,15 +356,15 @@ function MealsDay({ log, first, onEdit }: { log: DayLog; first: string; onEdit: 
 }
 
 /** A full page of one kind of log (workout or meals): the day strip first, then that day's log as the member app shows it. Nothing can be edited. */
-export function ActivityDayPage({ kind, m, first, week, weeks, setBar }: { kind: 'workout' | 'meals'; m: { id: string; plan?: string | null }; first: string; week: number; weeks: number; setBar?: (bar: React.ReactNode) => void }) {
+export function ActivityDayPage({ kind, m, first, week, weeks, setBar, startBack }: { startBack?: number; kind: 'workout' | 'meals'; m: { id: string; plan?: string | null }; first: string; week: number; weeks: number; setBar?: (bar: React.ReactNode) => void }) {
   useDayEdits(); // the trainer's changes re-draw the days
   const { showToast } = useStore();
   const [editing, setEditing] = useState(false);
   const [mealName, setMealName] = useState<string | null>(null);
-  const wd = (new Date().getDay() + 6) % 7; // Monday is 0
+  const wd = (new Date(2026, 10, 24).getDay() + 6) % 7; // Monday is 0, counted from the demo today
   // the workout page opens on the latest day with a workout logged; the meals page on today
   const first0 = (() => { if (kind !== 'workout') return 0; for (let b = 0; b < 21; b++) { const st = dayLogFor(m, b).workout.state; if (st === 'done' || st === 'part') return b; } return 0; })();
-  const [sel, setSel] = useState(first0);
+  const [sel, setSel] = useState(startBack ?? first0);
   // every day of the plan: from the Monday of its first week to the Sunday of its last, so the days still to come can be opened too
   const oldest = wd + 7 * Math.max(0, week - 1);
   const newest = wd - 6 - 7 * Math.max(0, weeks - week);
@@ -416,7 +417,7 @@ function Week({ logs, mark }: { logs: DayLog[]; mark: (l: DayLog) => { on: boole
 }
 
 /** The Activity tab: a card for the workout and a card for the food, with the last seven days; each opens its page. */
-export function ActivityCards({ m, first, onOpen }: { m: { id: string; plan?: string | null }; first: string; onOpen: (kind: 'workout' | 'meals') => void }) {
+export function ActivityCards({ m, first, onOpen, week, goal }: { m: { id: string; plan?: string | null }; first: string; onOpen: (kind: 'workout' | 'meals') => void; week?: { done: number; planned: number }; goal?: string }) {
   useDayEdits();
   const logs = Array.from({ length: 7 }, (_, i) => dayLogFor(m, 6 - i));
   const today = logs[6];
@@ -446,21 +447,26 @@ export function ActivityCards({ m, first, onOpen }: { m: { id: string; plan?: st
   if (!m.plan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>;
   return (
     <View style={{ gap: 12 }}>
-      {card('workout', Dumbbell, 'Workout', wLine, wSub, done + ' of ' + planned + ' workouts logged this week', (l) => ({ on: l.workout.state === 'done' || l.workout.state === 'part', warn: l.workout.state === 'missed' }))}
+      {card('workout', Dumbbell, 'Workout', wLine, wSub, (week ? week.done : done) + ' of ' + (week ? week.planned : planned) + ' workouts logged this week', (l) => ({ on: l.workout.state === 'done' || l.workout.state === 'part', warn: l.workout.state === 'missed' }))}
       {card('meals', Utensils, 'Meals', today.mealsDone + ' of 4 meals today', today.kcal.toLocaleString('en-IN') + ' of 1,800 kcal so far', 'Three or more meals logged on ' + days + ' of 7 days', (l) => ({ on: l.mealsDone >= 3, warn: l.mealsDone < 2 && l.back !== 0 }))}
-      <DaySummaryWater log={today} />
+      {/Gain|Build|Strength/i.test(goal ?? '') ? null : <DaySummaryWater log={today} mid={m.id} />}
     </View>
   );
 }
 
-function DaySummaryWater({ log }: { log: DayLog }) {
+function DaySummaryWater({ log, mid }: { log: DayLog; mid: string }) {
+  const tiles = [
+    { Icon: Droplet, l: 'Water today', v: log.water + ' of 3 L', f: Number(log.water) / 3, k: 'water' },
+    { Icon: Footprints, l: 'Steps today', v: log.steps.toLocaleString('en-IN') + ' of 8,000', f: log.steps / 8000, k: 'steps' },
+  ];
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
-      {[{ Icon: Droplet, l: 'Water today', v: log.water + ' of 3 L' }, { Icon: Footprints, l: 'Steps today', v: log.steps.toLocaleString('en-IN') }].map((t) => (
-        <View key={t.l} accessible accessibilityLabel={t.l + ', ' + t.v} style={{ flex: 1, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 2 }}>
+      {tiles.map((t) => (
+        <Pressable key={t.l} accessibilityRole="button" accessibilityLabel={t.l + ', ' + t.v + ', open trend'} onPress={() => router.push(('/trend/' + t.k + '?m=' + mid) as never)} style={{ flex: 1, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><t.Icon size={14} color={c.muted} /><Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.l}</Text></View>
           <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.v}</Text>
-        </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track }}><View style={{ width: Math.min(100, Math.round(t.f * 100)) + '%', height: 6, borderRadius: 3, backgroundColor: t.f >= 1 ? c.good : c.accent }} /></View>
+        </Pressable>
       ))}
     </View>
   );

@@ -24,7 +24,7 @@ const hash = (t: string) => {
   return h;
 };
 const TIMES = ['6:12 PM', '7:05 AM', '6:40 AM', '5:55 PM', '8:20 AM', '7:30 PM', '6:05 AM'];
-const LAST = ['Wed 24 Nov', 'Tue 23 Nov', 'Mon 22 Nov', 'Sun 21 Nov', 'Fri 19 Nov'];
+const LAST = ['Tue 24 Nov', 'Mon 23 Nov', 'Sun 22 Nov', 'Sat 21 Nov', 'Thu 19 Nov'];
 
 export function activityFor(m: Member): Activity {
   const h = hash(m.id);

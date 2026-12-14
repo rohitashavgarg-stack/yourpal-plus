@@ -13,7 +13,7 @@ import { Sheet, SheetTitle } from '@/ui/Overlays';
 const FILTERS = [
   { k: 'all', label: 'All' },
   { k: 'pt', label: 'PT members' },
-  { k: 'floor', label: 'Floor members' },
+  { k: 'floor', label: 'Non-PT members' },
   { k: 'none', label: 'No plan yet' },
 ];
 

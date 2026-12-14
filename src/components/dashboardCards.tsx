@@ -319,7 +319,10 @@ export function MilestoneCard({ m, full }: { m: { icon: string; big: string; lab
       <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 2 }}>
         <Text style={{ fontFamily: font.outfit600, fontSize: 26, lineHeight: 32, color: c.ink }}>{m.big}</Text>
         <Txt variant="sub" style={{ fontSize: 13 }}>{m.label}</Txt>
-        <Txt variant="label">{mem.name}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Avatar name={mem.name} size={24} />
+          <Txt variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{mem.name}</Txt>
+        </View>
         <Button label="Cheer" kind="white" height={32} onPress={() => showToast(`Cheer sent to ${mem.name}`)} style={{ marginTop: 8 }} />
       </View>
       <CardEdge radius={24} />
@@ -398,16 +401,17 @@ export function GroupCard({ g, to = '/members', tint, action, full, bare }: { fu
 
 // A pinned member as a rail card (the District "artists" card): a round avatar that overlaps the top edge with a pin button beside it,
 // the name and goal, three small stats with icons, a dashed rule and one status line. Initials stand in when there is no photo.
-export function MemberRailCard({ id }: { id: string }) {
+export function MemberRailCard({ id, full }: { id: string; full?: boolean }) {
   const m = memberById(id);
-  const [pinned, setPinned] = React.useState(true);
+  const { pinned: pins, togglePin } = useStore();
+  const pinned = pins.includes(id);
   const stats = [
     { Icon: Dumbbell, v: m.pt && m.left != null ? `${m.left} left` : 'No pack' },
     { Icon: Flame, v: `${m.week} wk` },
     { Icon: Target, v: `${Math.round(m.goalDone * 100)}%` },
   ];
   return (
-    <View style={{ width: 232, paddingTop: 44 }}>
+    <View style={{ width: full ? '100%' : 232, paddingTop: 44 }}>
     <Pressable
       onPress={() => router.push(`/member/${m.id}`)}
       accessibilityRole="button"
@@ -435,7 +439,7 @@ export function MemberRailCard({ id }: { id: string }) {
       </View>
     </Pressable>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }} pointerEvents="box-none">
-        <PinButton pinned={pinned} name={m.name} top={44} onPress={() => setPinned((p) => !p)} />
+        <PinButton pinned={pinned} name={m.name} top={44} onPress={() => togglePin(id)} />
       </View>
     </View>
   );

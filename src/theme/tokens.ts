@@ -42,6 +42,7 @@ export const round = (h: number) => h / 2;
 
 // Geist everywhere, as in the member app (headings semibold, titles regular).
 export const font = {
+  display: 'Anton_400Regular', // tall condensed figures for the member page numbers
   outfit500: 'Geist_500Medium',
   outfit600: 'Geist_600SemiBold',
   geist400: 'Geist_400Regular',

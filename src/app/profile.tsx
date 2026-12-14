@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, ChevronRight, CircleHelp, FileText, KeyRound, LifeBuoy, LogOut, Mail, Phone, Settings2, ShieldCheck, UserPen } from 'lucide-react-native';
@@ -73,9 +73,11 @@ export default function Profile() {
             const on = p.id === programId;
             return (
               <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={p.gym + ', ' + p.branch} onPress={() => { setProgram(p.id); showToast('Showing ' + p.gym); }} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.white }}>{p.badge}</Text>
-                </View>
+                {p.logo ? <Image source={p.logo} accessibilityIgnoresInvertColors style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.dark, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' }} /> : (
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.white }}>{p.badge}</Text>
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 22, color: c.ink }}>{p.gym}</Text>
                   <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{p.branch}</Text>

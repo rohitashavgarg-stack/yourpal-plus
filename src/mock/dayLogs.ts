@@ -25,7 +25,7 @@ const clock = (h: number, m: number) => (h % 12 || 12) + ':' + String(m).padStar
 
 /** The plain facts of one day: how the workout went and how many meals were logged. */
 export function dayFacts(m: { id: string; plan?: string | null }, back: number) {
-  const d = new Date(); d.setDate(d.getDate() - back);
+  const d = new Date(2026, 10, 24); d.setDate(d.getDate() - back);
   const wd = (d.getDay() + 6) % 7; // Monday is 0
   const trains = m.plan ? (m.plan.includes('3') ? [0, 2, 4] : m.plan.includes('4') ? [0, 1, 3, 4] : [0, 2, 4, 5]).includes(wd) : false;
   const h = hashOf(m.id + back);

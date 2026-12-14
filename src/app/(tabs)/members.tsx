@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SlidersHorizontal } from 'lucide-react-native';
-import { useRepo } from '@/state/store';
+import { useRepo, useStore } from '@/state/store';
 import { Button, CapDivider, Chip, ChipRow, Rail, Txt } from '@/ui/primitives';
 import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
 import { genderOf } from '@/mock/activity';
@@ -31,6 +31,8 @@ const countOn = (f: Filters) => [f.pt !== 'any', f.checkin !== 'any', f.plan !==
 
 export default function Members() {
   const { members } = useRepo();
+  const { pinned } = useStore();
+  const pinnedMembers = pinned.map((id) => members.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
   const [chip, setChip] = useState('all');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -68,10 +70,10 @@ export default function Members() {
         <SearchRow placeholder="Search members" filter={false} value={q} onChangeText={setQ} />
         <InPageBar>{row}</InPageBar>
       </View>
-      {!q && chip === 'all' ? (
+      {!q && chip === 'all' && pinnedMembers.length ? (
         <>
           <View style={{ height: 16 }} />
-          <Rail snap={232}>{members.slice(0, 3).map((x) => <MemberRailCard key={x.id} id={x.id} />)}</Rail>
+          {pinnedMembers.length === 1 ? <MemberRailCard id={pinnedMembers[0].id} full /> : <Rail snap={232}>{pinnedMembers.map((x) => <MemberRailCard key={x.id} id={x.id} />)}</Rail>}
         </>
       ) : null}
       <CapDivider label={q ? 'Results' : 'All members'} />

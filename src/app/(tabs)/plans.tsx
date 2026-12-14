@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Pin, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
+import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -104,7 +104,7 @@ function Fact({ icon, label, value, color = c.ink, flex = 1 }: { icon: React.Rea
 // A plan in the list. The name with a small icon (blue for a workout, green for a diet, so the two tabs look different)
 // and when it was last updated, an info strip with the goal, the length and the level (a diet has no level),
 // and where the plan stands: who has it, or an Attach button. A plan drafted with AI wears a small AI tag by its name.
-function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTileT; pinned: boolean; onMore: () => void; menu?: React.ReactNode; attachedTo: string[]; onAttach: () => void }) {
+function PlanCard({ p, onMore, menu, attachedTo, onAttach }: { p: PlanTileT; onMore: () => void; menu?: React.ReactNode; attachedTo: string[]; onAttach: () => void }) {
   const s = STRUCTURE[p.id];
   const diet = p.kind === 'diet';
   const Icon = diet ? Utensils : Dumbbell;
@@ -127,7 +127,6 @@ function PlanCard({ p, pinned, onMore, menu, attachedTo, onAttach }: { p: PlanTi
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon size={18} color={tint} />
               <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist600, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: c.ink }}>{p.name}</Text>
-              {pinned ? <Pin size={13} color={c.accent} fill={c.accent} /> : null}
               {p.ai ? (
                 <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,115,185,0.16)' }}>
                   <Sparkles size={10} color="#FF8CC8" />
@@ -209,15 +208,14 @@ function ActionRow({ Icon, label, tint = c.ink, onPress }: { Icon: React.Compone
   );
 }
 
-// The menu floats right under the three dots, like a context menu: pin, edit, duplicate, then delete set apart in red.
+// The menu floats right under the three dots, like a context menu: edit, attach, duplicate, then delete set apart in red.
 // Near the bottom of the list it opens upward so it is not cut off.
-function PlanMenu({ p, pinned, up, onPin, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; pinned: boolean; up: boolean; onPin: () => void; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
+function PlanMenu({ p, up, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; up: boolean; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const Noun = p.kind === 'diet' ? 'Diet Plan' : 'Workout Plan';
   return (
     <ContextMenu
       style={[{ right: 10 }, up ? { bottom: 48 } : { top: 48 }]}
       items={[
-        { label: (pinned ? 'Unpin ' : 'Pin ') + Noun, Icon: Pin, onPress: onPin },
         { label: 'Edit ' + Noun, Icon: Pencil, onPress: onEdit },
         { label: 'Attach to members', Icon: Send, onPress: onAttach },
         { label: 'Duplicate ' + Noun, Icon: Copy, onPress: onDuplicate },
@@ -247,14 +245,13 @@ function ConfirmDelete({ p, onClose, onDelete }: { p: PlanTileT; onClose: () => 
 export default function Plans() {
   const { openSheet, planKind: kind, setPlanKind: setKind, showToast } = useStore();
   const ins = useSafeAreaInsets();
-  const [pins, setPins] = useState<string[]>(allPlans.filter((p) => p.pinned).map((p) => p.id));
   // the plans on screen: a copy of the list, so duplicating and deleting show up straight away
   const [list, setList] = useState<PlanTileT[]>(allPlans);
   const [menuFor, setMenuFor] = useState<PlanTileT | null>(null); // whose menu is open under the three dots
   const [deleteFor, setDeleteFor] = useState<PlanTileT | null>(null); // whose delete is being confirmed
   const duplicate = (p: PlanTileT) => {
     const id = p.id + '-copy-' + Date.now();
-    const copy: PlanTileT = { ...p, id, name: p.name + ' (copy)', status: 'Not given yet', pinned: false, ai: false, updated: new Date().toISOString() };
+    const copy: PlanTileT = { ...p, id, name: p.name + ' (copy)', status: 'Not given yet', ai: false, updated: new Date().toISOString() };
     STRUCTURE[id] = STRUCTURE[p.id];
     const at = allPlans.findIndex((x) => x.id === p.id);
     allPlans.splice(at + 1, 0, copy);
@@ -266,7 +263,6 @@ export default function Plans() {
     const at = allPlans.findIndex((x) => x.id === p.id);
     if (at >= 0) allPlans.splice(at, 1);
     setList([...allPlans]);
-    setPins((s) => s.filter((x) => x !== p.id));
     setMenuFor(null);
     setDeleteFor(null);
     showToast('Plan deleted');
@@ -288,23 +284,20 @@ export default function Plans() {
   const given = (p: PlanTileT) => p.status.startsWith('Given') || (attached[p.id]?.length ?? 0) > 0;
   const main = list
     .filter((p) => p.kind === (diet ? 'diet' : 'workout'))
-    .filter((p) => (f === 'on' ? given(p) : f === 'off' ? !given(p) : f === 'ai' ? !!p.ai : f === 'pin' ? pins.includes(p.id) : true))
+    .filter((p) => (f === 'on' ? given(p) : f === 'off' ? !given(p) : f === 'ai' ? !!p.ai : true))
     .filter((p) => suits(p, fl))
     .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const card = (p: PlanTileT, i: number) => (
     <PlanCard
       key={p.id}
       p={p}
-      pinned={pins.includes(p.id)}
       onMore={() => setMenuFor((m) => (m?.id === p.id ? null : p))}
       menu={
         menuFor?.id === p.id ? (
           <PlanMenu
             p={p}
-            pinned={pins.includes(p.id)}
             up={main.length > 2 && i >= main.length - 2}
-            onPin={() => { setPins((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id])); setMenuFor(null); }}
-            onEdit={() => { setMenuFor(null); router.push('/plan/' + p.id); }}
+            onEdit={() => { setMenuFor(null); router.push('/plan/' + p.id + '?edit=1'); }}
             onAttach={() => { setMenuFor(null); setAttachFor(p); }}
             onDuplicate={() => duplicate(p)}
             onDelete={() => { setMenuFor(null); setDeleteFor(p); }}
@@ -319,7 +312,6 @@ export default function Plans() {
     { k: 'all', label: 'All' },
     { k: 'on', label: 'Given to members' },
     { k: 'off', label: 'Not attached' },
-    { k: 'pin', label: 'Pinned' },
     { k: 'ai', label: 'Drafted with AI' },
   ];
   return (

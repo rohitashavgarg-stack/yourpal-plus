@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
@@ -6,20 +6,20 @@ import { c, font } from '@/theme/tokens';
 import { memberById, useRepo } from '@/state/store';
 import { Avatar } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
-import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { memberPeriod, pulse } from '@/features/dashboard/pulse';
 import { dayFacts } from '@/mock/dayLogs';
 import type { Member } from '@/mock/data';
+import { storyFor } from '@/mock/memberStory';
 
 // The top of Home: a swipeable row of number cards, one for each thing the trainer should look at now. Each card has a picture of its own, the way the member app's trackers do
-// (a bottle for water, a ruler for weight), and every card opens a sheet that lists the members behind the number. Which cards show depends on where the trainer is on the road
+// (a bottle for water, a ruler for weight), and every card opens a page that lists the members behind the number. Which cards show depends on where the trainer is on the road
 // from a first day to an established roster (the Trainer journey in the demo panel).
 export const JOURNEY = ['Members assigned', 'Needs assessment', 'Needs plans', 'Running sessions', 'Established'];
 const TICK_OFF = '#2C323E';
 const word = (d: number) => (d > 0 ? 'up ' + d : d < 0 ? 'down ' + Math.abs(d) : 'no change');
 
 type Row = { m: Member; line: string; value?: string; tone?: string };
-type Key = 'assigned' | 'ontrack' | 'attendance' | 'risk' | 'delivered' | 'packs' | 'new' | 'assess' | 'overdue' | 'assessed' | 'plans' | 'goals' | 'diets' | 'ready';
+export type Key = 'assigned' | 'ontrack' | 'attendance' | 'risk' | 'delivered' | 'packs' | 'new' | 'assess' | 'overdue' | 'assessed' | 'plans' | 'goals' | 'diets' | 'ready' | 'behind';
 
 export function useHomeData() {
   const { dash, members, inProg } = useRepo();
@@ -45,9 +45,21 @@ export function useHomeData() {
   const goalRows = dash.pending.filter((x) => x.icon === 'target' && inProg(x.memberId));
   const dietRows = dash.pending.filter((x) => x.icon === 'utensils' && inProg(x.memberId));
   const withPlan = members.filter((m) => !!m.plan);
-  return { members, pt, p, atRisk: riskIds.length, atRiskMembers, slippingList, onTrackList, packs, fresh, days, week, toAssess, overdue, needPlan, goalRows, dietRows, withPlan, dash, sharePct: pt.length ? Math.round((onTrackList.length / pt.length) * 100) : 0 };
+  // members whose goal is behind the pace, most behind first: the share of the goal done against the share of its time used, with the gap in kilos and days as the member page says it
+  const behind = members
+    .map((m) => {
+      const d = m.goalDone - Math.min(1, m.week / Math.max(1, m.weeks));
+      const kgGoal = /Lose|Gain|Build/i.test(m.goal) ? storyFor(m, null).goalKg : 0;
+      const days = Math.max(1, Math.round(Math.abs(d) * m.weeks * 7));
+      const kg = Math.max(0.1, Math.round(Math.abs(d) * kgGoal * 10) / 10);
+      return { m, d, gap: (kgGoal ? kg + ' kg, ' : '') + days + (days === 1 ? ' day' : ' days') };
+    })
+    .filter((x) => x.d <= -0.03)
+    .sort((x, y) => x.d - y.d);
+  return { members, pt, p, atRisk: riskIds.length, atRiskMembers, slippingList, onTrackList, packs, fresh, days, week, toAssess, overdue, needPlan, behind, goalRows, dietRows, withPlan, dash, sharePct: pt.length ? Math.round((onTrackList.length / pt.length) * 100) : 0 };
 }
 type D = ReturnType<typeof useHomeData>;
+
 
 const Label = ({ t }: { t: string }) => <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{t}</Text>;
 const Big = ({ t, col = c.ink }: { t: string; col?: string }) => <Text style={{ fontFamily: font.geist400, fontSize: 32, lineHeight: 38, letterSpacing: -1.1, color: col }}>{t}</Text>;
@@ -64,7 +76,7 @@ function Faces({ members, ring, max = 4 }: { members: Member[]; ring: string; ma
   );
 }
 const Ticks = ({ total, filled, color }: { total: number; filled: number; color: string }) => (
-  <View accessibilityElementsHidden style={{ flexDirection: 'row', gap: 2 }}>{Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 24, borderRadius: 4, backgroundColor: i < filled ? color : TICK_OFF }} />)}</View>
+  <View accessibilityElementsHidden style={{ flexDirection: 'row', gap: 2 }}>{Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 46, borderRadius: 4, backgroundColor: i < filled ? color : TICK_OFF }} />)}</View>
 );
 
 function Card({ k, title, value, sub, tone, warn, onOpen, children }: { k: Key; title: string; value: string; sub: string; tone: string; warn?: boolean; onOpen: (k: Key) => void; children: React.ReactNode }) {
@@ -80,7 +92,7 @@ function Card({ k, title, value, sub, tone, warn, onOpen, children }: { k: Key; 
 }
 
 // What is behind each number: the members, a line about each, and one value.
-function detail(k: Key, d: D): { title: string; sub: string; rows: Row[]; empty: string } {
+export function detail(k: Key, d: D): { title: string; sub: string; rows: Row[]; empty: string } {
   const first = (id: string) => memberById(id);
   switch (k) {
     case 'ontrack': {
@@ -115,6 +127,8 @@ function detail(k: Key, d: D): { title: string; sub: string; rows: Row[]; empty:
       return { title: 'Goals to set', sub: 'Members waiting for a goal', rows: d.goalRows.map((x) => ({ m: first(x.memberId), line: x.sub, value: 'Set a goal', tone: c.accent })), empty: 'No goals waiting.' };
     case 'diets':
       return { title: 'Diets to approve', sub: 'Plans waiting for you', rows: d.dietRows.map((x) => ({ m: first(x.memberId), line: x.sub, value: 'Approve', tone: c.accent })), empty: 'No diets waiting.' };
+    case 'behind':
+      return { title: 'Behind on goals', sub: 'Most behind first', rows: d.behind.map(({ m, gap }) => ({ m, line: m.goal, value: gap + ' behind', tone: c.amber })), empty: 'Everyone is on pace.' };
     case 'assigned':
       return { title: 'Your members', sub: 'Assigned to you by your gym', rows: d.members.map((m) => ({ m, line: m.goal, value: d.toAssess.some((r) => r.memberId === m.id) ? 'Needs assessment' : m.plan ? 'Has a plan' : 'No plan yet', tone: d.toAssess.some((r) => r.memberId === m.id) ? c.amber : m.plan ? c.good : c.accent })), empty: 'No members assigned yet.' };
     default:
@@ -122,41 +136,14 @@ function detail(k: Key, d: D): { title: string; sub: string; rows: Row[]; empty:
   }
 }
 
-function DetailSheet({ k, d, onClose }: { k: Key | null; d: D; onClose: () => void }) {
-  const info = k ? detail(k, d) : null;
-  return (
-    <Sheet visible={!!k} onClose={onClose} full>
-      {info ? (
-        <>
-          <SheetTitle title={info.title} sub={info.sub} onClose={onClose} />
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 8 }}>
-            {info.rows.length ? info.rows.map(({ m, line, value, tone }, i) => (
-              <Pressable key={m.id + i} accessibilityRole="button" accessibilityLabel={m.name + ', ' + line + (value ? ', ' + value : '') + ', open'} onPress={() => { onClose(); router.push(('/member/' + m.id) as never); }} style={({ pressed }) => ({ minHeight: 68, borderRadius: 20, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? c.surface3 : c.surface2 })}>
-                <Avatar name={m.name} size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{m.name}</Text>
-                  <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 18, color: c.muted }}>{line}</Text>
-                </View>
-                {value ? <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: tone ?? c.ink }}>{value}</Text> : null}
-                <ChevronRight size={16} color={c.muted} />
-              </Pressable>
-            )) : <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, paddingVertical: 24, textAlign: 'center' }}>{info.empty}</Text>}
-          </ScrollView>
-        </>
-      ) : null}
-    </Sheet>
-  );
-}
-
 export function HomeTop({ stage }: { stage: string }) {
   const d = useHomeData();
-  const [open, setOpen] = useState<Key | null>(null);
   const maxDay = Math.max(1, ...d.days.map((x) => x.n ?? 0));
   const planned = Math.min(26, Math.max(1, d.p.delivered.planned));
   const firstPack = d.packs[0];
   const packTotal = Math.min(12, firstPack?.total ?? 12);
   const split = [{ n: d.onTrackList.length, col: c.good }, { n: d.slippingList.length, col: '#F2C14E' }, { n: d.atRisk, col: c.amber }];
-  const props = { onOpen: setOpen };
+  const props = { onOpen: (k: Key) => router.push(('/home-list/' + k) as never) };
   const assessedN = d.members.length - d.toAssess.length;
   let cards: React.ReactNode;
   if (stage === 'Members assigned') {
@@ -186,18 +173,18 @@ export function HomeTop({ stage }: { stage: string }) {
     cards = (
       <>
         <Card k="ontrack" title="On track" value={d.sharePct + '%'} sub={d.onTrackList.length + ' of ' + d.pt.length + ' PT members'} tone={c.good} {...props}>
-          <View style={{ flexDirection: 'row', gap: 3, height: 24 }}>{split.map((s, i) => (s.n ? <View key={i} style={{ flex: s.n, borderRadius: 4, backgroundColor: s.col }} /> : null))}</View>
+          <View style={{ flexDirection: 'row', gap: 3, height: 46 }}>{split.map((s, i) => (s.n ? <View key={i} style={{ flex: s.n, borderRadius: 4, backgroundColor: s.col }} /> : null))}</View>
         </Card>
         <Card k="attendance" title="Attendance" value={d.p.attendance.value + '%'} sub={word(d.p.attendance.delta) + ' vs last week'} tone={d.p.attendance.delta >= 0 ? c.good : c.amber} {...props}>
-          <View accessibilityElementsHidden style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 40 }}>
-            {d.days.map((x, i) => <View key={i} style={{ width: 14, height: x.n == null ? 10 : 8 + (x.n / maxDay) * 30, borderRadius: 4, backgroundColor: x.n == null ? 'transparent' : x.today ? c.btn : c.good, borderWidth: x.n == null ? 1 : 0, borderStyle: 'dashed', borderColor: c.chipLine }} />)}
+          <View accessibilityElementsHidden style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 60 }}>
+            {d.days.map((x, i) => <View key={i} style={{ width: 14, height: x.n == null ? 10 : 8 + (x.n / maxDay) * 50, borderRadius: 4, backgroundColor: x.n == null ? 'transparent' : x.today ? c.btn : c.good, borderWidth: x.n == null ? 1 : 0, borderStyle: 'dashed', borderColor: c.chipLine }} />)}
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>{d.days.map((x, i) => <Text key={i} style={{ width: 14, textAlign: 'center', fontFamily: font.geist500, fontSize: 10, color: c.muted }}>{x.d}</Text>)}</View>
         </Card>
         <Card k="risk" title="At risk" value={String(d.atRisk)} sub="Members slipping" tone={c.amber} warn {...props}><Faces members={d.atRiskMembers} ring={c.amber} /></Card>
         <Card k="delivered" title="Delivered" value={d.p.delivered.done + ' of ' + d.p.delivered.planned} sub="Sessions this week" tone={c.muted} {...props}><Ticks total={planned} filled={Math.min(planned, d.p.delivered.done)} color={c.btn} /></Card>
         <Card k="packs" title="Packs ending" value={String(d.packs.length)} sub={firstPack ? firstPack.name.split(' ')[0] + ', ' + firstPack.left + ' left' : 'In the next 14 days'} tone={c.muted} {...props}>
-          {firstPack ? <View accessibilityElementsHidden style={{ flexDirection: 'row', gap: 2 }}>{Array.from({ length: packTotal }, (_, i) => <View key={i} style={{ flex: 1, height: 24, borderRadius: 4, backgroundColor: i < packTotal - (firstPack.left ?? 0) ? TICK_OFF : '#F2C14E' }} />)}</View> : null}
+          {firstPack ? <View accessibilityElementsHidden style={{ flexDirection: 'row', gap: 2 }}>{Array.from({ length: packTotal }, (_, i) => <View key={i} style={{ flex: 1, height: 46, borderRadius: 4, backgroundColor: i < packTotal - (firstPack.left ?? 0) ? TICK_OFF : '#F2C14E' }} />)}</View> : null}
         </Card>
         <Card k="new" title="New" value={String(d.fresh.length)} sub="In their first weeks" tone={c.muted} {...props}><Faces members={d.fresh} ring={c.btn} /></Card>
       </>
@@ -206,7 +193,7 @@ export function HomeTop({ stage }: { stage: string }) {
   return (
     <View accessibilityLabel="Home overview" style={{ marginTop: 14 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>{cards}</ScrollView>
-      <DetailSheet k={open} d={d} onClose={() => setOpen(null)} />
     </View>
   );
 }
+
