@@ -17,7 +17,7 @@ export type FilterGroup = {
   node: React.ReactNode;
 };
 
-const RAIL = 116;
+const RAIL = 136;
 
 /** One choice: a rounded square that fills with a tick when it is on. */
 export function CheckRow({ label, on, onPress, hint }: { label: string; on: boolean; onPress: () => void; hint?: string }) {
@@ -27,7 +27,7 @@ export function CheckRow({ label, on, onPress, hint }: { label: string; on: bool
         {on ? <Check size={17} color={c.dark} strokeWidth={3} /> : null}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink }}>{label}</Text>
+        <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: c.ink }}>{label}</Text>
         {hint ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{hint}</Text> : null}
       </View>
     </Pressable>
@@ -57,8 +57,10 @@ export function FilterSheet({ visible, onClose, title, sub, groups, onClear, app
             return (
               <Pressable key={g.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={g.title + (g.active ? ', ' + g.active + ' on' : '')} onPress={() => setSel(g.key)} style={{ minHeight: 60, paddingLeft: 16, paddingRight: 10, paddingVertical: 10, justifyContent: 'center', backgroundColor: on ? c.surface2 : 'transparent' }}>
                 {on ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: c.btn }} /> : null}
-                <Text style={{ fontFamily: on ? font.geist600 : font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.ink : c.muted }}>{g.title}</Text>
-                {g.active ? <View style={{ alignSelf: 'flex-start', marginTop: 4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 15, color: c.white }}>{String(g.active)}</Text></View> : null}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ flexShrink: 1, fontFamily: on ? font.geist600 : font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.ink : c.muted }}>{g.title}</Text>
+                  {g.active ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 15, color: c.white }}>{String(g.active)}</Text></View> : null}
+                </View>
               </Pressable>
             );
           })}

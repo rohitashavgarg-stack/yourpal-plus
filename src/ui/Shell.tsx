@@ -203,7 +203,7 @@ export function ScreenShell({
       {backdrop}
       {/* The blur sits behind the header (and the sticky bar when it is pinned) and fades out at the bottom: no hard edge, no solid bar. */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + 56 + (pinned ? 68 : 0) + 28, zIndex: 2 }, blurIn]}>
-        <ProgressiveBlur height={top + 56 + (pinned ? 68 : 0) + 28} solid={top + 56 + (pinned ? 68 : 0)} />
+        <ProgressiveBlur soft height={top + 56 + (pinned ? 68 : 0) + 28} solid={top + 56 + (pinned ? 68 : 0)} />
       </Animated.View>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top, paddingHorizontal: 16, height: top + 56, justifyContent: 'center', zIndex: 3 }}>
         <AppHeader />

@@ -350,7 +350,7 @@ export function WatchCard({ ids }: { ids: string[] }) {
   );
 }
 
-export function GroupCard({ g, to = '/members', tint, action, full, bare }: { full?: boolean; bare?: boolean; g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
+export function GroupCard({ g, to = '/members', tint, action, full, bare, lines }: { full?: boolean; bare?: boolean; lines?: boolean; g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
   // The District "offers" card: a coloured title with a chevron, one line under it, then rows of a 64 px tile, the name, a quiet line and a coloured tag line.
   return (
     <View style={bare ? { width: '100%' } : { width: full ? '100%' : 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16 }}>
@@ -363,11 +363,11 @@ export function GroupCard({ g, to = '/members', tint, action, full, bare }: { fu
           <Txt variant="sub" style={{ fontSize: 15, lineHeight: 21, color: c.ink, marginBottom: 8 }}>{g.sub}</Txt>
         </>
       )}
-      <View style={{ gap: bare ? 12 : 16, marginTop: bare ? 0 : 8 }}>
-        {g.rows.slice(0, 4).map((r, i) => {
+      <View style={{ gap: lines ? 0 : bare ? 12 : 16, marginTop: bare ? 0 : 8 }}>
+        {g.rows.slice(0, 4).map((r, i, arr) => {
           const m = memberById(r.memberId);
           return (
-            <View key={r.memberId + i} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64 }, bare ? { borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 12 } : null]}>
+            <View key={r.memberId + i} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64 }, lines ? { paddingVertical: 12, borderBottomWidth: i === arr.length - 1 ? 0 : 1, borderBottomColor: c.line } : bare ? { borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 12 } : null]}>
               <Pressable
                 onPress={() => router.push('/member/' + m.id)}
                 accessibilityRole="button"
@@ -389,7 +389,7 @@ export function GroupCard({ g, to = '/members', tint, action, full, bare }: { fu
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{action}</Text>
                 </Pressable>
               ) : null}
-              {bare ? <CardEdge radius={24} /> : null}
+              {bare && !lines ? <CardEdge radius={24} /> : null}
             </View>
           );
         })}

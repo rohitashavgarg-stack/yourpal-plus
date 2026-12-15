@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGrad, Path, Polyline, Stop } from 'react-native-svg';
-import { ChevronRight, Pin } from 'lucide-react-native';
+import { ChevronRight, Pin, X } from 'lucide-react-native';
 import { c, font, radii } from '@/theme/tokens';
 import { CardEdge, GlassBackdrop, hasLiquidGlass } from './Glass';
 import { Image } from 'react-native';
@@ -137,16 +137,19 @@ export function Chip({
   active,
   icon,
   onPress,
+  removable,
 }: {
   label: string;
   active?: boolean;
   icon?: React.ReactNode;
   onPress?: () => void;
+  /** A chip that is on and can be switched off: it shows a small cross after its label. */
+  removable?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={removable && active ? 'Remove filter, ' + label : label}
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
       style={{
@@ -170,6 +173,7 @@ export function Chip({
       >
         {label}
       </Text>
+      {removable && active ? <X size={16} color={c.dark} strokeWidth={2.5} /> : null}
     </Pressable>
   );
 }
@@ -180,7 +184,7 @@ export function ChipRow({
   onPick,
   style,
 }: {
-  items: { key: string; label: string; icon?: (color: string) => React.ReactNode }[];
+  items: { key: string; label: string; icon?: (color: string) => React.ReactNode; on?: boolean; removable?: boolean }[];
   active: string;
   onPick?: (k: string) => void;
   style?: StyleProp<ViewStyle>;
@@ -196,8 +200,9 @@ export function ChipRow({
         <Chip
           key={i.key}
           label={i.label}
-          active={active === i.key}
-          icon={i.icon?.(active === i.key ? c.dark : c.accent)}
+          active={i.on ?? active === i.key}
+          removable={i.removable}
+          icon={i.icon?.((i.on ?? active === i.key) ? c.dark : c.ink)}
           onPress={() => onPick?.(i.key)}
         />
       ))}

@@ -75,7 +75,7 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
   );
 }
 
-export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' | 'assessment'; age?: number; late?: boolean };
+export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' | 'assessment'; age?: number; late?: boolean; label?: string; detail?: string };
 const TYPE_LABEL: Record<TodoRow['type'], string> = { assessment: 'Assessments', plan: 'Plans', goal: 'Goals', request: 'Requests' };
 const CHIP_ICON = { all: ListChecks, assessment: ClipboardCheck, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
@@ -130,7 +130,7 @@ export function TodoList({ rows, bare }: { rows: TodoRow[]; bare?: boolean }) {
   if (short) items = items.slice(0, 5);
   return (
     <View style={{ gap: 12 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: bare ? 4 : 6 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: bare ? -16 : 0 }} contentContainerStyle={{ gap: bare ? 4 : 6, paddingHorizontal: bare ? 16 : 0 }}>
         {[{ k: 'all' as const, label: 'All ' + rows.length }, ...types.map((t) => ({ k: t, label: TYPE_LABEL[t] + ' ' + rows.filter((r) => r.type === t).length }))].map((x) => {
           const on = f === x.k;
           return (
@@ -186,15 +186,49 @@ export function TodoList({ rows, bare }: { rows: TodoRow[]; bare?: boolean }) {
           }
           const r = it.row;
           const T = typeLook(r);
+          if (r.label) {
+            const warn = r.late || (r.age ?? 0) >= 2;
+            return (
+              <Animated.View entering={FadeIn.duration(180)} key={r.id} style={{ paddingVertical: 14, paddingHorizontal: bare ? 0 : 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Avatar name={memberById(r.memberId).name} size={44} />
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{memberById(r.memberId).name}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <T.Icon size={14} color={c.muted} />
+                      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.label}</Text>
+                    </View>
+                    {r.detail ? <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: warn ? c.amber : c.muted }}>{r.detail.replace(/^Overdue (.*)$/, '$1 late')}</Text> : null}
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.label + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
+                  </Pressable>
+                </View>
+              </Animated.View>
+            );
+          }
           return (
             <Animated.View entering={FadeIn.duration(180)} key={r.id} style={{ minHeight: 68, paddingHorizontal: bare ? 0 : 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
-              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                <T.Icon size={20} color={T.color} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text numberOfLines={2} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: r.late || (r.age ?? 0) >= 2 ? c.amber : c.muted }}>{r.sub}</Text>
-              </View>
+              {r.label ? <Avatar name={memberById(r.memberId).name} size={44} /> : (
+                <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                  <T.Icon size={20} color={T.color} />
+                </View>
+              )}
+              {r.label ? (
+                <View style={{ flex: 1, gap: 1, paddingVertical: 10 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{memberById(r.memberId).name}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <T.Icon size={14} color={T.color} />
+                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.ink }}>{r.label}</Text>
+                  </View>
+                  {r.detail ? <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: r.late || (r.age ?? 0) >= 2 ? c.amber : c.muted }}>{r.detail}</Text> : null}
+                </View>
+              ) : (
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text numberOfLines={2} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
+                  <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: r.late || (r.age ?? 0) >= 2 ? c.amber : c.muted }}>{r.sub}</Text>
+                </View>
+              )}
               <Pressable accessibilityRole="button" accessibilityLabel={r.action + ', ' + r.title + ', ' + memberById(r.memberId).name} onPress={() => router.push(r.route as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{r.action}</Text>
               </Pressable>

@@ -49,10 +49,18 @@ function whoLine(w: NonNullable<PlanTileT['who']>) {
   return [GENDER_WORD[w.gender], w.age === 'Any' ? '' : w.age + ' yrs', w.h[0] + ' to ' + w.h[1] + ' cm', w.w[0] + ' to ' + w.w[1] + ' kg'].filter(Boolean).join(', ');
 }
 const H_MIN = 130, H_MAX = 210, W_MIN = 30, W_MAX = 130; // the ends of the height and weight sliders
-type PlanFilters = { gender: 'Any' | 'Male' | 'Female' | 'Other'; age: string; h: [number, number]; w: [number, number] };
-const NO_FILTERS: PlanFilters = { gender: 'Any', age: 'Any', h: [H_MIN, H_MAX], w: [W_MIN, W_MAX] };
+const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness'];
+const GOALS_DIET = ['Weight loss', 'Muscle gain', 'Weight gain', 'Disease management', 'General fitness'];
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+type PlanSort = 'default' | 'new' | 'old' | 'name' | 'given';
+const PLAN_SORTS: { k: PlanSort; label: string }[] = [{ k: 'default', label: 'Default order' }, { k: 'new', label: 'Recently updated' }, { k: 'old', label: 'Old to new' }, { k: 'name', label: 'Name, A to Z' }, { k: 'given', label: 'Given to most members' }];
+const givenTo = (p: { status: string }) => parseInt(p.status.replace(/\D/g, ''), 10) || 0;
+type PlanFilters = { goal: string; level: string; gender: 'Any' | 'Male' | 'Female' | 'Other'; age: string; h: [number, number]; w: [number, number] };
+const NO_FILTERS: PlanFilters = { goal: 'Any', level: 'Any', gender: 'Any', age: 'Any', h: [H_MIN, H_MAX], w: [W_MIN, W_MAX] };
 // does a plan suit the filters: its gender, age band and ranges have to fit what is asked for
 function suits(p: PlanTileT, f: PlanFilters) {
+  if (f.goal !== 'Any' && p.goal !== f.goal) return false;
+  if (f.level !== 'Any' && p.level !== f.level) return false;
   const w = p.who;
   if (!w) return true;
   if (f.gender !== 'Any' && w.gender !== f.gender) return false;
@@ -271,6 +279,7 @@ export default function Plans() {
   const [q, setQ] = useState('');
   const [f, setF] = useState('all');
   const [fl, setFl] = useState<PlanFilters>(NO_FILTERS);
+  const [sort, setSort] = useState<PlanSort>('default');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const aiTitle = diet ? 'Create diet plan with AI' : 'Create workout with AI';
@@ -278,7 +287,7 @@ export default function Plans() {
   // the + above the nav bar is drawn by the tab layout; this screen only says what it does
   React.useEffect(() => { setPlanFab({ aiLabel: 'Create with AI', handLabel: 'Create by yourself', onAi: goAi, onHand: goHand }); return () => setPlanFab(null); }); // eslint-disable-line react-hooks/exhaustive-deps
   const goHand = () => router.push(('/new-plan?kind=' + (diet ? 'diet' : 'workout')) as never);
-  const nFilters = [fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
+  const nFilters = [fl.goal !== 'Any', fl.level !== 'Any', fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
   const [attached, setAttached] = useState<Record<string, string[]>>({});
   const [attachFor, setAttachFor] = useState<PlanTileT | null>(null);
   const given = (p: PlanTileT) => p.status.startsWith('Given') || (attached[p.id]?.length ?? 0) > 0;
@@ -286,7 +295,8 @@ export default function Plans() {
     .filter((p) => p.kind === (diet ? 'diet' : 'workout'))
     .filter((p) => (f === 'on' ? given(p) : f === 'off' ? !given(p) : f === 'ai' ? !!p.ai : true))
     .filter((p) => suits(p, fl))
-    .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
+    .filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => (sort === 'new' ? (b.updated ?? '').localeCompare(a.updated ?? '') : sort === 'old' ? (a.updated ?? '').localeCompare(b.updated ?? '') : sort === 'name' ? a.name.localeCompare(b.name) : sort === 'given' ? givenTo(b) - givenTo(a) : 0));
   const card = (p: PlanTileT, i: number) => (
     <PlanCard
       key={p.id}
@@ -333,38 +343,33 @@ export default function Plans() {
           </View>
         </Pressable>
         <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} />
+        {/* the filters that are on show first, each with a cross to switch it off; then the quick filters that are still off */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={nFilters ? 'Filters, ' + nFilters + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ height: 40, borderRadius: 20, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: nFilters ? c.white : c.surface, borderWidth: 1, borderColor: nFilters ? c.white : c.line }}>
-            <SlidersHorizontal size={16} color={nFilters ? c.dark : c.accent} />
-            <Text style={{ fontFamily: font.geist500, fontSize: 14, color: nFilters ? c.dark : c.ink }}>{nFilters ? 'Filters, ' + nFilters : 'Filters'}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFiltersOpen(true)} style={{ height: 40, borderRadius: 20, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
+            <SlidersHorizontal size={16} color={c.ink} />
+            <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.ink }}>Filters</Text>
           </Pressable>
-          {FILTERS.map((x) => {
-            const on = f === x.k;
-            return (
-              <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                <Text style={{ fontFamily: font.geist500, fontSize: 14, color: on ? c.dark : c.ink }}>{x.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-        {nFilters ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-            {[
-              fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : fl.gender === 'Female' ? 'Women' : 'Other', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
-              fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
-              fl.h[0] > H_MIN || fl.h[1] < H_MAX ? { k: 'h', label: 'Height ' + fl.h[0] + '-' + fl.h[1] + ' cm', off: () => setFl((x) => ({ ...x, h: [H_MIN, H_MAX] })) } : null,
-              fl.w[0] > W_MIN || fl.w[1] < W_MAX ? { k: 'w', label: 'Weight ' + fl.w[0] + '-' + fl.w[1] + ' kg', off: () => setFl((x) => ({ ...x, w: [W_MIN, W_MAX] })) } : null,
-            ].filter(Boolean).map((x) => (
-              <Pressable key={x!.k} accessibilityRole="button" accessibilityLabel={'Remove filter, ' + x!.label} onPress={x!.off} hitSlop={6} style={{ height: 34, borderRadius: 17, paddingLeft: 14, paddingRight: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line }}>
-                <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: c.ink }}>{x!.label}</Text>
-                <X size={14} color={c.muted} />
-              </Pressable>
-            ))}
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear all filters" onPress={() => setFl(NO_FILTERS)} hitSlop={6} style={{ height: 34, paddingHorizontal: 6, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.accent }}>Clear all</Text>
+          {[
+            sort !== 'default' ? { k: 'sort', label: PLAN_SORTS.find((x) => x.k === sort)?.label ?? '', off: () => setSort('default') } : null,
+            f !== 'all' ? { k: 'show', label: FILTERS.find((x) => x.k === f)?.label ?? '', off: () => setF('all') } : null,
+            fl.goal !== 'Any' ? { k: 'goal', label: fl.goal, off: () => setFl((x) => ({ ...x, goal: 'Any' })) } : null,
+            fl.level !== 'Any' ? { k: 'level', label: fl.level, off: () => setFl((x) => ({ ...x, level: 'Any' })) } : null,
+            fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : fl.gender === 'Female' ? 'Women' : 'Other', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
+            fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
+            fl.h[0] > H_MIN || fl.h[1] < H_MAX ? { k: 'h', label: 'Height ' + fl.h[0] + '-' + fl.h[1] + ' cm', off: () => setFl((x) => ({ ...x, h: [H_MIN, H_MAX] })) } : null,
+            fl.w[0] > W_MIN || fl.w[1] < W_MAX ? { k: 'w', label: 'Weight ' + fl.w[0] + '-' + fl.w[1] + ' kg', off: () => setFl((x) => ({ ...x, w: [W_MIN, W_MAX] })) } : null,
+          ].filter(Boolean).map((x) => (
+            <Pressable key={x!.k} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={'Remove filter, ' + x!.label} onPress={x!.off} style={{ height: 40, borderRadius: 20, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.white, borderWidth: 1, borderColor: c.white }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.dark }}>{x!.label}</Text>
+              <X size={16} color={c.dark} strokeWidth={2.5} />
             </Pressable>
-          </View>
-        ) : null}
+          ))}
+          {FILTERS.filter((x) => x.k !== 'all' && f !== x.k).map((x) => (
+            <Pressable key={x.k} accessibilityRole="button" accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.ink }}>{x.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
       <Animated.View key={'list' + kind} entering={FadeIn.duration(260)} style={{ marginTop: 16 }}>
         {/* while a menu is open, a tap anywhere else on the list just closes it */}
@@ -372,13 +377,16 @@ export default function Plans() {
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
       </Animated.View>
     </ScreenShell>
-    <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter plans" sub="Show plans that suit this person." onClear={() => { setFl(NO_FILTERS); setF('all'); }} applyLabel={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')}
+    <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter plans" sub="Show plans that suit this person." onClear={() => { setFl(NO_FILTERS); setF('all'); setSort('default'); }} applyLabel={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')}
       groups={[
         { key: 'show', title: 'Show', active: f !== 'all' ? 1 : 0, node: <ChoiceList value={f} onPick={setF} options={FILTERS.map((x) => ({ k: x.k, label: x.label }))} /> },
+        { key: 'goal', title: 'Goal', active: fl.goal !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.goal} onPick={(v) => setFl((x) => ({ ...x, goal: v }))} options={['Any', ...(diet ? GOALS_DIET : GOALS_WORKOUT)].map((g) => ({ k: g, label: g }))} /> },
+        ...(diet ? [] : [{ key: 'level', title: 'Level', active: fl.level !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.level} onPick={(v) => setFl((x) => ({ ...x, level: v }))} options={['Any', ...LEVELS].map((g) => ({ k: g, label: g }))} /> }]),
         { key: 'gender', title: 'Gender', active: fl.gender !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.gender} onPick={(v) => setFl((x) => ({ ...x, gender: v }))} options={(['Any', 'Male', 'Female', 'Other'] as const).map((g) => ({ k: g, label: g }))} /> },
         { key: 'age', title: 'Age range', active: fl.age !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.age} onPick={(v) => setFl((x) => ({ ...x, age: v }))} options={['Any', ...AGES].map((a) => ({ k: a, label: a === 'Any' ? 'Any age' : a + ' yrs' }))} /> },
         { key: 'height', title: 'Height range', active: fl.h[0] > H_MIN || fl.h[1] < H_MAX ? 1 : 0, node: <RangeSlider label="Height range" min={H_MIN} max={H_MAX} step={1} unit="cm" value={fl.h} onChange={(v) => setFl((x) => ({ ...x, h: v }))} /> },
         { key: 'weight', title: 'Weight range', active: fl.w[0] > W_MIN || fl.w[1] < W_MAX ? 1 : 0, node: <RangeSlider label="Weight range" min={W_MIN} max={W_MAX} step={1} unit="kg" value={fl.w} onChange={(v) => setFl((x) => ({ ...x, w: v }))} /> },
+        { key: 'sort', title: 'Sort', active: sort !== 'default' ? 1 : 0, node: <ChoiceList value={sort} onPick={setSort} options={PLAN_SORTS} /> },
       ]} />
     {deleteFor ? <ConfirmDelete p={deleteFor} onClose={() => setDeleteFor(null)} onDelete={() => remove(deleteFor)} /> : null}
     {attachFor ? <AttachPlanSheet plan={attachFor} visible onClose={() => setAttachFor(null)} onAttached={(ids) => setAttached((x) => ({ ...x, [attachFor.id]: [...(x[attachFor.id] ?? []), ...ids] }))} /> : null}

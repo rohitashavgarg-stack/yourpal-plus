@@ -12,7 +12,7 @@ import { NewMembersDeck } from '@/components/memberCards';
 import { TodoList, TodoRow } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
 import {
-  GroupCard, MilestoneCard, PaceRows, PtActionCard, SeeAllCard, ThreadRow, ViewAllButton,
+  DateCard, GroupCard, MilestoneCard, PaceRows, PtActionCard, SeeAllCard, ThreadRow, ViewAllButton,
 } from '@/components/dashboardCards';
 import { weekDots } from '@/features/dashboard/pulse';
 import { HomeTop } from '@/components/HomeTops';
@@ -23,10 +23,10 @@ import type { Member } from '@/mock/data';
 // page uses), who showed up this week, the members to watch, and the sections that were already here: assessments, replies, new members, milestones and goals behind.
 // One heading for every section of Home: the title with a count, a line under it, and "See all" on the right when there is a longer list. The same size and spacing for all of them.
 // card: the block sits in one card with a soft glow from the top right corner, the way the member app's cards do (a flat fill, no gradient)
-function Block({ title, sub, count, onPress, card, plain, children }: { title: string; sub?: string; count?: number; onPress?: () => void; card?: boolean; plain?: boolean; children?: React.ReactNode }) {
+function Block({ title, sub, count, onPress, card, plain, glow, seeAllBottom, children }: { seeAllBottom?: boolean; glow?: string; title: string; sub?: string; count?: number; onPress?: () => void; card?: boolean; plain?: boolean; children?: React.ReactNode }) {
   return (
     <View style={card ? { marginTop: 14, borderRadius: 28, backgroundColor: c.card, padding: 16, overflow: 'hidden' } : plain ? { marginTop: 28, borderRadius: 24, backgroundColor: c.card, padding: 16, overflow: 'hidden' } : { marginTop: 28 }}>
-      {card ? <Glow color={c.accent} /> : null}
+      {card ? <Glow color={glow ?? c.accent} /> : null}
       <View style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -35,13 +35,18 @@ function Block({ title, sub, count, onPress, card, plain, children }: { title: s
           </View>
           {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{sub}</Text> : null}
         </View>
-        {onPress ? (
+        {onPress && !seeAllBottom ? (
           <Pressable accessibilityRole="button" accessibilityLabel={'See all, ' + title} onPress={onPress} hitSlop={6} style={{ minHeight: 40, justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.accent }}>See all</Text>
           </Pressable>
         ) : null}
       </View>
       {children}
+      {onPress && seeAllBottom ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={'See all, ' + title} onPress={onPress} hitSlop={6} style={({ pressed }) => ({ height: 50, borderRadius: 25, marginTop: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.greyFill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.white }}>See all</Text>
+        </Pressable>
+      ) : null}
       {card ? <CardEdge radius={28} /> : plain ? <CardEdge radius={24} /> : null}
     </View>
   );
@@ -117,21 +122,25 @@ export default function Dashboard() {
   const line2 = sub.replace(' sessions today, ', ' sessions, ').replace(' session today, ', ' session, ').replace(' need marking', ' to mark');
   // Assessments as swipeable cards, the most needed one first: first assessments, then overdue, then reassessments. While first assessments are waiting only they show.
   const rowOf = (r: (typeof dash.reassessments)[number]) => ({ memberId: r.memberId, line: r.last, status: r.status, tone: r.tone === 'warn' ? ('warn' as const) : ('good' as const) });
-  const firstG = { title: 'First assessment', sub: 'New members, none done yet', tint: c.accent, rows: dash.reassessments.filter((r) => r.kind.startsWith('First')).map(rowOf) };
-  const reRows = [...dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone === 'warn'), ...dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone !== 'warn')].map(rowOf);
-  const reG = { title: 'Reassessments', sub: 'Overdue first, then due soon', tint: c.good, rows: reRows };
+  // Once the first assessments are done, an overdue assessment is a job for the trainer, so it sits in To do. The Assessments section keeps the ones coming up.
   const early = stage === 'Members assigned' || stage === 'Needs assessment'; // nobody has been assessed yet, so there is nothing to reassess
+  const overdueToDo = !early && stage !== 'Needs plans';
+  const inTodo = (r: (typeof dash.reassessments)[number]) => overdueToDo && r.tone === 'warn';
+  const firstG = { title: 'First assessment', sub: 'New members, none done yet', tint: c.accent, rows: dash.reassessments.filter((r) => r.kind.startsWith('First') && !inTodo(r)).map(rowOf) };
+  const reRows = [...dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone === 'warn' && !inTodo(r)), ...dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone !== 'warn')].map(rowOf);
+  const reG = { title: 'Reassessments', sub: 'Overdue first, then due soon', tint: c.good, rows: reRows };
   const assessGroups = (early ? [firstG] : [firstG, reG]).filter((g) => g.rows.length);
-  const assessUrgent = firstG.rows.length > 0 || dash.reassessments.some((r) => !r.kind.startsWith('First') && r.tone === 'warn'); // urgent ones sit right under the numbers, the rest further down
+  const assessUrgent = firstG.rows.length > 0 || dash.reassessments.some((r) => !r.kind.startsWith('First') && r.tone === 'warn' && !inTodo(r)); // urgent ones sit right under the numbers, the rest further down
   const assessCount = assessGroups.reduce((n, g) => n + g.rows.length, 0);
   // Everything waiting on the trainer: plan requests, goals to set, diets to approve, members with no plan.
   const first = (id: string) => memberById(id).name.split(' ')[0];
   const rest = (s: string) => { const t = s.includes(', ') ? s.slice(s.indexOf(', ') + 2) : s; return t.charAt(0).toUpperCase() + t.slice(1); };
   const ago = (t: string) => t.replace(/ h$/, ' hours ago').replace(/^(\d+) d$/, (_x, n) => n + (n === '1' ? ' day ago' : ' days ago')).replace(/^1 hours/, '1 hour');
   const todo: TodoRow[] = ([
-    ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' requested a ' + r.tag.toLowerCase() + ' change', sub: ago(r.time).replace(/^./, (x) => x.toUpperCase()) + '. “' + r.quote + '”', what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'], age: /d$/.test(r.time) ? parseInt(r.time, 10) : 0 })),
-    ...dash.pending.filter((p) => p.title !== 'Give a plan' && inProg(p.memberId)).map((p) => ({ id: p.id, title: p.icon === 'target' ? first(p.memberId) + ' needs a goal' : first(p.memberId) + '’s diet is ready', sub: p.icon === 'target' ? rest(p.sub) : rest(p.sub) + '. Approve it to share.', what: p.icon === 'target' ? 'a goal' : 'a diet plan to approve', memberId: p.memberId, route: p.route, action: p.icon === 'target' ? 'Set' : 'Review', type: (p.icon === 'target' ? 'goal' : 'plan') as TodoRow['type'] })),
-    ...members.filter((m) => !m.plan).map((m) => ({ id: 'np' + m.id, title: first(m.id) + ' needs a plan', sub: rest(m.name + ', ' + m.footer), what: 'a plan', memberId: m.id, route: '/draft?m=' + m.id, action: 'Draft', type: 'plan' as TodoRow['type'] })),
+    ...dash.reassessments.filter(inTodo).map((r) => ({ id: 'as' + r.id, title: r.kind.startsWith('First') ? first(r.memberId) + ' needs a first assessment' : first(r.memberId) + '’s reassessment is overdue', sub: r.status + '. ' + r.last, label: r.kind.startsWith('First') ? 'First assessment' : 'Reassessment', detail: r.status, what: 'an assessment', memberId: r.memberId, route: '/list/reassess', action: 'Start', type: 'assessment' as TodoRow['type'], age: parseInt(r.status.replace(/\D/g, ''), 10) || 0, late: true })),
+    ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' requested a ' + r.tag.toLowerCase() + ' change', sub: ago(r.time).replace(/^./, (x) => x.toUpperCase()) + '. “' + r.quote + '”', label: r.tag + ' change request', detail: ago(r.time).replace(/^./, (x) => x.toUpperCase()), what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'], age: /d$/.test(r.time) ? parseInt(r.time, 10) : 0 })),
+    ...dash.pending.filter((p) => p.title !== 'Give a plan' && inProg(p.memberId)).map((p) => ({ id: p.id, title: p.icon === 'target' ? first(p.memberId) + ' needs a goal' : first(p.memberId) + '’s diet is ready', sub: p.icon === 'target' ? rest(p.sub) : rest(p.sub) + '. Approve it to share.', label: p.icon === 'target' ? 'Goal to set' : 'Diet plan to approve', detail: rest(p.sub), what: p.icon === 'target' ? 'a goal' : 'a diet plan to approve', memberId: p.memberId, route: p.route, action: p.icon === 'target' ? 'Set' : 'Review', type: (p.icon === 'target' ? 'goal' : 'plan') as TodoRow['type'] })),
+    ...members.filter((m) => !m.plan).map((m) => ({ id: 'np' + m.id, title: first(m.id) + ' needs a plan', sub: rest(m.name + ', ' + m.footer), label: 'Plan to draft', detail: rest(m.name + ', ' + m.footer), what: 'a plan', memberId: m.id, route: '/draft?m=' + m.id, action: 'Draft', type: 'plan' as TodoRow['type'] })),
   ] as TodoRow[]).sort((a, b) => (b.age ?? 0) - (a.age ?? 0));
 
   const todoShown = stage === 'Needs plans' ? todo.filter((r) => r.type !== 'request') : todo;
@@ -141,23 +150,33 @@ export default function Dashboard() {
   const isRet = live;
   const showAssess = stage !== 'Needs plans' && assessGroups.length > 0;
   const onlyOne = assessGroups.length === 1;
-  const reOverdue = dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone === 'warn').length;
+  const reOverdue = reRows.filter((r) => r.tone === 'warn').length;
   const assessTitle = firstG.rows.length ? (early ? 'Who needs an assessment' : onlyOne ? 'First assessments' : 'Assessments') : 'Reassessments';
   const assessSub = firstG.rows.length
     ? (onlyOne ? firstG.rows.length + (firstG.rows.length === 1 ? ' member' : ' members') + ' with no assessment yet' : firstG.rows.length + ' first, ' + reRows.length + ' reassessments')
-    : reOverdue + ' overdue, ' + (reRows.length - reOverdue) + ' due soon';
+    : (reOverdue ? reOverdue + ' overdue, ' : '') + (reRows.length - reOverdue) + ' due soon';
   const assessBlock = showAssess ? (
     <View {...mark('reassess')}>
-      <SectionBand hue="orange">
-        <SectionBanner title={assessTitle} sub={assessSub} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
-        {onlyOne ? <GroupCard bare g={assessGroups[0]} to="/list/reassess" action="Start" /> : <Rail snap={320}>{assessGroups.map((g) => <GroupCard key={g.title} g={g} to="/list/reassess" tint={g.tint} action="Start" />)}</Rail>}
-      </SectionBand>
+      {early ? (
+        <SectionBand hue="orange">
+          <SectionBanner title={assessTitle} sub={assessSub} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
+          {onlyOne ? <GroupCard bare g={assessGroups[0]} to="/list/reassess" action="Start" /> : <Rail snap={320}>{assessGroups.map((g) => <GroupCard key={g.title} g={g} to="/list/reassess" tint={g.tint} action="Start" />)}</Rail>}
+        </SectionBand>
+      ) : (
+        <SectionBand hue="orange">
+          <SectionBanner title={assessTitle} sub={assessSub} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
+          <Rail snap={280}>
+            {dash.reassessments.filter((r) => !inTodo(r)).slice(0, 6).map((r) => <DateCard key={r.id} r={r} />)}
+            {dash.reassessments.filter((r) => !inTodo(r)).length > 6 ? <SeeAllCard label="Assessments" count={dash.reassessments.filter((r) => !inTodo(r)).length} width={150} onPress={() => router.push('/list/reassess' as never)} /> : null}
+          </Rail>
+        </SectionBand>
+      )}
     </View>
   ) : null;
 
   const todoNode = isToday && stage !== 'Members assigned' && stage !== 'Needs assessment' && todoShown.length ? (
     <View {...mark('todo')}>
-      <Block card title="To do" count={todoShown.length} sub="Plans, goals and requests waiting on you">
+      <Block card title="To do" count={todoShown.length} sub="Assessments, plans, goals and requests waiting on you">
         <TodoList bare rows={todoShown} />
       </Block>
     </View>
@@ -171,7 +190,7 @@ export default function Dashboard() {
   ) : null);
   const milestonesNode = stage === 'Established' && isRet && dash.milestones.length ? (
     <SectionBand hue="gold" backdrop={<Celebrate hue="gold" />}>
-      <SectionBanner center title="Milestones" sub="Good news to cheer" hue="gold" onPress={() => router.push('/list/milestones' as never)} />
+      <SectionBanner center title="Milestones" sub="Good news to cheer" hue="gold" />
       <Rail snap={158}>{dash.milestones.slice(0, 6).map((m) => <MilestoneCard key={m.id} m={m as never} />)}{dash.milestones.length > 6 ? <SeeAllCard label="Milestones" count={dash.milestones.length} width={158} onPress={() => router.push('/list/milestones' as never)} /> : null}</Rail>
     </SectionBand>
   ) : null;
