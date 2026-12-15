@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChefHat, ChevronDown, Info, Leaf, MessageCircle, Zap } from 'lucide-react-native';
+import { ChefHat, ChevronDown, Info, Leaf, MessageCircle, Pencil, Zap } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { foodDetail } from '@/mock/foodDetail';
+import { foodLibrary } from '@/mock/foods';
 import { KCAL_COLOR, MACRO_COLOR, MacroSplit, targetsFor } from '@/components/DietParts';
 import { PageHeader } from '@/ui/Shell';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
@@ -46,7 +47,7 @@ export default function FoodDetailPage() {
           <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{d.name}</Text>
           <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{d.desc}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {[{ l: 'Serving', v: (times === 1 ? '' : times + ' x ') + d.serving }, { l: 'Type', v: markLabel(d.mark), mark: d.mark }, { l: 'Group', v: d.group }].map((x) => (
+            {[{ l: 'Serving', v: (times === 1 ? '' : times + ' x ') + d.serving }, { l: 'Type', v: markLabel(d.mark), mark: d.mark }].map((x) => (
               <View key={x.l} style={{ gap: 2, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
                 <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>{x.l}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -148,7 +149,7 @@ export default function FoodDetailPage() {
           <CardEdge radius={24} />
         </View>
       </ScrollView>
-      <PageHeader title="Food" />
+      <PageHeader title="Food" moreLabel="Edit food" moreIcon={<Pencil size={20} color={c.ink} />} onMore={() => { const f = foodLibrary.find((x) => x.name === name); router.push((f ? '/food-new?id=' + f.id : '/food-new?fill=1&name=' + encodeURIComponent(d.name) + '&kcal=' + d.kcal + '&p=' + d.p + '&c=' + d.c + '&f=' + d.f + '&serving=' + encodeURIComponent(d.serving) + '&mark=' + d.mark) as never); }} />
     </View>
   );
 }

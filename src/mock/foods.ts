@@ -2,7 +2,7 @@
 export type FoodCat = 'Breakfast' | 'Mains' | 'Protein' | 'Snacks' | 'Fruit' | 'Drinks';
 export type Ingredient = { id: string; name: string; qty: string; unit: string; kcal: number };
 export type Micro = { id: string; name: string; amount: string; unit: string };
-export type LibFood = { id: string; name: string; serving: string; kcal: number; protein: number; cat: FoodCat; mark: 'veg' | 'egg' | 'non'; vegan?: boolean; qty?: string; unit?: string; fat?: number; carbs?: number; fiber?: number; ingredients?: Ingredient[]; micros?: Micro[]; photo?: string; custom?: boolean };
+export type LibFood = { id: string; description?: string; name: string; serving: string; kcal: number; protein: number; cat: FoodCat; mark: 'veg' | 'egg' | 'non'; vegan?: boolean; qty?: string; unit?: string; fat?: number; carbs?: number; fiber?: number; ingredients?: Ingredient[]; micros?: Micro[]; photo?: string; custom?: boolean };
 
 export const FOOD_CATS: FoodCat[] = ['Breakfast', 'Mains', 'Protein', 'Snacks', 'Fruit', 'Drinks'];
 
@@ -55,8 +55,8 @@ export const foodLibrary: LibFood[] = [
 
 export const FOOD_UNITS = ['Pieces', 'Grams', 'Cups', 'Bowls', 'Teaspoons', 'Tablespoons', 'Millilitres'];
 export type DietType = 'veg' | 'egg' | 'non' | 'vegan';
-export type NewFood = { name: string; qty: string; unit: string; diet: DietType; kcal: number; protein: number; fat: number; carbs: number; fiber: number; ingredients: Ingredient[]; micros: Micro[]; photo?: string; cat: FoodCat };
-const patchOf = (v: NewFood): Omit<LibFood, 'id'> => ({ name: v.name, serving: v.qty + ' ' + (v.qty.trim() === '1' ? v.unit.toLowerCase().replace(/s$/, '') : v.unit.toLowerCase()), qty: v.qty, unit: v.unit, kcal: v.kcal, protein: v.protein, fat: v.fat, carbs: v.carbs, fiber: v.fiber, cat: v.cat, mark: v.diet === 'vegan' ? 'veg' : v.diet, vegan: v.diet === 'vegan', ingredients: v.ingredients, micros: v.micros, photo: v.photo, custom: true });
+export type NewFood = { description?: string; name: string; qty: string; unit: string; diet: DietType; kcal: number; protein: number; fat: number; carbs: number; fiber: number; ingredients: Ingredient[]; micros: Micro[]; photo?: string; cat: FoodCat };
+const patchOf = (v: NewFood): Omit<LibFood, 'id'> => ({ description: v.description, name: v.name, serving: v.qty + ' ' + (v.qty.trim() === '1' ? v.unit.toLowerCase().replace(/s$/, '') : v.unit.toLowerCase()), qty: v.qty, unit: v.unit, kcal: v.kcal, protein: v.protein, fat: v.fat, carbs: v.carbs, fiber: v.fiber, cat: v.cat, mark: v.diet === 'vegan' ? 'veg' : v.diet, vegan: v.diet === 'vegan', ingredients: v.ingredients, micros: v.micros, photo: v.photo, custom: true });
 /** A food made on the Create food page. It joins the library and shows first. */
 export function createFood(v: NewFood): LibFood {
   const food: LibFood = { id: 'cf' + (foodLibrary.length + 1) + Math.random().toString(36).slice(2, 5), ...patchOf(v) };

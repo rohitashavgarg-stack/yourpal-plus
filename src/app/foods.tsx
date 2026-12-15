@@ -32,7 +32,7 @@ const MARKS: { k: 'veg' | 'egg' | 'non'; label: string }[] = [
 // The food library as a full page (a cross page: it comes up from the bottom and the cross closes it).
 // A small plus beside the search adds a food of your own to the library.
 export default function Foods() {
-  const { meal } = useLocalSearchParams<{ meal?: string }>();
+  const { meal, replace } = useLocalSearchParams<{ meal?: string; replace?: string }>();
   const isNew = meal === 'new';
   const ins = useSafeAreaInsets();
   const { pickerCb, showToast } = useStore();
@@ -118,8 +118,8 @@ export default function Foods() {
           const kcal = Math.round(x.kcal * m);
           const lib = macrosOfLib(x);
           const toggle = () => setPicked((p) => (on ? p.filter((y) => y !== x.id) : [...p, x.id]));
-          // hold a card for the details of the food (a food of your own opens to edit)
-          const details = () => { haptic.open(); router.push((x.custom ? '/food-new?id=' + x.id : '/food-detail?name=' + encodeURIComponent(x.name)) as never); };
+          // hold a card for the details of the food, where the pencil edits it
+          const details = () => { haptic.open(); router.push(('/food-detail?name=' + encodeURIComponent(x.name)) as never); };
           const go = (n: number) => { if (!q) return; const v = Math.min(q.max, Math.max(q.step, Math.round(n * 100) / 100)); if (v !== q.n * m) setPor((o) => ({ ...o, [x.id]: v / q.n })); };
           const cur = q ? Math.round(q.n * m * 100) / 100 : 0;
           return (
@@ -168,7 +168,7 @@ export default function Foods() {
           </Pressable>
         ) : null}
       </ScrollView>
-      <PageHeader title={isNew ? 'Add a meal' : 'Add food'} close onBack={() => goBack('/plans')} />
+      <PageHeader title={isNew ? 'Add a meal' : replace ? 'Replace food' : 'Add food'} close onBack={() => goBack('/plans')} />
       <BottomAction>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* adding your own food is a small round button beside the main one */}

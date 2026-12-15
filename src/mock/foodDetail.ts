@@ -64,7 +64,7 @@ export function foodDetail(name: string, kcalHint?: number): FoodDetail {
     p: m.p,
     c: m.c,
     f: m.f,
-    desc: name + ' as the trainer plans it: ' + kcal + ' kcal a serving, with ' + m.p + ' g protein, ' + m.c + ' g carbs and ' + m.f + ' g fat.',
+    desc: lib?.description || name + ' as the trainer plans it: ' + kcal + ' kcal a serving, with ' + m.p + ' g protein, ' + m.c + ' g carbs and ' + m.f + ' g fat.',
     micros: g.micros.map(([l, v, pct]) => [l, (Math.round(v * scale * 10) / 10) + (l.startsWith('Vitamin') && l !== 'Vitamin C' && l !== 'Vitamin E' ? ' µg' : l === 'Fibre' ? ' g' : ' mg'), Math.min(100, Math.round(pct * scale))] as [string, string, number]),
     ing,
     steps: g.steps,

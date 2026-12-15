@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
-import { Beef, Camera, Egg, Leaf, Pencil, Plus, Sprout, Trash2 } from 'lucide-react-native';
+import { Beef, Egg, Leaf, Pencil, Plus, Sprout, Trash2 } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { DietType, FOOD_CATS, FOOD_UNITS, FoodCat, Ingredient, Micro, createFood, dietOf, foodLibrary, updateFood } from '@/mock/foods';
 import { created } from '@/mock/created';
 import { Button } from '@/ui/primitives';
-import { Field } from '@/ui/Field';
+import { Field, NoteField } from '@/ui/Field';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
-import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
+import { BottomAction, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 import { Label, NumberUnit, UnitDropdown } from '@/components/PlanFormParts';
 import { useStore } from '@/state/store';
@@ -77,21 +76,27 @@ function Split({ p, cb, f }: { p: number; cb: number; f: number }) {
 
 export default function FoodNew() {
   const ins = useSafeAreaInsets();
-  const { id, name: nameParam, cat: catParam } = useLocalSearchParams<{ id?: string; name?: string; cat?: string }>();
+  const { id, name: nameParam, cat: catParam, plan, fill, kcal: kcalP, p: pP, c: cP, f: fP, serving: servP, mark: markP } = useLocalSearchParams<{ id?: string; name?: string; cat?: string; plan?: string; fill?: string; kcal?: string; p?: string; c?: string; f?: string; servingParam?: string; serving?: string; mark?: string }>();
   const { showToast } = useStore();
-  const editing = id ? foodLibrary.find((x) => x.id === id) : undefined;
-  const [name, setName] = useState(editing?.name ?? (nameParam as string) ?? '');
-  const [qty, setQty] = useState(editing?.qty ?? '1');
-  const [unit, setUnit] = useState(editing?.unit ?? 'Pieces');
-  const [diet, setDiet] = useState<DietType>(editing ? dietOf(editing) : 'veg');
-  const [kcal, setKcal] = useState(editing ? String(editing.kcal) : '');
-  const [protein, setProtein] = useState(editing ? String(editing.protein) : '');
-  const [fat, setFat] = useState(editing?.fat !== undefined ? String(editing.fat) : '');
-  const [carbs, setCarbs] = useState(editing?.carbs !== undefined ? String(editing.carbs) : '');
+  // a food in a diet plan opens here too: its values fill the page, and saving changes that food in the plan
+  const inPlan = !!plan || !!fill;
+  const toPlan = !!plan;
+  const editing = id ? foodLibrary.find((x) => x.id === id) : inPlan ? foodLibrary.find((x) => x.name === nameParam) : undefined;
+  const sv = ((servP as string) ?? '').trim().match(/^([\d.]+)\s*(.*)$/);
+  const planUnit = sv ? (FOOD_UNITS.find((u) => u.toLowerCase().replace(/s$/, '') === sv[2].toLowerCase().replace(/s$/, '') || (sv[2].toLowerCase() === 'g' && u === 'Grams')) ?? 'Pieces') : 'Pieces';
+  const [name, setName] = useState(inPlan ? (nameParam as string) ?? '' : editing?.name ?? (nameParam as string) ?? '');
+  const [qty, setQty] = useState(editing?.qty ?? (inPlan ? (sv ? sv[1] : '1') : '1'));
+  const [unit, setUnit] = useState(editing?.unit ?? (inPlan ? planUnit : 'Pieces'));
+  const [diet, setDiet] = useState<DietType>(editing ? dietOf(editing) : inPlan ? ((markP as DietType) ?? 'veg') : 'veg');
+  const [kcal, setKcal] = useState(editing ? String(editing.kcal) : inPlan ? (kcalP as string) ?? '' : '');
+  const [protein, setProtein] = useState(editing ? String(editing.protein) : inPlan ? (pP as string) ?? '' : '');
+  const [fat, setFat] = useState(editing?.fat !== undefined ? String(editing.fat) : inPlan ? (fP as string) ?? '' : '');
+  const [carbs, setCarbs] = useState(editing?.carbs !== undefined ? String(editing.carbs) : inPlan ? (cP as string) ?? '' : '');
   const [fiber, setFiber] = useState(editing?.fiber !== undefined ? String(editing.fiber) : '');
   const [micros, setMicros] = useState<Micro[]>(editing?.micros ?? []);
   const [ings, setIngs] = useState<Ingredient[]>(editing?.ingredients ?? []);
-  const [photo, setPhoto] = useState<string | undefined>(editing?.photo);
+  const [description, setDescription] = useState(editing?.description ?? '');
+  const photo = editing?.photo; // a photo already on the food stays; none is taken here
   const [ingOpen, setIngOpen] = useState<null | Ingredient>(null);
   const [micOpen, setMicOpen] = useState(false);
   const cat: FoodCat = editing?.cat ?? ((FOOD_CATS as string[]).includes(catParam as string) ? (catParam as FoodCat) : 'Mains');
@@ -100,40 +105,28 @@ export default function FoodNew() {
   const netG = ings.filter((i) => i.unit === 'Grams').reduce((a, i) => a + num(i.qty), 0);
   const top = Math.max(ins.top, 0) + 8 + 56 + 12;
 
-  const takePhoto = async () => {
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      const res = perm.granted ? await ImagePicker.launchCameraAsync({ quality: 0.7 }) : await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
-      if (!res.canceled && res.assets[0]) setPhoto(res.assets[0].uri);
-    } catch {
-      showToast('The camera could not open');
-    }
-  };
   const save = () => {
-    const v = { name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: num(fiber), ingredients: ings, micros, photo, cat };
+    const v = { description: description.trim(), name: name.trim(), qty: qty.trim(), unit, diet, kcal: Math.round(num(kcal)), protein: num(protein), fat: num(fat), carbs: num(carbs), fiber: num(fiber), ingredients: ings, micros, photo, cat };
+    if (toPlan) { created.planEdit = { name: v.name, kcal: v.kcal, p: v.protein, c: v.carbs, f: v.fat, serving: v.qty + ' ' + (v.qty.trim() === '1' ? v.unit.toLowerCase().replace(/s$/, '') : v.unit.toLowerCase()), mark: v.diet === 'vegan' ? 'veg' : v.diet }; goBack('/plans'); return; }
     if (editing) { updateFood(editing.id, v); showToast(v.name + ' updated'); }
     else { created.food = createFood(v).id; showToast(v.name + ' added to your library'); }
     goBack('/foods');
   };
-  const leave = () => goBack('/foods');
+  const leave = () => goBack(toPlan ? '/plans' : '/foods');
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Glow k="plans" />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 12, paddingHorizontal: 16, paddingBottom: 220, gap: 36 }}>
         <Animated.View entering={FadeIn.duration(180)} style={{ gap: 36 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Retake the food photo' : 'Take a photo of the food'} onPress={takePhoto} style={{ height: 190, borderRadius: 24, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
-            {photo ? <Image source={{ uri: photo }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-            <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: photo ? 'rgba(11,14,20,0.7)' : c.surface3 }}>
-              <Camera size={18} color={c.ink} />
-              <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{photo ? 'Retake' : 'Take photo'}</Text>
-            </View>
-          </Pressable>
-
           <View style={{ gap: 16 }}>
             <View>
               <Label>Food name</Label>
               <Field solid round value={name} onChangeText={setName} placeholder="Enter food name" accessibilityLabel="Food name" />
+            </View>
+
+            <View>
+              <Label>Description</Label>
+              <NoteField value={description} onChangeText={setDescription} placeholder="What it is, how it is made or when to eat it" accessibilityLabel="Description" maxLength={300} minHeight={100} />
             </View>
 
             <NumberUnit label="Serving quantity" value={qty} onChange={setQty} unit={unit} onUnit={setUnit} options={FOOD_UNITS} placeholder="1" z={40} />

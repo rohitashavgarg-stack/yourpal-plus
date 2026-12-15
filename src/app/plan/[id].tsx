@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { X, Info, Apple, ArrowDown, Hourglass, ArrowUp, RefreshCw, Clock, Cookie, Flame, GripVertical, HeartPulse, StickyNote, Check, ChevronDown, ChevronLeft, ChevronRight, Coffee, Copy, Download, Dumbbell, Layers, Link2, Minus, MoreHorizontal, Moon, Pencil, PersonStanding, Plus, Repeat, Sun, Timer, Trash2 } from 'lucide-react-native';
@@ -26,6 +26,9 @@ import { Segmented } from '@/ui/Segmented';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { LiquidMorph } from '@/ui/LiquidMorph';
 import { haptic } from '@/ui/haptic';
+import { created } from '@/mock/created';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import RAnimated, { LinearTransition, SlideOutLeft, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { ProgressiveBlur } from '@/ui/Glass';
 import { SetEntry } from '@/components/SetEntry';
 import { PlanDateSheet } from '@/components/PlanDateSheet';
@@ -89,6 +92,45 @@ const toExercise = (libId: string): Exercise => {
 };
 
 // The grip on a food card. Press it and drag: the card follows the finger and the meal under it lights up; let go over a meal to move the food there.
+// a swipe pulled past this far deletes the food when it is let go
+const FULL_SWIPE = 190;
+const fullSwipe = { on: false };
+// Stage 1 (a short swipe): Replace and Remove sit side by side at the right wall, 48 px each.
+// Stage 2 (pulled on): Replace fades away, Remove grows leftwards to fill the pull, turns red and shows its name.
+const OPEN = 130; // how far a short swipe opens the strip
+const S2 = OPEN + 8; // stage 2 starts a little past it, so a short swipe never tints the button
+function SwipeActions({ translation, name, onReplace, onDelete }: { translation: SharedValue<number>; name: string; onReplace: () => void; onDelete: () => void }) {
+  useAnimatedReaction(() => translation.value < -FULL_SWIPE, (now, prev) => { if (now !== prev) { runOnJS(setFull)(now); } }, []);
+  const rep = useAnimatedStyle(() => ({ opacity: interpolate(-translation.value, [S2, S2 + 18], [1, 0], 'clamp') }));
+  // the button grows and turns red as you pull on; the trash icon stays as it is and the name slides in beside it
+  const del = useAnimatedStyle(() => ({ width: 48 + Math.max(0, -translation.value - S2), backgroundColor: interpolateColor(-translation.value, [S2, FULL_SWIPE], [c.surface3, c.red]) }));
+  const tint = useAnimatedStyle(() => ({ opacity: interpolate(-translation.value, [S2, FULL_SWIPE], [0, 1], 'clamp') }));
+  const word = useAnimatedStyle(() => {
+    const k = interpolate(-translation.value, [S2 + 20, FULL_SWIPE], [0, 1], 'clamp');
+    return { opacity: k, width: k * 58, marginLeft: k * 8 };
+  });
+  return (
+    <View style={{ width: OPEN }}>
+      <RAnimated.View style={[{ position: 'absolute', right: 72, top: '50%', marginTop: -24, width: 48, height: 48 }, rep]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Replace ' + name} onPress={onReplace} style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' }}>
+          <Repeat size={20} color={c.bg} />
+        </Pressable>
+      </RAnimated.View>
+      <RAnimated.View style={[{ position: 'absolute', right: 16, top: '50%', marginTop: -24, height: 48, borderRadius: 16, overflow: 'hidden' }, del]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Remove ' + name} onPress={onDelete} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 20, height: 20 }}>
+            <Trash2 size={20} color={c.red} />
+            <RAnimated.View style={[{ position: 'absolute', top: 0, left: 0 }, tint]}><Trash2 size={20} color={c.white} /></RAnimated.View>
+          </View>
+          <RAnimated.View style={[{ overflow: 'hidden' }, word]}>
+            <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.white }}>Remove</Text>
+          </RAnimated.View>
+        </Pressable>
+      </RAnimated.View>
+    </View>
+  );
+}
+const setFull = (v: boolean) => { fullSwipe.on = v; if (v) haptic.warn(); };
 function DragHandle({ onStart, onMove, onEnd, label = 'Drag to another meal' }: { onStart: (pageY: number) => void; onMove: (dy: number) => void; onEnd: (dy: number) => void; label?: string }) {
   const cb = useRef({ onStart, onMove, onEnd });
   cb.current = { onStart, onMove, onEnd };
@@ -193,8 +235,6 @@ export default function PlanEditor() {
   const mealRefs = useRef<Record<string, { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null>>({});
   const mealRects = useRef<Record<string, { y: number; h: number }>>({});
   const dragStartY = useRef(0);
-  const [editFood, setEditFood] = useState<null | { mealId: string; foodId: string }>(null);
-  const [fd, setFd] = useState({ name: '', kcal: '', p: '', c: '', f: '', serving: '', mark: 'veg' as 'veg' | 'egg' | 'non' });
   const [copyFood, setCopyFood] = useState<null | { mealId: string; foodId: string }>(null);
   const [copyDays, setCopyDays] = useState<number[]>([]);
   const [warmBase, setWarmBase] = useState<Light[][]>(() => Array.from({ length: N * 2 }, (_, k) => (k % 2 === 0 && struct?.days[k / 2] && !diet ? [mk(fromLib('w1')), mk(fromLib('w2'))] : [])));
@@ -411,7 +451,7 @@ export default function PlanEditor() {
     showToast(name + ' added');
   };
   // The food library is its own page. It hands back the foods picked, and for a new meal the meal's name.
-  const openFoods = (meal: string) => {
+  const openFoods = (meal: string, replaceId?: string) => {
     pickerCb.current = (ids, name, por) => {
       const items: FoodItem[] = ids.map((id) => {
         const x = foodLibrary.find((y) => y.id === id)!;
@@ -423,11 +463,12 @@ export default function PlanEditor() {
       });
       if (!items.length) return;
       if (meal === 'new') setMeals((m) => [...m, { id: 'm' + Math.random().toString(36).slice(2, 6), name: name || 'Meal', time: '', items }]);
+      else if (replaceId) setMeals((m) => m.map((x) => (x.id === meal ? { ...x, items: x.items.flatMap((i) => (i.id === replaceId ? items : [i])) } : x)));
       else setMeals((m) => m.map((x) => (x.id === meal ? { ...x, items: [...x.items, ...items] } : x)));
-      showToast(items.length === 1 ? 'Food added' : items.length + ' foods added');
+      showToast(replaceId ? 'Food replaced' : items.length === 1 ? 'Food added' : items.length + ' foods added');
       pickerCb.current = null;
     };
-    router.push(('/foods?meal=' + meal) as never);
+    router.push(('/foods?meal=' + meal + (replaceId ? '&replace=1' : '')) as never);
   };
 
   const warm = warmDays[slot];
@@ -775,20 +816,31 @@ export default function PlanEditor() {
     setMeals((arr) => arr.map((x) => (x.id === d.mealId ? { ...x, items: x.items.filter((i) => i.id !== d.foodId) } : x.id === to ? { ...x, items: [...x.items, item] } : x)));
     showToast(item.name + ' moved to ' + dest.name);
   };
+  // what the Edit food page saved for a food in this plan comes back when this page shows again
+  useFocusEffect(React.useCallback(() => {
+    const t = created.planFood; const e = created.planEdit;
+    if (!t || !e) return;
+    created.planFood = null; created.planEdit = null;
+    setMeals((arr) => arr.map((x) => (x.id === t.mealId ? { ...x, items: x.items.map((i) => (i.id === t.foodId ? { ...i, ...e } : i)) } : x)));
+    showToast('Food updated');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []));
   const patchFood = (mealId: string, foodId: string, patch: Partial<FoodItem>) => setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, items: x.items.map((i) => (i.id === foodId ? { ...i, ...patch } : i)) } : x)));
   const foodStamp = () => 'f' + Math.random().toString(36).slice(2, 6);
+  const deleteFood = (mealId: string, it: FoodItem) => { setMeals((arr) => arr.map((x) => (x.id === mealId ? { ...x, items: x.items.filter((i) => i.id !== it.id) } : x))); showToast(it.name + ' removed'); };
   const foodItems = (m: Meal, it: FoodItem): MenuItem[] => [
     {
       label: 'Edit food', Icon: Pencil, onPress: () => {
         const e = eff({ ...it, por: 1 });
-        setFd({ name: it.name, kcal: String(it.kcal), p: String(e.p), c: String(e.c), f: String(e.f), serving: e.serving, mark: e.mark as 'veg' | 'egg' | 'non' });
         setFoodMenu(null);
-        setEditFood({ mealId: m.id, foodId: it.id });
+        created.planFood = { mealId: m.id, foodId: it.id };
+        router.push(('/food-new?plan=1&name=' + encodeURIComponent(it.name) + '&kcal=' + it.kcal + '&p=' + e.p + '&c=' + e.c + '&f=' + e.f + '&serving=' + encodeURIComponent(e.serving) + '&mark=' + e.mark) as never);
       },
     },
     { label: 'Duplicate', Icon: Copy, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.flatMap((i) => (i.id === it.id ? [i, { ...i, id: foodStamp() }] : [i])) } : x))); showToast(it.name + ' duplicated'); } },
+    { label: 'Replace food', Icon: Repeat, onPress: () => { setFoodMenu(null); openFoods(m.id, it.id); } },
     { label: 'Copy to meal', Icon: Copy, onPress: () => { setFoodMenu(null); setCopyFood({ mealId: m.id, foodId: it.id }); } },
-    { label: 'Delete food', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== it.id) } : x))); showToast(it.name + ' deleted'); } },
+    { label: 'Remove food', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== it.id) } : x))); showToast(it.name + ' removed'); } },
   ];
   const copyMeal = () => {
     const m = mealOf(copyFor);
@@ -844,15 +896,17 @@ export default function PlanEditor() {
             {m.items.map((f2) => {
               const e = eff(f2);
               return (
-                <View key={f2.id} style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10, zIndex: foodMenu === m.id + ':' + f2.id ? 20 : 0, ...(drag?.foodId === f2.id ? { zIndex: 50, transform: [{ translateY: drag.dy }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, borderWidth: 1, borderColor: c.accent } : null) }}>
+                <RAnimated.View key={f2.id} exiting={SlideOutLeft.duration(240)} layout={LinearTransition.duration(240)} style={{ zIndex: foodMenu === m.id + ':' + f2.id ? 20 : 0, ...(drag?.foodId === f2.id ? { zIndex: 50, transform: [{ translateY: drag.dy }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } } : null) }}>
+                <ReanimatedSwipeable friction={1} rightThreshold={36} containerStyle={{ marginHorizontal: -16, paddingHorizontal: 16, overflow: 'hidden' }} onSwipeableClose={() => { fullSwipe.on = false; }} onSwipeableWillOpen={() => { if (fullSwipe.on) { fullSwipe.on = false; deleteFood(m.id, f2); } }} renderRightActions={(_p, t, sw) => (
+                  <SwipeActions translation={t} name={f2.name} onReplace={() => { sw.close(); haptic.pick(); openFoods(m.id, f2.id); }} onDelete={() => { sw.close(); haptic.warn(); deleteFood(m.id, f2); }} />
+                )}>
+                <Pressable onLongPress={() => { haptic.open(); router.push(('/food-detail?name=' + encodeURIComponent(f2.name) + '&kcal=' + f2.kcal + '&por=' + e.por) as never); }} delayLongPress={350} accessibilityHint="Hold for details" style={{ borderRadius: 16, backgroundColor: c.surface2, padding: 12, gap: 10, ...(drag?.foodId === f2.id ? { borderWidth: 1, borderColor: c.accent } : null) }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <DragHandle onStart={(y) => startDrag(m.id, f2.id, y)} onMove={moveDrag} onEnd={endDrag} />
                     <View style={{ width: 14, height: 14, borderRadius: 3, borderWidth: 1.5, borderColor: markCol(e.mark), alignItems: 'center', justifyContent: 'center' }}>
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: markCol(e.mark) }} />
                     </View>
-                    <Pressable accessibilityRole="button" accessibilityLabel={'Details of ' + f2.name} onPress={() => router.push(('/food-detail?name=' + encodeURIComponent(f2.name) + '&kcal=' + f2.kcal + '&por=' + e.por) as never)} style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
-                    </Pressable>
+                    <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{f2.name}</Text>
                     {hasNativeMenu ? <NativeMenu items={foodItems(m, f2)} width={32} height={32}><MoreHorizontal size={18} color={c.muted} /></NativeMenu> : <Pressable accessibilityRole="button" accessibilityLabel={'Options for ' + f2.name} accessibilityState={{ expanded: foodMenu === m.id + ':' + f2.id }} onPress={() => setFoodMenu(foodMenu === m.id + ':' + f2.id ? null : m.id + ':' + f2.id)} hitSlop={8} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
                       <MoreHorizontal size={18} color={c.muted} />
                     </Pressable>}
@@ -871,8 +925,10 @@ export default function PlanEditor() {
                     <View style={{ flex: 1 }} />
                     <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{e.k}<Text style={{ fontFamily: font.geist400, fontSize: 12, color: c.muted }}> kcal</Text></Text>
                   </View>
-                  {foodMenu === m.id + ':' + f2.id ? <ContextMenu items={foodItems(m, f2)} morph={{ top: 0, right: 0, size: 32 }} onClose={() => setFoodMenu(null)} /> : null}
-                </View>
+                </Pressable>
+                </ReanimatedSwipeable>
+                {foodMenu === m.id + ':' + f2.id ? <ContextMenu items={foodItems(m, f2)} morph={{ top: 0, right: 0, size: 32 }} onClose={() => setFoodMenu(null)} /> : null}
+                </RAnimated.View>
               );
             })}
           </View>
@@ -1379,34 +1435,6 @@ export default function PlanEditor() {
         </>
       ) : null}
 
-      <Sheet visible={editFood !== null} onClose={() => setEditFood(null)} full>
-        <SheetTitle title="Edit food" sub="Calories and macros are for one serving." onClose={() => setEditFood(null)} />
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
-          <Field solid value={fd.name} onChangeText={(v) => setFd((x) => ({ ...x, name: v }))} placeholder="Food name" accessibilityLabel="Food name" />
-          <Field solid value={fd.serving} onChangeText={(v) => setFd((x) => ({ ...x, serving: v }))} placeholder="Serving, for example 1 bowl" accessibilityLabel="Serving" />
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field solid value={fd.kcal} onChangeText={(v) => setFd((x) => ({ ...x, kcal: v.replace(/\D/g, '').slice(0, 4) }))} keyboardType="number-pad" placeholder="Calories" accessibilityLabel="Calories" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kcal</Text>} /></View>
-            <View style={{ flex: 1 }}><Field solid value={fd.p} onChangeText={(v) => setFd((x) => ({ ...x, p: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="Protein" accessibilityLabel="Protein in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} /></View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}><Field solid value={fd.c} onChangeText={(v) => setFd((x) => ({ ...x, c: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="Carbs" accessibilityLabel="Carbs in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} /></View>
-            <View style={{ flex: 1 }}><Field solid value={fd.f} onChangeText={(v) => setFd((x) => ({ ...x, f: v.replace(/\D/g, '').slice(0, 3) }))} keyboardType="number-pad" placeholder="Fat" accessibilityLabel="Fat in grams" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>g</Text>} /></View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {([['veg', 'Veg'], ['egg', 'Egg'], ['non', 'Non-veg']] as const).map(([k, label]) => {
-              const on = fd.mark === k;
-              return (
-                <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => setFd((x) => ({ ...x, mark: k }))} style={{ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.white : c.surface2 }}>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: on ? c.dark : c.ink }}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-          <Button label="Save changes" kind="white" height={56} disabled={!fd.name.trim() || !fd.kcal} onPress={() => { if (editFood) patchFood(editFood.mealId, editFood.foodId, { name: fd.name.trim(), kcal: parseInt(fd.kcal, 10) || 0, p: parseInt(fd.p || '0', 10), c: parseInt(fd.c || '0', 10), f: parseInt(fd.f || '0', 10), serving: fd.serving.trim() || '1 serving', mark: fd.mark }); setEditFood(null); showToast('Food updated'); }} />
-        </View>
-      </Sheet>
 
       <Sheet visible={copyFood !== null} onClose={() => setCopyFood(null)}>
         <SheetTitle title="Copy to another meal" sub="The food is added to the meal you pick." onClose={() => setCopyFood(null)} />

@@ -1,2 +1,2 @@
 // What a Create page made, handed back to the picker that opened it. The picker adds it to its picks when it comes into view again.
-export const created: { exercise: string | null; food: string | null } = { exercise: null, food: null };
+export const created: { exercise: string | null; food: string | null; planFood: { mealId: string; foodId: string } | null; planEdit: { name: string; kcal: number; p: number; c: number; f: number; serving: string; mark: 'veg' | 'egg' | 'non' } | null } = { exercise: null, food: null, planFood: null, planEdit: null };
