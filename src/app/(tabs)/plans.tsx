@@ -10,12 +10,13 @@ import { useStore } from '@/state/store';
 import { Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
-import { ContextMenu } from '@/ui/ContextMenu';
+import { ContextMenu, type MenuItem } from '@/ui/ContextMenu';
+import { NativeMenu, hasNativeMenu } from '@/ui/NativeMenu';
 import { RangeSlider } from '@/ui/RangeSlider';
 import { Sparkle3D } from '@/ui/Sparkle3D';
-import { CardEdge, SoftGlow } from '@/ui/Glass';
+import { CardEdge, GlassBackdrop, SoftGlow } from '@/ui/Glass';
 import { STRUCTURE } from '@/mock/structure';
-import { ScreenShell } from '@/ui/Shell';
+import { InPageBar, ScreenShell } from '@/ui/Shell';
 import { SearchRow } from '@/components/dashboardCards';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
@@ -26,6 +27,8 @@ function PinkGlow({ up }: { up: number }) {
   // `up` is how far the page content starts below the top of the screen: the glow reaches up to the very top and then scrolls away with the page
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: -16, right: -16, top: -up, height: 285 }}>
+      {/* above the top edge the glow keeps its first colour, so pulling the page down (the bounce) shows pink, not black */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: -1200, height: 1200, backgroundColor: 'rgba(238,110,165,0.52)' }} />
       <LinearGradient colors={['rgba(238,110,165,0.52)', 'rgba(220,96,152,0.34)', 'rgba(200,82,142,0.18)', 'rgba(180,70,135,0.06)', 'rgba(14,17,22,0)']} locations={[0, 0.3, 0.55, 0.82, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
     </View>
   );
@@ -112,7 +115,7 @@ function Fact({ icon, label, value, color = c.ink, flex = 1 }: { icon: React.Rea
 // A plan in the list. The name with a small icon (blue for a workout, green for a diet, so the two tabs look different)
 // and when it was last updated, an info strip with the goal, the length and the level (a diet has no level),
 // and where the plan stands: who has it, or an Attach button. A plan drafted with AI wears a small AI tag by its name.
-function PlanCard({ p, onMore, menu, attachedTo, onAttach }: { p: PlanTileT; onMore: () => void; menu?: React.ReactNode; attachedTo: string[]; onAttach: () => void }) {
+function PlanCard({ p, onMore, menu, items, attachedTo, onAttach }: { p: PlanTileT; onMore: () => void; menu?: React.ReactNode; items?: MenuItem[]; attachedTo: string[]; onAttach: () => void }) {
   const s = STRUCTURE[p.id];
   const diet = p.kind === 'diet';
   const Icon = diet ? Utensils : Dumbbell;
@@ -191,16 +194,26 @@ function PlanCard({ p, onMore, menu, attachedTo, onAttach }: { p: PlanTileT; onM
         </Pressable>
         <CardEdge radius={24} />
       </View>
+      {hasNativeMenu && items ? (
+        <View style={{ position: 'absolute', top: 8, right: 8, zIndex: 5 }}>
+          <NativeMenu items={items}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+              <EllipsisVertical size={18} color={c.ink} />
+            </View>
+          </NativeMenu>
+        </View>
+      ) : (
       <Pressable
         onPress={onMore}
         accessibilityRole="button"
         accessibilityLabel={'More actions for ' + p.name}
         style={{ position: 'absolute', top: 8, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
       >
-        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', opacity: menu ? 0 : 1 }}>
           <EllipsisVertical size={18} color={c.ink} />
         </View>
       </Pressable>
+      )}
       {menu}
     </View>
   );
@@ -218,16 +231,24 @@ function ActionRow({ Icon, label, tint = c.ink, onPress }: { Icon: React.Compone
 
 // The menu floats right under the three dots, like a context menu: edit, attach, duplicate, then delete set apart in red.
 // Near the bottom of the list it opens upward so it is not cut off.
-function PlanMenu({ p, up, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; up: boolean; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
-  const Noun = p.kind === 'diet' ? 'Diet Plan' : 'Workout Plan';
+function planItems(p: PlanTileT, h: { onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }): MenuItem[] {
+  return [
+    { label: 'Edit plan', Icon: Pencil, onPress: h.onEdit },
+    { label: 'Attach to members', Icon: Send, onPress: h.onAttach },
+    { label: 'Duplicate plan', Icon: Copy, onPress: h.onDuplicate },
+    { label: 'Delete plan', Icon: Trash2, onPress: h.onDelete, danger: true, dividerBefore: true },
+  ];
+}
+function PlanMenu({ p, onClose, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; onClose: () => void; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
   return (
     <ContextMenu
-      style={[{ right: 10 }, up ? { bottom: 48 } : { top: 48 }]}
+      morph={{ top: 12, right: 12, size: 36, radius: 12 }}
+      onClose={onClose}
       items={[
-        { label: 'Edit ' + Noun, Icon: Pencil, onPress: onEdit },
+        { label: 'Edit plan', Icon: Pencil, onPress: onEdit },
         { label: 'Attach to members', Icon: Send, onPress: onAttach },
-        { label: 'Duplicate ' + Noun, Icon: Copy, onPress: onDuplicate },
-        { label: 'Delete ' + Noun, Icon: Trash2, onPress: onDelete, danger: true, dividerBefore: true },
+        { label: 'Duplicate plan', Icon: Copy, onPress: onDuplicate },
+        { label: 'Delete plan', Icon: Trash2, onPress: onDelete, danger: true, dividerBefore: true },
       ]}
     />
   );
@@ -302,11 +323,12 @@ export default function Plans() {
       key={p.id}
       p={p}
       onMore={() => setMenuFor((m) => (m?.id === p.id ? null : p))}
+      items={planItems(p, { onEdit: () => router.push('/plan/' + p.id + '?edit=1'), onAttach: () => setAttachFor(p), onDuplicate: () => duplicate(p), onDelete: () => setDeleteFor(p) })}
       menu={
         menuFor?.id === p.id ? (
           <PlanMenu
             p={p}
-            up={main.length > 2 && i >= main.length - 2}
+            onClose={() => setMenuFor(null)}
             onEdit={() => { setMenuFor(null); router.push('/plan/' + p.id + '?edit=1'); }}
             onAttach={() => { setMenuFor(null); setAttachFor(p); }}
             onDuplicate={() => duplicate(p)}
@@ -324,9 +346,40 @@ export default function Plans() {
     { k: 'off', label: 'Not attached' },
     { k: 'ai', label: 'Drafted with AI' },
   ];
+  // the filter chips: they stay in the page until they reach the header, then a copy pins under it (workout and diet plans)
+  const chips = (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFiltersOpen(true)} style={{ height: 40, borderRadius: 20, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
+            <GlassBackdrop radius={20} tint="rgba(255,255,255,0.1)" />
+        <View style={{ zIndex: 2 }}><SlidersHorizontal size={16} color={c.ink} /></View>
+        <Text style={{ zIndex: 2, fontFamily: font.geist500, fontSize: 14, color: c.ink }}>Filters</Text>
+      </Pressable>
+      {[
+        sort !== 'default' ? { k: 'sort', label: PLAN_SORTS.find((x) => x.k === sort)?.label ?? '', off: () => setSort('default') } : null,
+        f !== 'all' ? { k: 'show', label: FILTERS.find((x) => x.k === f)?.label ?? '', off: () => setF('all') } : null,
+        fl.goal !== 'Any' ? { k: 'goal', label: fl.goal, off: () => setFl((x) => ({ ...x, goal: 'Any' })) } : null,
+        fl.level !== 'Any' ? { k: 'level', label: fl.level, off: () => setFl((x) => ({ ...x, level: 'Any' })) } : null,
+        fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : fl.gender === 'Female' ? 'Women' : 'Other', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
+        fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
+        fl.h[0] > H_MIN || fl.h[1] < H_MAX ? { k: 'h', label: 'Height ' + fl.h[0] + '-' + fl.h[1] + ' cm', off: () => setFl((x) => ({ ...x, h: [H_MIN, H_MAX] })) } : null,
+        fl.w[0] > W_MIN || fl.w[1] < W_MAX ? { k: 'w', label: 'Weight ' + fl.w[0] + '-' + fl.w[1] + ' kg', off: () => setFl((x) => ({ ...x, w: [W_MIN, W_MAX] })) } : null,
+      ].filter(Boolean).map((x) => (
+        <Pressable key={x!.k} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={'Remove filter, ' + x!.label} onPress={x!.off} style={{ height: 40, borderRadius: 20, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.white, borderWidth: 1, borderColor: c.white }}>
+          <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.dark }}>{x!.label}</Text>
+          <X size={16} color={c.dark} strokeWidth={2.5} />
+        </Pressable>
+      ))}
+      {FILTERS.filter((x) => x.k !== 'all' && f !== x.k).map((x) => (
+        <Pressable key={x.k} accessibilityRole="button" accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', overflow: 'hidden' }}>
+          <GlassBackdrop radius={20} tint="rgba(255,255,255,0.1)" />
+          <Text style={{ zIndex: 2, fontFamily: font.geist500, fontSize: 14, color: c.ink }}>{x.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
   return (
     <>
-    <ScreenShell title="Plans">
+    <ScreenShell title="Plans" sticky={chips} pinAfter={200}>
       <View style={{ gap: 12 }}>
         <PinkGlow up={insets.top + 8 + 56 + 12} />
         <Pressable accessibilityRole="button" accessibilityLabel={aiTitle} onPress={goAi} style={({ pressed }) => ({ paddingVertical: 8, opacity: pressed ? 0.9 : 1 })}>
@@ -344,32 +397,7 @@ export default function Plans() {
         </Pressable>
         <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} />
         {/* the filters that are on show first, each with a cross to switch it off; then the quick filters that are still off */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Filters" onPress={() => setFiltersOpen(true)} style={{ height: 40, borderRadius: 20, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
-            <SlidersHorizontal size={16} color={c.ink} />
-            <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.ink }}>Filters</Text>
-          </Pressable>
-          {[
-            sort !== 'default' ? { k: 'sort', label: PLAN_SORTS.find((x) => x.k === sort)?.label ?? '', off: () => setSort('default') } : null,
-            f !== 'all' ? { k: 'show', label: FILTERS.find((x) => x.k === f)?.label ?? '', off: () => setF('all') } : null,
-            fl.goal !== 'Any' ? { k: 'goal', label: fl.goal, off: () => setFl((x) => ({ ...x, goal: 'Any' })) } : null,
-            fl.level !== 'Any' ? { k: 'level', label: fl.level, off: () => setFl((x) => ({ ...x, level: 'Any' })) } : null,
-            fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : fl.gender === 'Female' ? 'Women' : 'Other', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
-            fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
-            fl.h[0] > H_MIN || fl.h[1] < H_MAX ? { k: 'h', label: 'Height ' + fl.h[0] + '-' + fl.h[1] + ' cm', off: () => setFl((x) => ({ ...x, h: [H_MIN, H_MAX] })) } : null,
-            fl.w[0] > W_MIN || fl.w[1] < W_MAX ? { k: 'w', label: 'Weight ' + fl.w[0] + '-' + fl.w[1] + ' kg', off: () => setFl((x) => ({ ...x, w: [W_MIN, W_MAX] })) } : null,
-          ].filter(Boolean).map((x) => (
-            <Pressable key={x!.k} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={'Remove filter, ' + x!.label} onPress={x!.off} style={{ height: 40, borderRadius: 20, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.white, borderWidth: 1, borderColor: c.white }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.dark }}>{x!.label}</Text>
-              <X size={16} color={c.dark} strokeWidth={2.5} />
-            </Pressable>
-          ))}
-          {FILTERS.filter((x) => x.k !== 'all' && f !== x.k).map((x) => (
-            <Pressable key={x.k} accessibilityRole="button" accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 14, color: c.ink }}>{x.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <InPageBar>{chips}</InPageBar>
       </View>
       <Animated.View key={'list' + kind} entering={FadeIn.duration(260)} style={{ marginTop: 16 }}>
         {/* while a menu is open, a tap anywhere else on the list just closes it */}

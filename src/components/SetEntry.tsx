@@ -129,7 +129,8 @@ function Table({ ex, onChange, onCell }: P & { onCell?: (i: number, f: 'w' | 'r'
 }
 
 /** The sets table with a stepper for every number (kg, reps or time), one rest stepper for all sets, and Add set. */
-export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) {
+export function Stepped({ ex, onChange, hideRest, km }: P & { hideRest?: boolean; km?: boolean }) {
+  const kmOn = !!km && ex.type === 'Timed'; // a duration based set can also have a distance: the kg slot of the set holds the km, and zero means none
   const upd = (i: number, k: keyof SetRow, v: number) => onChange(ex.sets.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   const [lo, hi] = repsLimit(ex);
   const rest = ex.sets[0]?.rest ?? 60;
@@ -140,6 +141,7 @@ export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) 
         <Text style={[head, { width: 36 }]}>SET</Text>
         {ex.type === 'Weighted' ? <Text style={[head, { flex: 1 }]}>KG</Text> : null}
         <Text style={[head, { flex: 1 }]}>{ex.type === 'Timed' ? 'TIME' : 'REPS'}</Text>
+        {kmOn ? <Text style={[head, { flex: 1 }]}>KM</Text> : null}
         {ex.sets.length > 1 ? <View style={{ width: 38 }} /> : null}
       </View>
       {ex.sets.map((s, i) => (
@@ -158,7 +160,8 @@ export function Stepped({ ex, onChange, hideRest }: P & { hideRest?: boolean }) 
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: 8, paddingRight: 8, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.035)' }}>
             <Text style={[valText, { width: 36, color: c.muted }]}>{i + 1}</Text>
             {ex.type === 'Weighted' ? <Stepper roomy tight={ex.sets.length > 1} label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
-            <Stepper roomy={ex.type === 'Weighted'} tight={ex.sets.length > 1} stretch={ex.type !== 'Weighted'} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
+            <Stepper roomy={ex.type === 'Weighted' || kmOn} tight={ex.sets.length > 1} stretch={ex.type !== 'Weighted' && !kmOn} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
+            {kmOn ? <Stepper roomy tight={ex.sets.length > 1} label="distance" value={s.w} onChange={(n) => upd(i, 'w', n)} step={0.5} lo={0} hi={100} unit=" km" /> : null}
             {/* remove this set: a button on its row, so no swipe is needed. A plan keeps at least one set. */}
             {ex.sets.length > 1 ? (
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${i + 1}`} onPress={() => onChange(ex.sets.filter((_, j) => j !== i))} hitSlop={4} style={{ width: 38, height: 52, alignItems: 'center', justifyContent: 'center' }}>

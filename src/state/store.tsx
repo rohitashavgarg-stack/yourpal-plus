@@ -28,6 +28,9 @@ type Ctx = {
   removeMember: (id: string) => void;
   pickerKind: 'main' | 'warm' | 'cool';
   setPickerKind: (k: 'main' | 'warm' | 'cool') => void;
+  /** the library shows its Main / Warm-up / Cool-down switch (when adding to a workout day) */
+  pickerSwitch: boolean;
+  setPickerSwitch: (b: boolean) => void;
   closeSheet: () => void;
   done: Record<string, boolean>;
   markDone: (memberId: string, v: boolean) => void;
@@ -76,6 +79,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [fitnessView, setFitnessView] = useState('Current');
   const [removed, setRemoved] = useState<string[]>([]);
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
+  const [pickerSwitch, setPickerSwitch] = useState(false);
 
   const showToast = useCallback((m: string) => {
     setToast(m);
@@ -130,6 +134,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       removeMember: (id: string) => setRemoved((r) => (r.includes(id) ? r : [...r, id])),
       pickerKind,
       setPickerKind,
+      pickerSwitch,
+      setPickerSwitch,
       closeSheet: () => setSheet(null),
       done,
       markDone: (id, v) => setDone((d) => ({ ...d, [id]: v })),
@@ -153,7 +159,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
       clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, fitnessView, removed, pickerKind, memberPlans, draftJob],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, fitnessView, removed, pickerKind, pickerSwitch, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }

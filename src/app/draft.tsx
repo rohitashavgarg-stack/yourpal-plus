@@ -384,25 +384,10 @@ export default function Draft() {
             {cur === 'calories' ? (
               <>
                 <Head title="Set the calories" sub={first ? 'Worked out for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
-                <ActivityLevel value={actIdx} onChange={setActIdx} />
                 <View style={{ gap: 14 }}>
                   <View>
                     <Label hint={member ? 'From ' + first + '’s weight, goal and activity.' : undefined}>Calories a day</Label>
                     <Stepper label="Target" value={kcal.toLocaleString('en-IN')} unit="kcal" canMinus={kcal > 1000} canPlus={kcal < 4500} onMinus={() => { setKcalTouched(true); setKcal((x) => x - 50); }} onPlus={() => { setKcalTouched(true); setKcal((x) => x + 50); }} />
-                  </View>
-                  <Segmented items={Object.keys(MACROS)} value={macro} onChange={setMacro} />
-                  <View style={{ flexDirection: 'row', gap: 4 }}>
-                    <View style={{ flex: split.p, height: 8, borderRadius: 4, backgroundColor: c.good }} />
-                    <View style={{ flex: split.cb, height: 8, borderRadius: 4, backgroundColor: c.accent }} />
-                    <View style={{ flex: split.f, height: 8, borderRadius: 4, backgroundColor: '#FFB072' }} />
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    {[{ l: 'Protein', g: grams.p, col: c.good }, { l: 'Carbs', g: grams.cb, col: c.accent }, { l: 'Fat', g: grams.f, col: '#FFB072' }].map((x) => (
-                      <View key={x.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: x.col }} />
-                        <Text style={{ fontFamily: font.geist500, fontSize: 13.5, color: c.ink }}>{x.l + ' ' + x.g + ' g'}</Text>
-                      </View>
-                    ))}
                   </View>
                 </View>
               </>

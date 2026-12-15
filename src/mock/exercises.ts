@@ -1,9 +1,10 @@
-import type { LibItem } from '@/mock/data';
+import { library } from '@/mock/data';
+import type { LibItem, LibKind } from '@/mock/data';
 
 // The trainer's exercise library: about 110 exercises, each with a main muscle group, the equipment it needs and a type.
 export type ExType = 'Strength' | 'Bodyweight' | 'Cardio' | 'Core' | 'Mobility';
 export type SetRow = { a: string; kg: string; rest: number }; // a: reps, or seconds in a duration-based exercise; rest in seconds
-export type LibEx = LibItem & { group: string; type: ExType; custom?: boolean; timed?: boolean; secondary?: string[]; calories?: number; sets?: SetRow[] };
+export type LibEx = LibItem & { group: string; type: ExType; custom?: boolean; timed?: boolean; secondary?: string[]; calories?: number; sets?: SetRow[]; tips?: string; instructions?: string };
 
 export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Glutes', 'Core', 'Full body'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Band', 'Cardio machine'];
@@ -180,7 +181,41 @@ export const EXERCISES: LibEx[] = RAW.map(([name, group, equipment, type, more],
 /** The muscles an exercise also works, as the Create exercise page offers them. */
 export const SECONDARY = ['Abs', 'Back', 'Chest', 'Legs', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Calves', 'Core'];
 
-export type NewExercise = { name: string; group: string; secondary: string[]; calories?: number; mode: 'reps' | 'time'; sets: SetRow[] };
+export type NewExercise = { name: string; group: string; secondary: string[]; calories?: number; mode: 'reps' | 'time'; sets: SetRow[]; equipment?: string; tips?: string; instructions?: string; kind?: LibKind };
+
+/** An exercise by id: the main library, or a warm-up or cool-down the trainer made themselves. */
+export const findExercise = (id?: string): LibEx | undefined => {
+  const main = EXERCISES.find((x) => x.id === id);
+  if (main) return main;
+  const l = library.find((x) => x.id === id);
+  if (!l) return undefined;
+  // a built-in warm-up or cool-down is filled in with the same facts as any exercise the first time it is opened, so it can be edited too
+  if (!('group' in l)) {
+    const first = l.muscles.split(',')[0].trim();
+    const cardio = /treadmill|bike/i.test(l.equipment);
+    Object.assign(l, { group: first === 'Hips' ? 'Legs' : MUSCLES.includes(first) ? first : 'Full body', type: cardio ? 'Cardio' : 'Mobility', timed: /sec|min/.test(l.detail ?? ''), equipment: cardio ? 'Cardio machine' : l.equipment });
+  }
+  return l as LibEx;
+};
+// the short line a warm-up or cool-down shows in a list: its time, or its reps
+const lightDetail = (v: NewExercise) => (v.mode === 'time' ? (parseInt(v.sets[0]?.a, 10) || 30) + ' sec' : (parseInt(v.sets[0]?.a, 10) || 10) + ' reps');
+/** Changes an exercise in the library in place (the Edit button on its detail page). */
+export function updateExercise(id: string, v: NewExercise): LibEx | undefined {
+  const ex = findExercise(id);
+  if (!ex) return undefined;
+  const weighted = v.mode === 'reps' && v.sets.some((s) => (parseFloat(s.kg) || 0) > 0);
+  Object.assign(ex, { name: v.name, group: v.group, type: weighted ? 'Strength' : v.mode === 'time' ? 'Core' : ex.type === 'Strength' && v.mode === 'reps' ? 'Strength' : 'Bodyweight', muscles: [v.group, ...v.secondary].join(', '), timed: v.mode === 'time', secondary: v.secondary, calories: v.calories, sets: v.sets, equipment: v.equipment ?? '', tips: v.tips, instructions: v.instructions });
+  const kind = v.kind ?? ex.kind;
+  if (kind !== ex.kind) {
+    // moved to another part of the workout: it leaves one list and joins the other
+    const from = ex.kind === 'main' ? EXERCISES : library;
+    from.splice(from.indexOf(ex), 1);
+    ex.kind = kind;
+    (kind === 'main' ? EXERCISES : library).unshift(ex);
+  }
+  ex.detail = kind === 'main' ? undefined : lightDetail(v);
+  return ex;
+}
 /** An exercise made on the Create exercise page. It joins the library and shows first, marked as the trainer's own. */
 export function createExercise(v: NewExercise): LibEx {
   const weighted = v.mode === 'reps' && v.sets.some((s) => (parseFloat(s.kg) || 0) > 0);
@@ -190,14 +225,18 @@ export function createExercise(v: NewExercise): LibEx {
     group: v.group,
     type: weighted ? 'Strength' : v.mode === 'time' ? 'Core' : 'Bodyweight',
     muscles: [v.group, ...v.secondary].join(', '),
-    equipment: '',
-    kind: 'main',
+    equipment: v.equipment ?? '',
+    kind: v.kind ?? 'main',
     custom: true,
     timed: v.mode === 'time',
     secondary: v.secondary,
     calories: v.calories,
     sets: v.sets,
+    tips: v.tips,
+    instructions: v.instructions,
+    detail: v.kind && v.kind !== 'main' ? lightDetail(v) : undefined,
   };
-  EXERCISES.unshift(ex);
+  // a warm-up or cool-down joins the same library list, marked with its own kind
+  (ex.kind === 'main' ? EXERCISES : library).unshift(ex);
   return ex;
 }

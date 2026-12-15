@@ -55,13 +55,14 @@ export function WorkoutEditor({ log, first, onCancel, onSave, setBar }: { log: D
     return { ex, on: had || !logged, sets: had ? ex.sets.map((s) => ({ ...s })) : plan.map((s) => ({ ...s })) };
   }));
   const [mins, setMins] = useState(w.minutes || 45);
-  const { pickerCb, setPickerKind } = useStore();
+  const { pickerCb, setPickerKind, setPickerSwitch } = useStore();
   const patch = (i: number, f: (r: Row) => Row) => setRows((rs) => rs.map((r, k) => (k === i ? f(r) : r)));
   const setSet = (i: number, j: number, p: Partial<LoggedSet>) => patch(i, (r) => ({ ...r, sets: r.sets.map((s, k) => (k === j ? { ...s, ...p } : s)) }));
   const done = rows.filter((r) => r.on && r.sets.length).length;
   // Add an exercise opens the same exercise library page as building a plan; what is picked comes back as new exercises on this day
   const openLibrary = () => {
     setPickerKind('main');
+    setPickerSwitch(false);
     pickerCb.current = (ids) => {
       pickerCb.current = null;
       setRows((rs) => [...rs, ...ids.map((id) => {
@@ -179,7 +180,7 @@ export function MealEditSheet({ visible, onClose, meal, who, onSave }: { visible
           </Card>
           {adding ? (
             <View style={{ gap: 8 }}>
-              <Field solid value={q} onChangeText={setQ} placeholder="Search foods" accessibilityLabel="Search foods" leading={<Search size={18} color={c.muted} />} />
+              <Field glass value={q} onChangeText={setQ} placeholder="Search foods" accessibilityLabel="Search foods" leading={<Search size={18} color={c.muted} />} />
               {results.map((f) => (
                 <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={'Add ' + f.name + ', ' + f.serving + ', ' + f.kcal + ' kcal'} onPress={() => { haptic.pick(); setFoods((fs) => [...fs, { name: f.name, qty: f.serving, kcal: f.kcal, protein: f.protein, carbs: f.carbs ?? Math.round(((f.kcal - f.protein * 4) * 0.75) / 4), fat: f.fat ?? Math.round(((f.kcal - f.protein * 4) * 0.25) / 9), mark: f.mark }]); setAdding(false); setQ(''); }} style={{ minHeight: 52, borderRadius: 16, backgroundColor: c.surface2, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist600, fontSize: 14.5, color: c.ink }}>{f.name}</Text>

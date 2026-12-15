@@ -92,7 +92,8 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   const { planKind, setPlanKind } = useStore();
   const { threads: chatThreads } = useRepo();
   const unreadChats = chatThreads.reduce((a, t) => a + t.unread, 0); // messages waiting for a reply, shown on the Chat tab
-  const compactW = count * ACTIVE_W + 2 * (PAD - 2) + 2; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
+  const BW = hasLiquidGlass ? 0 : 2; // the 1 px border of the blur look (none on real glass)
+  const compactW = count * ACTIVE_W + 2 * (PAD - 2) + BW; // while scrolling the bar is only as wide as its icons: a 56 px slot each, 4 px round them, and the 1 px border
   const baseBottom = Math.max(insets.bottom - 6, 14);
   // On Plans the nav splits like a drop of liquid: the Plans tab folds away, and a capsule with Workout and Diet stretches out of the pill's right end on a thin neck that thins, snaps and lets it settle.
   // `split` (0 to 1) drives the pill; `emerge` (0 to 1, with a little overshoot so the neck really stretches before it snaps) drives the capsule and the neck.
@@ -116,7 +117,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     // on Plans the pill (Home, Members, Chat) takes three shares and the capsule (Workout, Diet) two, each a little wider
     const tabFull = (av - GAP - 4 * PAD - 2) / (3 + 2 * CAP_K);
     const tabW = tabFull - t * (tabFull - 44); // while scrolling each tab narrows to a 44 px icon slot, so the pill and the capsule pull in from their sides like the single bar does
-    const splitW = 3 * tabW + 2 * pad + 2;
+    const splitW = 3 * tabW + 2 * pad + BW;
     const capTab = CAP_K * tabFull - t * (CAP_K * tabFull - 44);
     const capW = 2 * capTab + 2 * pad; // no border, so no extra 2
     const w = normalW + (splitW - normalW) * sp;
@@ -125,12 +126,14 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const barLeft = Math.max(0, (av - group) / 2);
     return { t, h, pad, w, capW, barLeft };
   };
-  const seg = useDerivedValue(() => { const p = place(hidden?.value ?? 0, split.value, availW.value); return Math.max(0, (p.w - 2 * p.pad - 2) / (3 + (1 - split.value))); });
+  const seg = useDerivedValue(() => { const p = place(hidden?.value ?? 0, split.value, availW.value); return Math.max(0, (p.w - 2 * p.pad - BW) / (3 + (1 - split.value))); });
   const wrap = useAnimatedStyle(() => ({ bottom: baseBottom - 4 * (hidden?.value ?? 0) }));
   const bar = useAnimatedStyle(() => { const p = place(hidden?.value ?? 0, split.value, availW.value); return { width: p.w, marginLeft: p.barLeft, height: p.h, borderRadius: p.h / 2 }; });
+  // the selected pill is clipped by its own rounded frame, the same size as the glass, so it can never reach past the bar
+  const clip = useAnimatedStyle(() => ({ borderRadius: place(hidden?.value ?? 0, split.value, availW.value).h / 2 }));
   const hl = useAnimatedStyle(() => {
     const p = place(hidden?.value ?? 0, split.value, availW.value);
-    const sg = Math.max(0, (p.w - 2 * p.pad - 2) / (3 + (1 - split.value)));
+    const sg = Math.max(0, (p.w - 2 * p.pad - BW) / (3 + (1 - split.value)));
     const stretch = 1 + 0.22 * Math.min(Math.abs(tgt.value - idx.value), 1);
     const hh = p.h - 2 * p.pad;
     return { left: p.pad, width: sg, transform: [{ translateX: idx.value * sg }, { scaleX: stretch }], top: p.pad, height: hh, borderRadius: hh / 2, opacity: 1 - Math.min(split.value * 2, 1) };
@@ -164,7 +167,7 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
     const xp = p.barLeft + p.w;
     const a0 = spot(p, emerge.value).x;
     const g = a0 - xp;
-    if (g >= GAP || (split.value === 0 && emerge.value === 0)) return { d: '' };
+    if (hasLiquidGlass || g >= GAP || (split.value === 0 && emerge.value === 0)) return { d: '' }; // real glass has its own join; the dark neck is for the blur look
     const th = g <= 0 ? 1 : 1 - g / GAP;
     const nh = (p.h / 2) * 0.92 * th;
     const m = (xp + a0) / 2;
@@ -189,13 +192,16 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
         <Animated.View
           accessibilityRole="tablist"
           style={[
-            { overflow: 'hidden', borderWidth: hasLiquidGlass ? 0 : 1, borderColor: c.navLine, shadowColor: c.shadow, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
+            { overflow: 'hidden', borderWidth: hasLiquidGlass ? 0 : 1, borderColor: c.navLine, ...(hasLiquidGlass ? null : { shadowColor: c.shadow, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }) },
             bar,
           ]}
         >
-          <GlassBackdrop radius={32} frost={70} />
-          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,31,0.72)' }} />
-          <Animated.View style={[{ position: 'absolute', backgroundColor: `${c.btn}D6`, shadowColor: c.btn, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }, hl]} />
+          <GlassBackdrop radius={32} frost={70} uikit />
+          {/* the dark wash is for the blur look; real iOS liquid glass is left clean */}
+          {hasLiquidGlass ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,31,0.72)' }} />}
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }, clip]}>
+            <Animated.View style={[{ position: 'absolute', backgroundColor: `${c.btn}D6` }, hl]} />
+          </Animated.View>
           <Animated.View style={[{ flex: 1, flexDirection: 'row' }, pad]}>
             {routes.map((r, i) => (
               <TabItem
@@ -228,10 +234,13 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
         </Svg>
       </Animated.View>
       {/* one capsule for both kinds of plan: Workout and Diet side by side, the chosen one lit */}
-      <Animated.View accessibilityRole="tablist" pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', zIndex: 40, overflow: 'hidden', shadowColor: c.shadow, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }, capsuleStyle]}>
-        <GlassBackdrop radius={32} frost={70} />
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,31,0.72)' }} />
-        <Animated.View style={[{ position: 'absolute', backgroundColor: `${c.btn}D6`, shadowColor: c.btn, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }, capHl]} />
+      <Animated.View accessibilityRole="tablist" pointerEvents={onPlans ? 'auto' : 'none'} style={[{ position: 'absolute', zIndex: 40, overflow: 'hidden', ...(hasLiquidGlass ? null : { shadowColor: c.shadow, shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }) }, capsuleStyle]}>
+        <GlassBackdrop radius={32} frost={70} uikit />
+        {/* the dark wash is for the blur look; real iOS liquid glass is left clean */}
+        {hasLiquidGlass ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,31,0.72)' }} />}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }, clip]}>
+          <Animated.View style={[{ position: 'absolute', backgroundColor: `${c.btn}D6` }, capHl]} />
+        </Animated.View>
         <Animated.View style={[{ flex: 1, flexDirection: 'row' }, capPad]}>
           {kinds.map((g) => {
             const on = planKind === g.k;

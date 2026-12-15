@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGrad, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Sparkle } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SoftGlow } from '@/ui/Glass';
@@ -181,9 +181,11 @@ export function SectionBanner({ title, sub, kind, hue, onPress, center }: { titl
         </>
       ) : null}
       <View style={{ paddingRight: kind ? 96 : 0, gap: center ? 4 : 2, alignItems: center ? 'center' : undefined }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: center ? 10 : 4, alignSelf: center ? 'stretch' : undefined }}>
+          {center ? <><LinearGradient pointerEvents="none" colors={[c.white + '00', c.white]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, height: 1.5, borderRadius: 1 }} /><Sparkle size={16} color={c.white} fill={c.white} /></> : null}
           <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: center ? 26 : 20, lineHeight: center ? 34 : 28, letterSpacing: center ? -0.9 : -0.5, color: c.ink }}>{title}</Text>
           {onPress ? <ChevronRight size={18} color={c.muted} /> : null}
+          {center ? <><Sparkle size={16} color={c.white} fill={c.white} /><LinearGradient pointerEvents="none" colors={[c.white, c.white + '00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, height: 1.5, borderRadius: 1 }} /></> : null}
         </View>
         <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: center ? 'center' : undefined }}>{sub}</Text>
       </View>
@@ -197,11 +199,11 @@ export function SectionBand({ hue, backdrop, backdropHeight, children }: { hue: 
   const col = RAMP[hue].mid;
   const [box, setBox] = useState({ w: 0, h: 0 });
   // the colour and the drawing only cover the top of the section (about 30 percent, never less than the heading), and fade out below that
-  const bh = backdropHeight ?? Math.max(130, box.h * 0.3);
+  const bh = backdropHeight ?? Math.max(158, box.h * 0.3);
   return (
     <View
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={{ marginHorizontal: -16, marginTop: backdrop ? 36 : 28, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 16 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
+      style={{ marginHorizontal: -16, marginTop: backdrop ? 36 : 28, marginBottom: 0, paddingHorizontal: 16, paddingTop: backdrop ? 44 : 0, paddingBottom: backdrop ? 16 : 0, overflow: 'hidden' }}
     >
       {backdrop ? <LinearGradient pointerEvents="none" colors={[col + '00', col + '24', col + '10', col + '00']} locations={[0, 0.12, 0.6, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bh }} /> : null}
       {backdrop && box.w > 0 ? (

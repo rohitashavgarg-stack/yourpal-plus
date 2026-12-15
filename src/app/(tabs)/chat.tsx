@@ -5,7 +5,7 @@ import { useRepo } from '@/state/store';
 import { NewChatSheet } from '@/components/NewChatSheet';
 import { memberById } from '@/state/store';
 import { ChipRow, Txt } from '@/ui/primitives';
-import { InPageBar, ScreenShell } from '@/ui/Shell';
+import { InPageBar, ScreenShell, TopLeftGlow } from '@/ui/Shell';
 import { SearchRow, ThreadRow } from '@/components/dashboardCards';
 
 // One row of filters. (The "Unanswered" filter is gone: unread chats sit at the top of the list and carry their unread badge.)
@@ -28,7 +28,7 @@ export default function Chat() {
   }, [threads, chip, q]);
   const row = <ChipRow items={chips} active={chip} onPick={setChip} />;
   return (
-    <ScreenShell glowKey="chat" title="Chat" sticky={row} pinAfter={78}>
+    <ScreenShell backdrop={<TopLeftGlow />} title="Chat" sticky={row} pinAfter={78}>
       <View style={{ marginTop: 4, gap: 12 }}>
         <SearchRow placeholder="Search chats" filter={false} value={q} onChangeText={setQ} action={{ label: 'Start a conversation', icon: MessageSquarePlus, onPress: () => setNewOpen(true) }} />
         <InPageBar>{row}</InPageBar>

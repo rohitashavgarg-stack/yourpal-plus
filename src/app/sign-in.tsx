@@ -9,7 +9,7 @@ import { c, font, fontSizes } from '@/theme/tokens';
 import { COUNTRIES, Country, INDIA, flagUri, isValidNumber } from '@/mock/countries';
 import { useStore } from '@/state/store';
 import { Txt } from '@/ui/primitives';
-import { GlassBackdrop, ProgressiveBlur } from '@/ui/Glass';
+import { GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from '@/ui/Glass';
 import { Logo } from '@/ui/Logo';
 import { Field, FieldBox } from '@/ui/Field';
 import { OtpInput } from '@/ui/OtpInput';
@@ -40,9 +40,9 @@ function LoginButton({ label, onPress, disabled, ghost, icon }: { label: string;
         justifyContent: 'center',
         gap: 10,
         backgroundColor: solid ? c.white : 'transparent',
-        overflow: 'hidden',
+        overflow: !solid && hasLiquidGlass ? 'visible' : 'hidden',
         borderWidth: 1,
-        borderColor: solid ? c.white : ghost ? 'rgba(255,255,255,0.34)' : 'transparent',
+        borderColor: solid ? c.white : ghost && !hasLiquidGlass ? 'rgba(255,255,255,0.34)' : 'transparent',
         opacity: pressed ? 0.85 : 1,
       })}
     >
@@ -214,8 +214,9 @@ export default function SignIn() {
                   accessibilityLabel="Change phone number"
                   onPress={() => go('phone')}
                   hitSlop={8}
-                  style={{ height: 32, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}
+                  style={{ height: 32, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, overflow: 'hidden', backgroundColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.3)' }}
                 >
+                  {hasLiquidGlass ? <GlassBackdrop radius={16} /> : null}
                   <Pencil size={13} color={c.white} />
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.white }}>Change</Text>
                 </Pressable>

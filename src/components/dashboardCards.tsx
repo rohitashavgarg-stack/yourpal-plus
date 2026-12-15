@@ -1,11 +1,11 @@
 import React from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, ChevronRight, ClipboardList, Dumbbell, Flame, SlidersHorizontal, Search, Target, Trophy, Utensils, ArrowRight, Pin } from 'lucide-react-native';
+import { X as XIcon, Check, ChevronRight, ClipboardList, Dumbbell, Flame, SlidersHorizontal, Search, Target, Trophy, Utensils, ArrowRight, Pin } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
-import { CardEdge, GlassBackdrop, SoftGlow, hasLiquidGlass } from '@/ui/Glass';
+import { CardEdge, GlassBox, SoftGlow, hasLiquidGlass } from '@/ui/Glass';
 import { Avatar, PinButton, Button, Card, Hairline, LinkRow, MemberTile, Pill, ProgressBar, Ring, Sparkline, Txt } from '@/ui/primitives';
 import type { PtCard, Request, Thread } from '@/mock/data';
 import { Hero3D, HeroKind, Hue } from '@/components/SectionBanner';
@@ -14,19 +14,24 @@ export function SearchRow({ placeholder = 'Find a member', filter = true, value,
   // A glass field: a blur and a neutral tint, so a glow behind the page never colours it.
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-      <View style={{ flex: 1, height: 52, borderRadius: 24, borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)', overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
-        <GlassBackdrop radius={26} tint="rgba(26,31,40,0.62)" />
+      <GlassBox radius={26} tint="rgba(26,31,40,0.62)" style={{ flex: 1, height: 52, borderWidth: hasLiquidGlass ? 0 : 1, borderColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
         <View style={{ zIndex: 2 }}><Search size={20} color={c.muted} /></View>
-        <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B4BBC8" accessibilityLabel={placeholder} style={{ flex: 1, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, letterSpacing: 0, outlineStyle: 'none' } as never} />
-      </View>
+        <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B4BBC8" accessibilityLabel={placeholder} style={{ flex: 1, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, letterSpacing: 0, outlineStyle: 'none' } as never} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} />
+        {value ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => { onChangeText?.(''); }} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', zIndex: 2 }}>
+            <XIcon size={15} color={c.ink} strokeWidth={2.5} />
+          </Pressable>
+        ) : null}
+      </GlassBox>
       {action ? (
         <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, backgroundColor: c.white, opacity: pressed ? 0.85 : 1, alignItems: 'center', justifyContent: 'center' })}>
           <action.icon size={22} color={c.dark} />
         </Pressable>
       ) : filter ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Filters" style={{ width: 52, height: 52, borderRadius: 24, borderWidth: 1, borderColor: hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.12)', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-          <GlassBackdrop radius={26} tint="rgba(26,31,40,0.62)" />
-          <View style={{ zIndex: 2 }}><SlidersHorizontal size={20} color={c.ink} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Filters">
+          <GlassBox radius={26} tint="rgba(26,31,40,0.62)" style={{ width: 52, height: 52, borderWidth: hasLiquidGlass ? 0 : 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+            <SlidersHorizontal size={20} color={c.ink} />
+          </GlassBox>
         </Pressable>
       ) : null}
     </View>
@@ -464,7 +469,8 @@ export function ViewAllButton({ label, count, onPress, solid }: { label: string;
 
 export function SeeAllCard({ label, count, onPress, width = 150 }: { label: string; count: number; onPress: () => void; width?: number }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label + ', see all ' + count} onPress={onPress} style={{ width, alignSelf: 'stretch', minHeight: 140, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label + ', see all ' + count} onPress={onPress} style={{ width, alignSelf: 'stretch', minHeight: 140, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, overflow: 'hidden', backgroundColor: c.surface }}>
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.09)', 'rgba(255,255,255,0.03)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
         <ArrowRight size={20} color={c.ink} />
       </View>

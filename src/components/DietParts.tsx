@@ -75,38 +75,38 @@ export function MacroSplit({ p, c: cb, f }: { p: number; c: number; f: number })
 }
 
 // the calories as a dial of short ticks: the planned share is lit, the rest stays dim
-function Dial({ k, target }: { k: number; target: number }) {
+export function Dial({ k, target, unit = 'kcal', color = KCAL_COLOR, label }: { k: number; target: number; unit?: string; color?: string; label?: string }) {
   const N = 60, S = 112, cx = S / 2, R = 54, len = 8;
   const lit = Math.round(Math.min(1, target ? k / target : 0) * N);
   return (
-    <View accessible accessibilityLabel={'Planned ' + k + ' of ' + target + ' kcal'} style={{ width: S, height: S }}>
+    <View accessible accessibilityLabel={label ?? 'Planned ' + k + ' of ' + target + ' kcal'} style={{ width: S, height: S }}>
       <Svg width={S} height={S} viewBox={'0 0 ' + S + ' ' + S}>
         {Array.from({ length: N }, (_, i) => {
           const a = (i / N) * 2 * Math.PI - Math.PI / 2;
           const x1 = cx + (R - len) * Math.cos(a), y1 = cx + (R - len) * Math.sin(a);
           const x2 = cx + R * Math.cos(a), y2 = cx + R * Math.sin(a);
-          return <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={i < lit ? KCAL_COLOR : c.surface3} strokeWidth={2.4} strokeLinecap="round" />;
+          return <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={i < lit ? color : c.surface3} strokeWidth={2.4} strokeLinecap="round" />;
         })}
       </Svg>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: font.outfit600, fontSize: 26, lineHeight: 32, letterSpacing: -0.5, color: c.ink }}>{k.toLocaleString()}</Text>
         <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>{'of ' + target.toLocaleString()}</Text>
-        <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>kcal</Text>
+        <Text style={{ fontFamily: font.geist400, fontSize: 11, lineHeight: 15, color: c.muted }}>{unit}</Text>
       </View>
     </View>
   );
 }
 
 // one macro: its icon and grams on top, then a grid of dots that fills from the bottom as the day reaches the target
-function DotColumn({ Icon, label, v, target, col }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; v: number; target: number; col: string }) {
+export function DotColumn({ Icon, label, v, target, col, unit = 'g' }: { Icon: React.ComponentType<{ size?: number; color?: string }>; label: string; v: number; target: number; col: string; unit?: string }) {
   const COLS = 5, ROWS = 6, total = COLS * ROWS;
   const tone = col;
   const lit = Math.round(Math.min(1, target ? v / target : 0) * total);
   return (
-    <View accessible accessibilityLabel={label + ' ' + v + ' of ' + target + ' grams'} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+    <View accessible accessibilityLabel={label + ' ' + v + ' of ' + target + (unit === 'g' ? ' grams' : ' ' + unit)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Icon size={12} color={tone} />
-        <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, color: tone }}>{v + 'g'}</Text>
+        <Text style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, color: tone }}>{v + unit}</Text>
       </View>
       <View style={{ width: COLS * 8 - 3, flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
         {Array.from({ length: total }, (_, i) => {

@@ -24,7 +24,7 @@ export function Field({ error, leading, trailing, style, solid, glass, round, ..
   return (
     <View style={{ height: H }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: RAD + 4, borderWidth: 3, borderColor: col + '33' }, show]} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: H, borderRadius: RAD, borderWidth: 1, borderColor: glass ? (focus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.26)') : solid ? c.line : EDGE, backgroundColor: glass ? 'transparent' : solid ? (focus ? 'rgba(76,130,247,0.14)' : c.surface) : undefined, overflow: 'hidden', paddingHorizontal: 18, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: H, borderRadius: RAD, borderWidth: 1, borderColor: glass ? (hasLiquidGlass ? 'transparent' : focus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.26)') : solid ? c.line : EDGE, backgroundColor: glass ? 'transparent' : solid ? (focus ? 'rgba(76,130,247,0.14)' : c.surface) : undefined, overflow: 'hidden', paddingHorizontal: 18, gap: 10 }}>
         {glass ? <GlassBackdrop radius={RAD} frost={90} tint={focus ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.14)'} /> : solid ? null : <GlassBackdrop radius={radii.xl} tint="rgba(26,31,40,0.62)" />}
         {leading ? <View style={{ zIndex: 1 }}>{leading}</View> : null}
         <TextInput
@@ -38,7 +38,7 @@ export function Field({ error, leading, trailing, style, solid, glass, round, ..
             setFocus(false);
             rest.onBlur?.(e);
           }}
-          style={[{ flex: 1, fontFamily: font.geist500, fontSize: fontSizes.basePlus, color: c.ink, height: '100%', zIndex: 1, outlineStyle: 'none' } as never, style]}
+          style={[{ flex: 1, fontFamily: font.geist500, fontSize: fontSizes.basePlus, color: c.ink, height: '100%', minWidth: 0, zIndex: 1, outlineStyle: 'none' } as never, style]}
         />
         {trailing ? <View style={{ zIndex: 1 }}>{trailing}</View> : null}
       </View>
@@ -50,7 +50,7 @@ export function Field({ error, leading, trailing, style, solid, glass, round, ..
 // The box of a field without a text input (a button that looks like a field, like the country code).
 export function FieldBox({ children, style, solid, glass }: { children: React.ReactNode; style?: object; solid?: boolean; glass?: boolean }) {
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', height: solid ? 58 : 56, borderRadius: solid ? radii.md : radii.xl, borderWidth: 1, borderColor: glass ? 'rgba(255,255,255,0.26)' : solid ? c.line : EDGE, backgroundColor: glass ? 'transparent' : solid ? c.surface : undefined, overflow: 'hidden', paddingHorizontal: 14, gap: 8 }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', height: solid ? 58 : 56, borderRadius: solid ? radii.md : radii.xl, borderWidth: 1, borderColor: glass ? (hasLiquidGlass ? 'transparent' : 'rgba(255,255,255,0.26)') : solid ? c.line : EDGE, backgroundColor: glass ? 'transparent' : solid ? c.surface : undefined, overflow: glass && hasLiquidGlass ? 'visible' : 'hidden', paddingHorizontal: 14, gap: 8 }, style]}>
       {glass ? <GlassBackdrop radius={radii.md} frost={90} tint="rgba(255,255,255,0.14)" /> : solid ? null : <GlassBackdrop radius={radii.xl} tint="rgba(26,31,40,0.62)" />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 1 }}>{children}</View>
     </View>

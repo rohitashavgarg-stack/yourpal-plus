@@ -47,7 +47,7 @@ export function AttachPlanSheet({ plan, visible, onClose, onAttached, preselect 
       <SheetTitle title="Attach to members" sub={plan.name} onClose={onClose} />
       <View style={{ paddingHorizontal: 16, gap: 12, flex: 1 }}>
         <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.muted }}>Each member gets their own copy. Changing this plan later does not change what they already have.</Text>
-        <Field solid value={q} onChangeText={setQ} placeholder="Search members" accessibilityLabel="Search members" leading={<Search size={18} color={c.muted} />} />
+        <Field glass value={q} onChangeText={setQ} placeholder="Search members" accessibilityLabel="Search members" leading={<Search size={18} color={c.muted} />} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {FILTERS.map((x) => {
             const on = f === x.k;

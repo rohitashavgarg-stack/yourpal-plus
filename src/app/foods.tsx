@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Minus, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
@@ -16,6 +16,8 @@ import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
 import { BottomAction, PageHeader } from '@/ui/Shell';
 import { RangeSlider } from '@/ui/RangeSlider';
 import { goBack } from '@/ui/nav';
+import { GlassBox, LiquidSurface } from '@/ui/Glass';
+import { dismissKeyboardOnOutsideTouch } from '@/ui/keyboard';
 
 const K_MAX = 800, P_MAX = 60; // the top of the calories and protein sliders
 type FoodFilters = { mark: 'any' | 'veg' | 'egg' | 'non'; kcal: [number, number]; protein: [number, number] };
@@ -65,7 +67,7 @@ export default function Foods() {
 
   const list = foodLibrary.filter((x) => (cat === 'All' || x.cat === cat) && x.name.toLowerCase().includes(q.trim().toLowerCase()) && (ff.mark === 'any' || x.mark === ff.mark) && x.kcal >= ff.kcal[0] && x.kcal <= ff.kcal[1] && x.protein >= ff.protein[0] && x.protein <= ff.protein[1]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View onStartShouldSetResponderCapture={dismissKeyboardOnOutsideTouch} style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 12, paddingHorizontal: 16, paddingBottom: 160, gap: 12 }}>
       <View style={{ gap: 12 }}>
         {isNew ? (
@@ -74,10 +76,15 @@ export default function Foods() {
           </ScrollView>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: c.fill, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
-            <Search size={18} color={c.muted} />
-            <TextInput value={q} onChangeText={setQ} placeholder="Search foods" placeholderTextColor={c.muted} accessibilityLabel="Search foods" style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 15 }} />
-          </View>
+          <GlassBox radius={26} tint="rgba(255,255,255,0.1)" style={{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
+            <View style={{ zIndex: 2 }}><Search size={18} color={c.muted} /></View>
+            <TextInput value={q} onChangeText={setQ} placeholder="Search foods" placeholderTextColor={c.muted} accessibilityLabel="Search foods" returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 15 }} />
+            {q ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => { setQ(''); }} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', zIndex: 2 }}>
+                <X size={15} color={c.ink} strokeWidth={2.5} />
+              </Pressable>
+            ) : null}
+          </GlassBox>
           <Pressable accessibilityRole="button" accessibilityLabel={nff ? 'Filters, ' + nff + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: nff ? c.white : c.fill, borderWidth: 1, borderColor: nff ? c.white : c.line, alignItems: 'center', justifyContent: 'center' }}>
             <SlidersHorizontal size={20} color={nff ? c.dark : c.ink} />
             {nff ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.white }}>{nff}</Text></View> : null}
@@ -165,8 +172,9 @@ export default function Foods() {
       <BottomAction>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {/* adding your own food is a small round button beside the main one */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Add your own food" onPress={() => createOwn()} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#2A303B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-          <Plus size={24} color={c.ink} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Add your own food" onPress={() => createOwn()} style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'transparent', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <LiquidSurface radius={28} dark={0.25} />
+            <View style={{ zIndex: 1 }}><Plus size={24} color={c.ink} /></View>
         </Pressable>
         <View style={{ flex: 1, borderRadius: 28, backgroundColor: c.bg }}>
           <Button label={picked.length ? 'Add ' + picked.length + (picked.length === 1 ? ' food' : ' foods') : 'Pick foods to add'} height={56} disabled={!picked.length} onPress={done} />

@@ -7,7 +7,7 @@ import { c, font } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Avatar, Button, Card, Rail, Txt } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
-import { ScreenShell } from '@/ui/Shell';
+import { ScreenShell, TopLeftGlow } from '@/ui/Shell';
 import { NewMembersDeck } from '@/components/memberCards';
 import { TodoList, TodoRow } from '@/components/todayCards';
 import { Celebrate, SectionBand, SectionBanner } from '@/components/SectionBanner';
@@ -48,24 +48,6 @@ function Block({ title, sub, count, onPress, card, plain, glow, seeAllBottom, ch
         </Pressable>
       ) : null}
       {card ? <CardEdge radius={28} /> : plain ? <CardEdge radius={24} /> : null}
-    </View>
-  );
-}
-
-// A soft white light from the top left corner of Home, behind the greeting. It stays put while the page scrolls.
-function TopLeftGlow() {
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 460 }}>
-      <Svg width="100%" height="460">
-        <Defs>
-          <RadialGradient id="homeGlow" cx="0%" cy="0%" rx="95%" ry="75%" fx="0%" fy="0%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.2" />
-            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.07" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="460" fill="url(#homeGlow)" />
-      </Svg>
     </View>
   );
 }
@@ -183,7 +165,7 @@ export default function Dashboard() {
   ) : null;
   const sessionsNode = () => (live && isToday && sessions.length > 0 ? (
     <View {...mark('carried')}>
-      <Block title="Sessions to mark" count={sessions.length} sub="Waiting on you" onPress={() => router.push('/list/sessions' as never)}>
+      <Block seeAllBottom title="Sessions to mark" count={sessions.length} sub="Waiting on you" onPress={() => router.push('/list/sessions' as never)}>
         <Rail snap={330}>{sessions.slice(0, 5).map((p) => <PtActionCard key={p.memberId} p={p} />)}</Rail>
       </Block>
     </View>

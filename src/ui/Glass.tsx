@@ -1,6 +1,8 @@
 import React, { useId, useState } from 'react';
 import { LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { NativeGlassLayer } from './NativeGlassLayer';
+import { useNavigation } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGrad, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -16,6 +18,34 @@ try {
 }
 export const hasLiquidGlass = nativeGlass;
 
+// The system glass goes blank after its screen has been away (a tab switch detaches the native view), so it is built again each time the screen comes back.
+type Nav = { addListener?: (e: string, cb: () => void) => () => void };
+function useNav(): Nav | undefined {
+  try { return useNavigation() as unknown as Nav; } catch { return undefined; }
+}
+function useRefreshOnFocus() {
+  const [k, setK] = useState(0);
+  const nav = useNav();
+  React.useEffect(() => {
+    if (!nav?.addListener) return;
+    return nav.addListener('focus', () => setK((x) => x + 1));
+  }, [nav]);
+  return k;
+}
+// The system glass layer of a box (iOS 26): SwiftUI's glassEffect, behind the content.
+// Only a strong colour is passed on (a selected pill lit white, say). The light tints the blur look needs are left out: the system glass is shown as it is, with nothing of ours on it.
+function strongTint(t?: string): string | undefined {
+  if (!t) return undefined;
+  const m = /rgba?\([^)]*,\s*([\d.]+)\s*\)/.exec(t);
+  if (m) return parseFloat(m[1]) >= 0.5 ? t : undefined;
+  if (/^#[0-9a-f]{8}$/i.test(t)) return parseInt(t.slice(7), 16) / 255 >= 0.5 ? t : undefined;
+  return undefined;
+}
+function GlassLayer({ radius, tint }: { radius: number; tint?: string }) {
+  const k = useRefreshOnFocus();
+  return <NativeGlassLayer key={k} radius={radius} tint={strongTint(tint)} />;
+}
+
 // What makes a container read as glass on a dark page: a light sheen that runs from the top left corner, and a bright rim along the top edge.
 function Sheen({ radius, rim }: { radius: number; rim: boolean }) {
   return (
@@ -26,7 +56,32 @@ function Sheen({ radius, rim }: { radius: number; rim: boolean }) {
   );
 }
 
-export function GlassBackdrop({ radius, tint, frost }: { radius: number; tint?: string; frost?: number }) {
+// A glass container. On iOS 26 the container IS the system glass (the content is its child): glass drawn as a layer inside a clipped view loses its effect, so nothing clips it.
+// Elsewhere it is a clipped box with the blur behind the content. `tint` is for the phones and web without liquid glass.
+export function GlassBox({ radius, style, tint, children }: { radius: number; style?: import('react-native').StyleProp<import('react-native').ViewStyle>; tint?: string; children?: React.ReactNode }) {
+  if (nativeGlass) {
+    return (
+      <View style={[{ borderRadius: radius }, style]}>
+        <GlassLayer radius={radius} />
+        {children}
+      </View>
+    );
+  }
+  return (
+    <View style={[{ borderRadius: radius, overflow: 'hidden' }, style]}>
+      <GlassBackdrop radius={radius} tint={tint} />
+      {children}
+    </View>
+  );
+}
+
+// `uikit`: for a box whose size is animated by Reanimated (the tab bar). The SwiftUI layer does not follow those size changes, so the plain system glass view is used there.
+function UikitGlass({ radius }: { radius: number }) {
+  const k = useRefreshOnFocus();
+  return <GlassView key={k} glassEffectStyle="regular" colorScheme="dark" style={[StyleSheet.absoluteFill, { borderRadius: radius }]} pointerEvents="none" />;
+}
+
+export function GlassBackdrop({ radius, tint, frost, uikit }: { radius: number; tint?: string; frost?: number; uikit?: boolean }) {
   if (Platform.OS === 'web') {
     return (
       <>
@@ -38,17 +93,7 @@ export function GlassBackdrop({ radius, tint, frost }: { radius: number; tint?: 
       </>
     );
   }
-  if (nativeGlass) {
-    return (
-      <>
-        {frost ? <BlurView intensity={frost} tint="dark" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]} pointerEvents="none" /> : null}
-        {/* a light base so the container shows on a dark page, then the real glass on top with a tint */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, backgroundColor: 'rgba(255,255,255,0.07)' }} />
-        <GlassView glassEffectStyle="regular" tintColor={tint ?? (frost ? 'rgba(30,32,38,0.35)' : 'rgba(255,255,255,0.1)')} colorScheme="dark" style={[StyleSheet.absoluteFill, { borderRadius: radius }]} pointerEvents="none" />
-        <Sheen radius={radius} rim={false} />
-      </>
-    );
-  }
+  if (nativeGlass) return uikit ? <UikitGlass radius={radius} /> : <GlassLayer radius={radius} tint={tint} />;
   return (
     <>
       <BlurView intensity={frost ?? 55} tint="dark" style={{ position: 'absolute', inset: 0 } as never} />
@@ -60,7 +105,9 @@ export function GlassBackdrop({ radius, tint, frost }: { radius: number; tint?: 
 
 // Liquid glass for popups and menus: a strong blur of what is behind, a light tint, a soft highlight that fades down from the top edge, and a bright rim along the top that thins out
 // round the sides, so the surface reads as a thick pane of glass. Real iOS liquid glass where the phone has it. Put it as the first child of a rounded, clipped container.
-export function LiquidSurface({ radius, dark = 0.3 }: { radius: number; dark?: number }) {
+export function LiquidSurface({ radius, dark = 0.3, uikit }: { radius: number; dark?: number; uikit?: boolean }) {
+  // iOS 26: just the real liquid glass, lightly darkened. The fake highlight and rim below are for the phones and the web that have no liquid glass.
+  if (nativeGlass) return uikit ? <UikitGlass radius={radius} /> : <GlassLayer radius={radius} />;
   return (
     <>
       <GlassBackdrop radius={radius} frost={90} tint="rgba(255,255,255,0.06)" />

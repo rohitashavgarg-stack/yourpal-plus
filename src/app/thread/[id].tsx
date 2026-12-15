@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUp, ChevronLeft, Ellipsis, Plus } from 'lucide-react-native';
@@ -18,10 +18,10 @@ const GREY = c.muted;
 const lift = { shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 } as const;
 
 // The message bar of the member app's chat (ChatBar): a glass round button, a glass pill with the field, and a glass send button inside it.
-function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset }: { value: string; onChangeText: (t: string) => void; placeholder: string; onSend: () => void; onLeft: () => void; bottomInset: number }) {
+function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset, lift = 0 }: { value: string; onChangeText: (t: string) => void; placeholder: string; onSend: () => void; onLeft: () => void; lift?: number; bottomInset: number }) {
   const canSend = !!value.trim();
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10, paddingTop: 10, paddingHorizontal: 12, paddingBottom: bottomInset + 10 }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: lift, zIndex: 10, paddingTop: 10, paddingHorizontal: 12, paddingBottom: bottomInset + 10 }}>
       <ProgressiveBlur height={bottomInset + 86} edge="bottom" />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <Pressable
@@ -51,9 +51,8 @@ function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset
               accessibilityLabel="Send"
               disabled={!canSend}
               onPress={onSend}
-              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden' }}
+              style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginBottom: 4, overflow: 'hidden', backgroundColor: canSend ? c.btn : c.accentFill }}
             >
-              <GlassBackdrop radius={19} tint={canSend ? 'rgba(76,130,247,0.88)' : 'rgba(76,130,247,0.22)'} />
               <View style={{ zIndex: 2 }}>
                 <ArrowUp size={20} strokeWidth={2.4} color={canSend ? c.white : c.accent} />
               </View>
@@ -76,6 +75,14 @@ export default function Thread() {
   const [options, setOptions] = useState(false);
   const [muted, setMuted] = useState(false);
   const [disabled, setDisabled] = useState(false); // chat switched off for this member
+  // the keyboard's height: the message bar rides on top of it (the bar is absolutely placed, so padding on the page would not lift it)
+  const [kb, setKb] = useState(0);
+  React.useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillChangeFrame' : 'keyboardDidShow', (e) => setKb(Math.max(0, e.endCoordinates.height)));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const send = () => {
     if (!text.trim()) return;
     setMsgs((s) => [...s, { id: `n${s.length}`, from: 'trainer', text: text.trim() }]);
@@ -85,7 +92,7 @@ export default function Thread() {
   const headH = ins.top + 8 + 58 + 18 + 14; // the floating header
   const footH = Math.max(ins.bottom, 0) + 66; // the floating message bar
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: PAGE }}>
+    <View style={{ flex: 1, backgroundColor: PAGE }}>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingTop: ins.top + 8, paddingBottom: 10, alignItems: 'center' }}>
         <ProgressiveBlur height={headH + 28} edge="top" />
         <View accessibilityLabel={m.name} style={{ alignItems: 'center' }}>
@@ -111,7 +118,7 @@ export default function Thread() {
         keyExtractor={(i) => i.id}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: footH + 12, paddingBottom: headH + 12, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: (kb > 0 ? 66 + kb : footH) + 12, paddingBottom: headH + 12, gap: 12 }}
         ListFooterComponent={<View style={{ height: 8 }} />}
         renderItem={({ item, index }) =>
           item.from === 'system' ? (
@@ -157,7 +164,7 @@ export default function Thread() {
         </View>
       </Sheet>
       {disabled ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10, paddingTop: 12, paddingHorizontal: 16, paddingBottom: Math.max(ins.bottom, 0) + 12, gap: 10, alignItems: 'center' }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: kb, zIndex: 10, paddingTop: 12, paddingHorizontal: 16, paddingBottom: (kb > 0 ? 0 : Math.max(ins.bottom, 0)) + 12, gap: 10, alignItems: 'center' }}>
           <ProgressiveBlur height={Math.max(ins.bottom, 0) + 130} edge="bottom" />
           <Txt variant="sub" style={{ textAlign: 'center', color: GREY }}>Chat is disabled. You and {first} can’t send messages until you enable it.</Txt>
           <Pressable accessibilityRole="button" accessibilityLabel="Enable chat" onPress={() => { setDisabled(false); showToast('Chat enabled'); }} style={{ height: 48, alignSelf: 'stretch', borderRadius: 24, backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' }}>
@@ -165,8 +172,8 @@ export default function Thread() {
           </Pressable>
         </View>
       ) : (
-        <ChatBar value={text} onChangeText={setText} placeholder={`Message ${first}`} onSend={send} onLeft={() => showToast('Attachments are next')} bottomInset={Math.max(ins.bottom, 0)} />
+        <ChatBar value={text} onChangeText={setText} placeholder={`Message ${first}`} onSend={send} onLeft={() => showToast('Attachments are next')} bottomInset={kb > 0 ? 0 : Math.max(ins.bottom, 0)} lift={kb} />
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }

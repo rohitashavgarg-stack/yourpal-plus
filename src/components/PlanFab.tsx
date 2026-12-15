@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Pencil, Plus, Sparkles } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { CardEdge } from '@/ui/Glass';
@@ -13,7 +13,7 @@ import { useNavHidden } from '@/ui/navHide';
 
 const BTN = 48;
 const GAP = 12;
-const SPRING = { damping: 11, stiffness: 190, mass: 0.8 };
+const OPEN = { duration: 150, easing: Easing.out(Easing.cubic) }; // a short straight rise, no spring and no overshoot
 
 function Item({ p, dim, n, pink, label, a11y, onPress, children }: { p: { value: number }; dim: { value: number }; n: number; pink?: boolean; label: string; a11y: string; onPress: () => void; children: React.ReactNode }) {
   const lift = (BTN + GAP) * n;
@@ -21,7 +21,7 @@ function Item({ p, dim, n, pink, label, a11y, onPress, children }: { p: { value:
     const v = (p as { value: number }).value;
     const e = Math.max(v, 0);
     // starts squashed into the + (small and low), stretches tall as it rises, then settles at its own size
-    const stretch = 1 + Math.sin(Math.min(e, 1) * Math.PI) * 0.22;
+    const stretch = 1;
     return { opacity: Math.min(e * 3, 1) * Math.min((dim as { value: number }).value * 4, 1), transform: [{ translateY: (1 - e) * lift }, { scaleX: 0.3 + 0.7 * e }, { scaleY: (0.3 + 0.7 * e) * stretch }] };
   });
   return (
@@ -49,12 +49,12 @@ export function PlanFab({ baseBottom, aiLabel, handLabel, onAi, onHand }: { base
   const set = (on: boolean) => {
     try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch { /* no haptics */ }
     setOpen(on);
-    turn.value = withTiming(on ? 1 : 0, { duration: 200, easing: Easing.linear }); // a straight turn, no wobble
-    dim.value = withTiming(on ? 1 : 0, { duration: 180, easing: Easing.out(Easing.quad) });
-    if (on) { p1.value = withSpring(1, SPRING); p2.value = withDelay(70, withSpring(1, SPRING)); }
-    else { p2.value = withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) }); p1.value = withDelay(50, withTiming(0, { duration: 160, easing: Easing.in(Easing.quad) })); }
+    turn.value = withTiming(on ? 1 : 0, { duration: 150, easing: Easing.linear }); // a straight turn, no wobble
+    dim.value = withTiming(on ? 1 : 0, { duration: 140, easing: Easing.out(Easing.quad) });
+    if (on) { p1.value = withTiming(1, OPEN); p2.value = withDelay(40, withTiming(1, OPEN)); }
+    else { p2.value = withTiming(0, { duration: 110, easing: Easing.in(Easing.quad) }); p1.value = withDelay(30, withTiming(0, { duration: 110, easing: Easing.in(Easing.quad) })); }
   };
-  const go = (fn: () => void) => () => { set(false); setTimeout(fn, 120); };
+  const go = (fn: () => void) => () => { set(false); setTimeout(fn, 80); };
   // While the nav bar is shrunk (t = 1) it is 48 high and the + is the same 48, sitting in line right beside the pill and the capsule, 8 px from them.
   // At rest it floats above the nav bar at the right. An open menu always uses the resting place.
   const spot = useAnimatedStyle(() => {

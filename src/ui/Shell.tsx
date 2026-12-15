@@ -18,6 +18,25 @@ import { CardEdge, GlassBackdrop, ProgressiveBlur, hasLiquidGlass } from './Glas
 import { useShrinkOnScroll } from './navHide';
 import { Avatar, Txt } from './primitives';
 import { goBack } from './nav';
+import { dismissKeyboardOnOutsideTouch } from './keyboard';
+
+// A soft white light from the top left corner of Home, behind the greeting. It stays put while the page scrolls.
+export function TopLeftGlow() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 460 }}>
+      <Svg width="100%" height="460">
+        <Defs>
+          <RadialGradient id="homeGlow" cx="0%" cy="0%" rx="95%" ry="75%" fx="0%" fy="0%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.2" />
+            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0.07" />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="460" fill="url(#homeGlow)" />
+      </Svg>
+    </View>
+  );
+}
 
 export function Glow({ k }: { k: GlowKey }) {
   const rgb = glow[k];
@@ -56,11 +75,8 @@ export function GlassBtn({ children, onPress, label, size = 44, width }: { child
         borderRadius: r,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: c.shadow,
-        shadowOpacity: 0.35,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: 3 },
-        elevation: 3,
+        // real iOS glass lights its own edge; a drop shadow under it would be a second effect
+        ...(hasLiquidGlass ? null : { shadowColor: c.shadow, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 }),
         transform: [{ scale: pressed ? 0.94 : 1 }],
       })}
     >
@@ -198,7 +214,7 @@ export function ScreenShell({
   const heroTitle = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 90], [1, 0], Extrapolation.CLAMP), transform: [{ translateY: interpolate(y.value, [0, 90], [0, -14], Extrapolation.CLAMP) }] }));
   const heroArt = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, 80], [1, 0], Extrapolation.CLAMP), transform: [{ scale: interpolate(y.value, [0, 90], [1, 0.78], Extrapolation.CLAMP) }, { translateY: interpolate(y.value, [0, 90], [0, 10], Extrapolation.CLAMP) }] }));
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View onStartShouldSetResponderCapture={dismissKeyboardOnOutsideTouch} style={{ flex: 1, backgroundColor: c.bg }}>
       {glowKey ? <Glow k={glowKey} /> : null}
       {backdrop}
       {/* The blur sits behind the header (and the sticky bar when it is pinned) and fades out at the bottom: no hard edge, no solid bar. */}
@@ -218,6 +234,7 @@ export function ScreenShell({
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: top + 56, paddingBottom: 160 }}

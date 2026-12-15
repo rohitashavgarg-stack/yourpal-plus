@@ -43,6 +43,7 @@ export default function RootLayout() {
             <Stack.Screen name="assess" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="activity/[kind]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="food-detail" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="exercise-detail" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="list/[kind]" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="photo" options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
             <Stack.Screen name="streak/[m]" options={{ animation: 'slide_from_right' }} />

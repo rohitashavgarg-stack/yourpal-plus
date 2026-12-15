@@ -30,7 +30,7 @@ export default function NewPlan() {
   const who = editing ? memberById(memberParam as string) : null;
   const ins = useSafeAreaInsets();
   const GOALS = diet ? GOALS_DIET : GOALS_WORKOUT;
-  const steps = (diet ? ['basics', 'about', 'activity', 'food', 'health'] : ['basics', 'about', 'schedule', 'level']) as readonly ('basics' | 'about' | 'level' | 'schedule' | 'activity' | 'food' | 'health')[];
+  const steps = (diet ? ['basics', 'about', 'food', 'health'] : ['basics', 'about', 'schedule', 'level']) as readonly ('basics' | 'about' | 'level' | 'schedule' | 'activity' | 'food' | 'health')[];
   const [i, setI] = useState(0);
   const [goal, setGoal] = useState('Weight loss');
   const [level, setLevel] = useState('Intermediate');
@@ -206,13 +206,6 @@ export default function NewPlan() {
                 <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
               </View>
               <NumberUnit label="Plan duration" hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="8" z={30} />
-            </>
-          ) : null}
-
-          {cur === 'activity' ? (
-            <>
-              <Head title="How active are they?" sub="You can change this any time." />
-              <ActivityLevel value={actIdx} onChange={setActIdx} />
             </>
           ) : null}
 

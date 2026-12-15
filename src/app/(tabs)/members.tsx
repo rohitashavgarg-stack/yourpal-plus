@@ -6,7 +6,7 @@ import { Button, CapDivider, Chip, ChipRow, Rail, Txt } from '@/ui/primitives';
 import { ChoiceList, FilterSheet } from '@/components/FilterSheet';
 import { GOALS } from '@/features/assess/flow';
 import { c, font } from '@/theme/tokens';
-import { InPageBar, ScreenShell } from '@/ui/Shell';
+import { InPageBar, ScreenShell, TopLeftGlow } from '@/ui/Shell';
 import { MemberRailCard, SearchRow } from '@/components/dashboardCards';
 import { MemberListCard } from '@/components/memberCards';
 
@@ -85,7 +85,7 @@ export default function Members() {
   const sorted = sort !== 'default' ? [{ key: 'sort:' + sort, label: SORTS.find((x) => x.k === sort)?.label ?? '', on: true, removable: true }] : [];
   const row = <ChipRow items={[filterChip, ...sorted, ...on, ...quick]} active="" onPick={(k) => (k.startsWith('sort:') ? setSort('default') : pick(k))} />;
   return (
-    <ScreenShell glowKey="members" title="Members" sticky={row} pinAfter={78}>
+    <ScreenShell backdrop={<TopLeftGlow />} title="Members" sticky={row} pinAfter={78}>
       <View style={{ marginTop: 4, gap: 12 }}>
         <SearchRow placeholder="Search members" filter={false} value={q} onChangeText={setQ} />
         <InPageBar>{row}</InPageBar>

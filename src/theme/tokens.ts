@@ -59,6 +59,7 @@ export const glow = {
   plans: '66,60,160',
   chat: '23,108,122',
   editor: '48,62,112',
+  white: '255,255,255',
 };
 
 export type GlowKey = keyof typeof glow;

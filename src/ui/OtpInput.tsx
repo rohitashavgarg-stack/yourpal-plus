@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { c, font, fontSizes, radii } from '@/theme/tokens';
-import { GlassBackdrop } from './Glass';
+import { GlassBackdrop, hasLiquidGlass } from './Glass';
 
 function Caret() {
   const o = useSharedValue(1);
@@ -30,11 +30,11 @@ export function OtpInput({ value, onChange, autoFocus, glass }: { value: string;
                 height: 58,
                 borderRadius: radii.md,
                 borderWidth: 1,
-                borderColor: glass ? (cur ? 'rgba(255,255,255,0.6)' : d ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.26)') : cur ? c.btn : d ? 'rgba(255,255,255,0.5)' : c.line,
+                borderColor: glass ? (cur ? 'rgba(255,255,255,0.6)' : hasLiquidGlass ? 'transparent' : d ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.26)') : cur ? c.btn : d ? 'rgba(255,255,255,0.5)' : c.line,
                 backgroundColor: glass ? 'transparent' : cur ? 'rgba(76,130,247,0.14)' : c.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
-                overflow: 'hidden',
+                overflow: glass && hasLiquidGlass ? 'visible' : 'hidden',
               }}
             >
               {glass ? <GlassBackdrop radius={radii.md} frost={90} tint={cur ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.14)'} /> : null}

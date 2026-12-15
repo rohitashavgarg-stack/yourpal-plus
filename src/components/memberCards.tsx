@@ -9,6 +9,7 @@ import { ArrowRight, Cake, Check, Crown, ChevronRight, EllipsisVertical, Mars, M
 import { c, font } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
 import { ContextMenu } from '@/ui/ContextMenu';
+import { NativeMenu, hasNativeMenu } from '@/ui/NativeMenu';
 import type { Member } from '@/mock/data';
 import { Avatar, Button, PinButton, Txt } from '@/ui/primitives';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
@@ -28,6 +29,11 @@ export function MemberListCard({ m }: { m: Member }) {
   const { showToast, pinned: pins, togglePin } = useStore();
   const pinned = pins.includes(m.id);
   const setPinned = (_: (p: boolean) => boolean) => togglePin(m.id);
+  const menuItems = [
+    { label: pinned ? 'Unpin member' : 'Pin member', Icon: Pin, onPress: () => { setPinned((p) => !p); setMenu(false); } },
+    { label: 'Call', Icon: Phone, onPress: () => { setMenu(false); showToast('Calling ' + m.name); } },
+    { label: 'Chat', Icon: MessageSquare, onPress: () => { setMenu(false); router.push('/thread/' + m.id); } },
+  ];
   const act = activityFor(m);
   const behind = m.plan ? behindGap(m) : null;
   const ptLeft = m.pt && m.left != null;
@@ -106,21 +112,28 @@ export function MemberListCard({ m }: { m: Member }) {
         ) : null}
         <CardEdge radius={24} />
       </View>
+      {hasNativeMenu ? (
+        <View style={{ position: 'absolute', top: 6, right: 6, zIndex: 5 }}>
+          <NativeMenu items={menuItems}>
+            <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+              <EllipsisVertical size={18} color={c.ink} />
+            </View>
+          </NativeMenu>
+        </View>
+      ) : (
       <Pressable accessibilityRole="button" accessibilityLabel={'More for ' + m.name} onPress={() => setMenu((v) => !v)} style={{ position: 'absolute', top: 6, right: 6, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
-        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.surface2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', opacity: menu ? 0 : 1 }}>
           <EllipsisVertical size={18} color={c.ink} />
         </View>
       </Pressable>
+      )}
       {menu ? (
         <>
           <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(false)} style={{ position: 'absolute', top: -2000, left: -2000, right: -2000, bottom: -2000, zIndex: 10 }} />
           <ContextMenu
-            style={{ right: 10, top: 48 }}
-            items={[
-              { label: pinned ? 'Unpin member' : 'Pin member', Icon: Pin, onPress: () => { setPinned((p) => !p); setMenu(false); } },
-              { label: 'Call', Icon: Phone, onPress: () => { setMenu(false); showToast('Calling ' + m.name); } },
-              { label: 'Chat', Icon: MessageSquare, onPress: () => { setMenu(false); router.push('/thread/' + m.id); } },
-            ]}
+            morph={{ top: 10, right: 10, size: 36, radius: 12 }}
+            onClose={() => setMenu(false)}
+            items={menuItems}
           />
         </>
       ) : null}
