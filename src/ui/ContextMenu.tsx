@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeOut, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { MoreHorizontal } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { LiquidSurface, hasLiquidGlass } from '@/ui/Glass';
@@ -19,7 +19,7 @@ export function ContextMenu({ items, style, width = 264, morph, onClose }: { ite
   const flat = (StyleSheet.flatten(style) ?? {}) as ViewStyle;
   const origin = (flat.bottom != null ? 'bottom ' : 'top ') + (flat.left != null && flat.right == null ? 'left' : 'right');
   const p = useSharedValue(0);
-  React.useEffect(() => { haptic.open(); p.value = withTiming(1, { duration: 280, easing: Easing.bezier(0.32, 0.72, 0, 1) }); }, [p]);
+  React.useEffect(() => { haptic.open(); p.value = withSpring(1, { damping: 17, stiffness: 260, mass: 0.8 }); }, [p]); // the small bounce of the iPhone menus
   const grow = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 2.5), transform: [{ scale: 0.3 + 0.7 * p.value }] }));
   const fade = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.value - 0.55) * 2.2) }));
   const sz = morph?.size ?? 44;

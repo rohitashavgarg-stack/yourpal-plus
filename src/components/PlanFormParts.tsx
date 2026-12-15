@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { haptic } from '@/ui/haptic';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Check, ChevronDown, Minus, Plus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
@@ -51,7 +52,7 @@ export const UNIT_DAYS: Record<string, number> = { Days: 1, Weeks: 7, Months: 30
 // minus, the number, plus
 export function Stepper({ label, value, unit, onMinus, onPlus, canMinus = true, canPlus = true, hint }: { label: string; value: string; unit?: string; onMinus: () => void; onPlus: () => void; canMinus?: boolean; canPlus?: boolean; hint?: string }) {
   const Btn = ({ I, on, press, name }: { I: typeof Plus; on: boolean; press: () => void; name: string }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={name + ' ' + label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name + ' ' + label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={() => { haptic.pick(); press(); }} hitSlop={4} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
       <I size={20} color={c.ink} />
     </Pressable>
   );

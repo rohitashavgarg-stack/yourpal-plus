@@ -10,11 +10,21 @@ export const hasNativeMenu = true;
 // SF Symbol for a row, from the words in its label
 function symbol(label: string): string | undefined {
   const l = label.toLowerCase();
+  if (/change time|time/.test(l)) return 'clock';
+  if (/note/.test(l)) return 'note.text';
+  if (/workout tip|tip/.test(l)) return 'lightbulb';
+  if (/copy (to|from)/.test(l)) return 'doc.on.doc';
+  if (/profile/.test(l)) return 'person.crop.circle';
+  if (/unmute/.test(l)) return 'bell';
+  if (/mute/.test(l)) return 'bell.slash';
+  if (/unread/.test(l)) return 'envelope.badge';
+  if (/disable chat/.test(l)) return 'xmark.bubble';
+  if (/enable chat/.test(l)) return 'bubble.left';
   if (/delete|remove/.test(l)) return 'trash';
   if (/unpin/.test(l)) return 'pin.slash';
   if (/pin/.test(l)) return 'pin';
   if (/details|info/.test(l)) return 'info.circle';
-  if (/edit|rename|time|note/.test(l)) return 'pencil';
+  if (/edit|rename/.test(l)) return 'pencil';
   if (/replace|swap/.test(l)) return 'arrow.triangle.2.circlepath';
   if (/duplicate|copy/.test(l)) return 'plus.square.on.square';
   if (/move up|up/.test(l)) return 'arrow.up';

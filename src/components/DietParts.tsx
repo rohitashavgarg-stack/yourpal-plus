@@ -1,4 +1,5 @@
 import React from 'react';
+import { haptic } from '@/ui/haptic';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { Droplet, Drumstick, Minus, Plus, Wheat } from 'lucide-react-native';
@@ -125,7 +126,7 @@ export function DotColumn({ Icon, label, v, target, col, unit = 'g' }: { Icon: R
 export function DaySummary({ day, kcalTarget, preset, onKcal, onPreset, readOnly }: { day: { k: number; p: number; c: number; f: number }; kcalTarget: number; preset: string; onKcal: (v: number) => void; onPreset: (v: string) => void; readOnly?: boolean }) {
   const t = targetsFor(kcalTarget, preset);
   const Step = ({ I, on, press, name }: { I: typeof Plus; on: boolean; press: () => void; name: string }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: !on }} disabled={!on} onPress={() => { haptic.pick(); press(); }} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
       <I size={18} color={c.ink} />
     </Pressable>
   );

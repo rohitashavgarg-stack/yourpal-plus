@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { haptic } from '@/ui/haptic';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { BarChart3, Minus, Plus, Trash2 } from 'lucide-react-native';
@@ -28,8 +29,8 @@ function RoundBtn({ onPress, children, label, hold }: { onPress: () => void; chi
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
-      onLongPress={hold ? () => { stop(); t.current = setInterval(onPress, 120); } : undefined}
+      onPress={() => { haptic.pick(); onPress(); }}
+      onLongPress={hold ? () => { stop(); t.current = setInterval(() => { haptic.pick(); onPress(); }, 120); } : undefined}
       onPressOut={stop}
       hitSlop={6} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#3A4252', alignItems: 'center', justifyContent: 'center' }}
     >

@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { FlatList, Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowUp, ChevronLeft, Ellipsis, Plus } from 'lucide-react-native';
+import { ArrowUp, Bell, BellOff, ChevronLeft, Ellipsis, Mail, MessageSquareOff, Plus, UserRound } from 'lucide-react-native';
 import { c, font, fontSizes, radii } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
 import { thread as seed, Msg } from '@/mock/data';
 import { Avatar, Txt } from '@/ui/primitives';
-import { GlassBtn } from '@/ui/Shell';
-import { Sheet, SheetTitle } from '@/ui/Overlays';
+import { GlassBtn, GlassFace } from '@/ui/Shell';
+import { ContextMenu, type MenuItem } from '@/ui/ContextMenu';
+import { NativeMenu, hasNativeMenu } from '@/ui/NativeMenu';
 import { GlassBackdrop, ProgressiveBlur } from '@/ui/Glass';
 
 const PAGE = c.bg; // the chat page follows the app (dark)
@@ -18,6 +19,15 @@ const GREY = c.muted;
 const lift = { shadowColor: c.shadow, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 } as const;
 
 // The message bar of the member app's chat (ChatBar): a glass round button, a glass pill with the field, and a glass send button inside it.
+function GlassBtnFace({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
+      <GlassFace radius={22} />
+      {children}
+    </View>
+  );
+}
+
 function ChatBar({ value, onChangeText, placeholder, onSend, onLeft, bottomInset, lift = 0 }: { value: string; onChangeText: (t: string) => void; placeholder: string; onSend: () => void; onLeft: () => void; lift?: number; bottomInset: number }) {
   const canSend = !!value.trim();
   return (
@@ -75,6 +85,12 @@ export default function Thread() {
   const [options, setOptions] = useState(false);
   const [muted, setMuted] = useState(false);
   const [disabled, setDisabled] = useState(false); // chat switched off for this member
+  const menuItems: MenuItem[] = [
+    { label: 'View profile', Icon: UserRound, onPress: () => { setOptions(false); router.push('/member/' + m.id); } },
+    { label: muted ? 'Unmute chat' : 'Mute chat', Icon: muted ? Bell : BellOff, onPress: () => { setOptions(false); setMuted(!muted); showToast(muted ? 'Chat unmuted' : 'Chat muted'); } },
+    { label: 'Mark as unread', Icon: Mail, onPress: () => { setOptions(false); showToast('Marked as unread'); } },
+    { label: disabled ? 'Enable chat' : 'Disable chat', Icon: MessageSquareOff, dividerBefore: true, danger: !disabled, onPress: () => { setOptions(false); setDisabled(!disabled); showToast(disabled ? 'Chat enabled' : 'Chat disabled for ' + first); } },
+  ];
   // the keyboard's height: the message bar rides on top of it (the bar is absolutely placed, so padding on the page would not lift it)
   const [kb, setKb] = useState(0);
   React.useEffect(() => {
@@ -109,7 +125,13 @@ export default function Thread() {
           <GlassBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}><ChevronLeft size={20} color={DARK} /></GlassBtn>
         </View>
         <View style={{ position: 'absolute', right: 16, top: ins.top + 8 }}>
-          <GlassBtn label="Chat options" onPress={() => setOptions(true)}><Ellipsis size={20} color={DARK} /></GlassBtn>
+          {hasNativeMenu ? (
+            <NativeMenu items={menuItems}>
+              <GlassBtnFace><Ellipsis size={20} color={DARK} /></GlassBtnFace>
+            </NativeMenu>
+          ) : (
+            <GlassBtn label="Chat options" onPress={() => setOptions((v) => !v)}><Ellipsis size={20} color={DARK} /></GlassBtn>
+          )}
         </View>
       </View>
       <FlatList
@@ -148,21 +170,12 @@ export default function Thread() {
           )
         }
       />
-      <Sheet visible={options} onClose={() => setOptions(false)}>
-        <SheetTitle title="Chat options" sub={m.name} onClose={() => setOptions(false)} />
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          {[
-            { l: 'View ' + first + '’s profile', run: () => { setOptions(false); router.push('/member/' + m.id); } },
-            { l: muted ? 'Unmute this chat' : 'Mute this chat', run: () => { setOptions(false); setMuted(!muted); showToast(muted ? 'Chat unmuted' : 'Chat muted'); } },
-            { l: 'Mark as unread', run: () => { setOptions(false); showToast('Marked as unread'); } },
-            { l: disabled ? 'Enable chat' : 'Disable chat', run: () => { setOptions(false); setDisabled(!disabled); showToast(disabled ? 'Chat enabled' : 'Chat disabled for ' + first); } },
-          ].map((o) => (
-            <Pressable key={o.l} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={{ minHeight: 52, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: c.line }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 16, color: c.ink }}>{o.l}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </Sheet>
+      {options && !hasNativeMenu ? (
+        <>
+          <Pressable accessibilityLabel="Close menu" onPress={() => setOptions(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }} />
+          <ContextMenu morph={{ top: ins.top + 8, right: 16, size: 44, radius: 22 }} onClose={() => setOptions(false)} items={menuItems} />
+        </>
+      ) : null}
       {disabled ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: kb, zIndex: 10, paddingTop: 12, paddingHorizontal: 16, paddingBottom: (kb > 0 ? 0 : Math.max(ins.bottom, 0)) + 12, gap: 10, alignItems: 'center' }}>
           <ProgressiveBlur height={Math.max(ins.bottom, 0) + 130} edge="bottom" />

@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Pencil, Plus, Sparkles } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { CardEdge } from '@/ui/Glass';
+import { GlassBackdrop } from '@/ui/Glass';
 import { useNavHidden } from '@/ui/navHide';
 
 // The small + above the nav bar. Tap it and it turns into a cross while two buttons pour out of it, one after the other: they start as a blob inside the + and
@@ -26,11 +25,10 @@ function Item({ p, dim, n, pink, label, a11y, onPress, children }: { p: { value:
   });
   return (
     <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', right: 0, width: 280, flexDirection: 'row', justifyContent: 'flex-end', bottom: lift + BTN + GAP, transformOrigin: 'right bottom' } as never, st]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ height: BTN, borderRadius: BTN / 2, paddingLeft: 8, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden', backgroundColor: pink ? '#B4478E' : c.card }}>
-        {pink ? <LinearGradient pointerEvents="none" colors={['#8E3A8A', '#E0709E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} /> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ height: BTN, borderRadius: BTN / 2, paddingLeft: 8, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden', backgroundColor: pink ? 'rgba(96,42,74,0.92)' : 'rgba(26,30,38,0.92)' }}>
+        <GlassBackdrop radius={BTN / 2} tint={pink ? 'rgba(224,112,158,0.62)' : 'rgba(255,255,255,0.1)'} />
         {children}
-        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: pink ? c.white : c.ink }}>{label}</Text>
-        {pink ? null : <CardEdge radius={BTN / 2} />}
+        <Text style={{ zIndex: 2, fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: pink ? c.white : c.ink }}>{label}</Text>
       </Pressable>
     </Animated.View>
   );
@@ -76,10 +74,10 @@ export function PlanFab({ baseBottom, aiLabel, handLabel, onAi, onHand }: { base
       </Animated.View>
       <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', width: BTN, height: BTN, zIndex: 46 }, spot]}>
         <Item p={p2} dim={dim} n={1} label={handLabel} a11y={handLabel} onPress={go(onHand)}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}><Pencil size={16} color={c.ink} /></View>
+          <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', zIndex: 2 }}><Pencil size={18} color={c.ink} /></View>
         </Item>
         <Item p={p1} dim={dim} n={0} pink label={aiLabel} a11y={aiLabel} onPress={go(onAi)}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={16} color={c.white} /></View>
+          <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', zIndex: 2 }}><Sparkles size={18} color={c.white} /></View>
         </Item>
         <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Close' : 'New plan'} accessibilityState={{ expanded: open }} onPress={() => set(!open)}>
           <View style={{ width: BTN, height: BTN, borderRadius: BTN / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: c.white, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>

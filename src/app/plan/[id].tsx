@@ -453,9 +453,9 @@ export default function PlanEditor() {
     <View style={{ flex: 1, gap: 6 }}>
       <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: c.muted }}>{label}</Text>
       <View style={{ height: 48, borderRadius: 24, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={'Less ' + label.toLowerCase()} onPress={() => value > lo && onChange(Math.max(lo, value - step))} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', opacity: value > lo ? 1 : 0.35 }}><Minus size={16} color={c.ink} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Less ' + label.toLowerCase()} onPress={() => { if (value > lo) { haptic.pick(); onChange(Math.max(lo, value - step)); } }} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', opacity: value > lo ? 1 : 0.35 }}><Minus size={16} color={c.ink} /></Pressable>
         <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{value}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={'More ' + label.toLowerCase()} onPress={() => value < hi && onChange(Math.min(hi, value + step))} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', opacity: value < hi ? 1 : 0.35 }}><Plus size={16} color={c.ink} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={'More ' + label.toLowerCase()} onPress={() => { if (value < hi) { haptic.pick(); onChange(Math.min(hi, value + step)); } }} hitSlop={4} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', opacity: value < hi ? 1 : 0.35 }}><Plus size={16} color={c.ink} /></Pressable>
       </View>
     </View>
   );
@@ -720,7 +720,7 @@ export default function PlanEditor() {
     setDayFlags((f) => ({ ...f, [d]: undefined }));
   };
   const dayItems = (d: number): MenuItem[] => [
-    { label: 'Copy from another day', Icon: Copy, onPress: () => { setDayMenu(null); setCopyFromFor(d); } },
+    { label: 'Copy from day', Icon: Copy, onPress: () => { setDayMenu(null); setCopyFromFor(d); } },
     diet
       ? { label: dayFlags[d] === 'cheat' ? 'Unmark cheat day' : 'Mark as cheat day', Icon: Cookie, onPress: () => { setDayMenu(null); setDayFlags((f) => ({ ...f, [d]: f[d] === 'cheat' ? undefined : 'cheat' })); showToast(dayFlags[d] === 'cheat' ? dn(d) + ' is a normal day again' : dn(d) + ' is a cheat day'); } }
       : { label: dayFlags[d] === 'rest' ? 'Unmark rest day' : 'Mark as rest day', Icon: Moon, onPress: () => { setDayMenu(null); if (dayFlags[d] === 'rest') { setDayFlags((f) => ({ ...f, [d]: undefined })); showToast(dn(d) + ' is a training day again'); } else { clearDay(d); setDayFlags((f) => ({ ...f, [d]: 'rest' })); showToast(dn(d) + ' is a rest day'); } } },
@@ -750,7 +750,7 @@ export default function PlanEditor() {
     { label: 'Rename', Icon: Pencil, onPress: () => { setMealMenu(null); setMealText(m.name); setRenameFor(m.id); } },
     { label: m.note ? 'Edit note' : 'Add a note', Icon: StickyNote, onPress: () => { setMealMenu(null); setMealText(m.note ?? ''); setNoteFor(m.id); } },
     { label: m.workout ? 'Edit workout tip' : 'Add a workout tip', Icon: Dumbbell, onPress: () => { setMealMenu(null); setMealText(m.workout ?? ''); setTipFor(m.id); } },
-    { label: 'Copy to other days', Icon: Copy, onPress: () => { setMealMenu(null); setCopyDays([]); setCopyFor(m.id); } },
+    { label: 'Copy to days', Icon: Copy, onPress: () => { setMealMenu(null); setCopyDays([]); setCopyFor(m.id); } },
     { label: 'Delete meal', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setMealMenu(null); setMeals((arr) => arr.filter((x) => x.id !== m.id)); showToast(m.name + ' deleted'); } },
   ];
   const overMeal = (pointerY: number) => Object.entries(mealRects.current).find(([, r]) => pointerY >= r.y && pointerY <= r.y + r.h)?.[0] ?? null;
@@ -787,7 +787,7 @@ export default function PlanEditor() {
       },
     },
     { label: 'Duplicate', Icon: Copy, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.flatMap((i) => (i.id === it.id ? [i, { ...i, id: foodStamp() }] : [i])) } : x))); showToast(it.name + ' duplicated'); } },
-    { label: 'Copy to another meal', Icon: StickyNote, onPress: () => { setFoodMenu(null); setCopyFood({ mealId: m.id, foodId: it.id }); } },
+    { label: 'Copy to meal', Icon: Copy, onPress: () => { setFoodMenu(null); setCopyFood({ mealId: m.id, foodId: it.id }); } },
     { label: 'Delete food', Icon: Trash2, danger: true, dividerBefore: true, onPress: () => { setFoodMenu(null); setMeals((arr) => arr.map((x) => (x.id === m.id ? { ...x, items: x.items.filter((i) => i.id !== it.id) } : x))); showToast(it.name + ' deleted'); } },
   ];
   const copyMeal = () => {
@@ -860,11 +860,11 @@ export default function PlanEditor() {
                   <MacroText p={e.p} c={e.c} f={e.f} size={12.5} plain />
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 18, backgroundColor: c.surface3 }}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={'Less of ' + f2.name} disabled={e.por <= 0.5} onPress={() => setPor(m.id, f2.id, Math.max(0.5, e.por - 0.5))} hitSlop={4} style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: e.por <= 0.5 ? 0.35 : 1 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'Less of ' + f2.name} disabled={e.por <= 0.5} onPress={() => { haptic.pick(); setPor(m.id, f2.id, Math.max(0.5, e.por - 0.5)); }} hitSlop={4} style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: e.por <= 0.5 ? 0.35 : 1 }}>
                         <Minus size={16} color={c.ink} />
                       </Pressable>
                       <Text style={{ minWidth: 76, textAlign: 'center', fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: c.ink }}>{(e.por === 1 ? '' : e.por + ' x ') + e.serving}</Text>
-                      <Pressable accessibilityRole="button" accessibilityLabel={'More of ' + f2.name} disabled={e.por >= 6} onPress={() => setPor(m.id, f2.id, Math.min(6, e.por + 0.5))} hitSlop={4} style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: e.por >= 6 ? 0.35 : 1 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={'More of ' + f2.name} disabled={e.por >= 6} onPress={() => { haptic.pick(); setPor(m.id, f2.id, Math.min(6, e.por + 0.5)); }} hitSlop={4} style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: e.por >= 6 ? 0.35 : 1 }}>
                         <Plus size={16} color={c.ink} />
                       </Pressable>
                     </View>
@@ -1365,9 +1365,12 @@ export default function PlanEditor() {
       {fromView && editing ? (
         <>
           {leaveAsk ? <Pressable accessibilityLabel="Close" onPress={closeLeave} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 60 }} /> : null}
-          <LiquidMorph top={ins.top + 8 + 6} open={leaveAsk} onOpen={() => (changed ? openLeave() : setEditing(false))} label="Cancel" closedSize={[88, 44]} openSize={[252, 142]} closed={<Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Cancel</Text>}>
+          <LiquidMorph top={ins.top + 8 + 6} open={leaveAsk} onOpen={() => (changed ? openLeave() : setEditing(false))} label="Cancel" closedSize={[88, 44]} openSize={[280, 182]} closed={<Text style={{ fontFamily: font.geist600, fontSize: 15, color: c.ink }}>Cancel</Text>}>
             <View style={{ padding: 16, gap: 14 }}>
-              <Text style={{ fontFamily: font.geist500, fontSize: 16, lineHeight: 23, color: c.ink }}>Are you sure you want to discard your changes?</Text>
+              <View style={{ gap: 4 }}>
+                <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>Discard changes?</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>Your edits to this plan will be lost. The plan goes back to how it was before you started editing.</Text>
+              </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Discard changes" onPress={() => { haptic.warn(); discard(); }} style={({ pressed }) => ({ height: 48, borderRadius: 24, backgroundColor: pressed ? 'rgba(255,122,112,0.22)' : 'rgba(255,122,112,0.14)', alignItems: 'center', justifyContent: 'center' })}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.red }}>Discard changes</Text>
               </Pressable>
