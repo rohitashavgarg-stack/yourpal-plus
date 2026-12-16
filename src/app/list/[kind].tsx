@@ -40,8 +40,8 @@ export default function ListPage() {
     }
     if (kind === 'reassess') {
       return {
-        filters: [['all', 'All'], ['overdue', 'Overdue'], ['soon', 'Coming up'], ['first', 'First assessment']] as [string, string][],
-        rows: dash.reassessments.filter((r) => byName(r.memberId) && (f === 'all' || (f === 'overdue' ? r.tone === 'warn' : f === 'soon' ? r.tone === 'accent' : r.kind.startsWith('First')))),
+        filters: [['all', 'All'], ['overdue', 'Overdue'], ['soon', 'Coming up'], ['first', 'Assessment']] as [string, string][],
+        rows: dash.reassessments.filter((r) => byName(r.memberId) && (f === 'all' || (f === 'overdue' ? r.tone === 'warn' : f === 'soon' ? r.tone === 'accent' : r.kind === 'Assessment'))),
       };
     }
     if (kind === 'requests') {

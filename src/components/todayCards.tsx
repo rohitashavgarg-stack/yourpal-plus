@@ -25,7 +25,7 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
         <SoftGlow color="#3CCB9A" size={320} opacity={0.32} />
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: -90, bottom: -120 }}>
-        <SoftGlow color="#4C82F7" size={300} opacity={0.22} />
+        <SoftGlow color="#2F6BEA" size={300} opacity={0.22} />
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', right: 10, top: 0 }}>
         <Hero3D kind="plans" hue="green" size={100} />
@@ -306,7 +306,7 @@ export function WeekStrip({ trained, total, replied, streak }: { trained: number
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <T label="Members who trained" big={trained + ' of ' + total} line="This week" from="#17463A" glow="#3CCB9A" Icon={Users} tint="#3CCB9A" bar={total ? trained / total : 0} />
-      <T label="Replied within a day" big={replied} line={streak + ' day streak'} from="#1B3358" glow="#4C82F7" Icon={MessageCircle} tint="#8FB2FF" LineIcon={Flame} lineTint="#FF9A4D" />
+      <T label="Replied within a day" big={replied} line={streak + ' day streak'} from="#1B3358" glow="#2F6BEA" Icon={MessageCircle} tint="#8FB2FF" LineIcon={Flame} lineTint="#FF9A4D" />
     </View>
   );
 }

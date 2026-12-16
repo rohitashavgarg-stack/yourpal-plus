@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronDown, ChevronUp, Dumbbell, Flame, HeartPulse, PersonStanding, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
+import { CalendarDays, Check, ChevronDown, ChevronUp, Dumbbell, Ban, Gauge, Repeat, UserRound, Flame, HeartPulse, PersonStanding, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberPlanKey, useRepo, useStore } from '@/state/store';
 import { plans as libraryPlans, threads } from '@/mock/data';
@@ -12,6 +12,7 @@ import { Avatar, Button, Card } from '@/ui/primitives';
 import { Field, NoteField } from '@/ui/Field';
 import { Segmented } from '@/ui/Segmented';
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
+import { DoneCircle } from '@/features/assess/CompletedStep';
 import { CardEdge } from '@/ui/Glass';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
@@ -290,7 +291,7 @@ export default function Draft() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Glow k="plans" />
+      <Glow k={stage === 'ready' || stage === 'working' ? 'pink' : 'plans'} rightOnly={stage === 'ready' || stage === 'working'} />
 
       {stage === 'steps' ? (
         <ScrollView key={cur} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 24, paddingHorizontal: 16, paddingBottom: 200, gap: 28 }}>
@@ -445,7 +446,7 @@ export default function Draft() {
           <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{first ? 'Drafting ' + first + '’s plan' : 'Drafting your plan'}</Text>
           <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>This takes a few seconds. You can keep working while it runs.</Text>
           <View style={{ alignSelf: 'stretch', gap: 6, flexDirection: 'row' }}>
-            {work.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k < n ? c.accent : c.track }} />)}
+            {work.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k < n ? c.btn : c.track }} />)}
           </View>
           <View style={{ alignSelf: 'stretch', gap: 14, marginTop: 8 }}>
             {work.map((s, k) => {
@@ -453,7 +454,7 @@ export default function Draft() {
               return (
                 <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: state === 'done' ? 0 : 2, borderColor: state === 'wait' ? c.line : c.accent, backgroundColor: state === 'done' ? c.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    {state === 'done' ? <Check size={14} color={c.dark} strokeWidth={3} /> : state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} /> : null}
+                    {state === 'done' ? <Check size={14} color={c.dark} strokeWidth={3} /> : state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.btn }} /> : null}
                   </View>
                   <Text style={{ fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: state === 'wait' ? c.muted : c.ink }}>{s}</Text>
                 </View>
@@ -466,82 +467,59 @@ export default function Draft() {
       {stage === 'ready' ? (
         <Animated.View entering={FadeIn.duration(200)} style={{ flex: 1 }}>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 16, paddingHorizontal: 16, paddingBottom: 220, gap: 16 }}>
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.goodFill, alignItems: 'center', justifyContent: 'center' }}>
-                  <Check size={15} color={c.good} />
-                </View>
-                <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: c.good }}>{attached.length ? (first && memberId ? 'Draft ready, given to ' + first : 'Draft ready, given to ' + attached.length + (attached.length === 1 ? ' member' : ' members')) : 'Draft ready'}</Text>
-              </View>
-              <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{plan.name}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{first ? first + ' sees nothing until you give it. Give it now, or open it to edit first.' : 'Give it to members now, or open it to edit first. A member sees nothing until you do.'}</Text>
+            <View style={{ alignItems: 'center', gap: 6, marginBottom: 10 }}>
+              <View style={{ width: 116, height: 116, alignItems: 'center', justifyContent: 'center' }}><View style={{ transform: [{ scale: 0.6 }] }}><DoneCircle rgb="236,72,153" /></View></View>
+              <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>AI plan created</Text>
+              <Text style={{ marginTop: 6, fontFamily: font.geist500, fontSize: 17, lineHeight: 25, color: c.muted, textAlign: 'center' }}>{plan.name.replace(/, (\d+) days?$/, (_m, n) => ', ' + n + (n === '1' ? ' day' : ' days') + ' a week')}</Text>
             </View>
 
-            {wk ? (
-              <Card pad={0}>
-                <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Dumbbell size={18} color={c.accent} />
-                  <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Workout plan</Text>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>{weeksN + ' weeks, ' + cycle + '-day cycle' + (twice ? ', twice a day' : '')}</Text>
+            {(() => {
+              const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+              const aboutLine = [gender, ageR + ' yrs', heightCm || heightMax ? rng(heightCm, heightMax) + ' cm' : '', weightKg || weightMax ? rng(weightKg, weightMax) + ' kg' : ''].filter(Boolean).join(', ');
+              const health = [...limits, ...conditions, injuryText.trim(), conditionText.trim()].filter(Boolean);
+              const rows: { k: string; v: string; Icon: React.ComponentType<{ size?: number; color?: string }> }[] = wk ? [
+                { k: 'Goal', v: goal, Icon: Target },
+                { k: 'About', v: aboutLine, Icon: UserRound },
+                { k: 'Training days', v: trainDays.map((on, d) => (on ? names[d] : '')).filter(Boolean).join(', ') + ', ' + mins + ' min' + (twice ? ', twice a day' : ''), Icon: CalendarDays },
+                { k: 'Plan length', v: weeksN + ' weeks, repeats every ' + cycle + ' days', Icon: Repeat },
+                { k: 'Level', v: level + (focus.length ? ', focus on ' + focus.join(', ').toLowerCase() : ''), Icon: Gauge },
+                { k: 'Equipment', v: equip, Icon: Dumbbell },
+                { k: 'Health notes', v: health.length ? health.join(', ') : 'None', Icon: HeartPulse },
+              ] : [
+                { k: 'Goal', v: goal, Icon: Target },
+                { k: 'About', v: aboutLine, Icon: UserRound },
+                { k: 'Calories', v: kcal.toLocaleString('en-IN') + ' kcal a day, ' + macro.toLowerCase(), Icon: Flame },
+                { k: 'Plan length', v: durDays + ' days, ' + meals + ' meals a day', Icon: Repeat },
+                { k: 'Food', v: [...foodPref, ...cuisines].join(', '), Icon: Utensils },
+                { k: 'Avoid', v: allergens.length ? allergens.join(', ') : 'Nothing', Icon: Ban },
+                { k: 'Health notes', v: health.length ? health.join(', ') : 'None', Icon: HeartPulse },
+              ];
+              return (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {rows.map((r) => (
+                      <View key={r.k} accessible accessibilityLabel={r.k + ', ' + r.v} style={{ flexBasis: '48%', flexGrow: 1, minHeight: 92, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 8, overflow: 'hidden' }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <r.Icon size={16} color={c.accent} />
+                          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.k}</Text>
+                        </View>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 22, color: c.ink }}>{r.v}</Text>
+                        <CardEdge radius={20} />
+                      </View>
+                    ))}
+                  </View>
                 </View>
-                {plan.days.map((d, k) => (
-                  <View key={k} style={{ minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-                    <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: font.geist600, fontSize: 12.5, color: c.ink }}>{d.day.slice(0, 3)}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 21, color: c.ink }}>{d.f}</Text>
-                      {twice ? <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>Then cardio and mobility, 3 exercises</Text> : null}
-                    </View>
-                    <Text style={{ fontFamily: font.geist400, fontSize: 13, color: c.muted }}>{d.count + ' exercises'}</Text>
-                  </View>
-                ))}
-                <CardEdge radius={24} />
-              </Card>
-            ) : (
-              <Card pad={16}>
-                <View style={{ gap: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Utensils size={18} color={c.good} />
-                    <Text style={{ flex: 1, fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Diet plan</Text>
-                    <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>{durDays + ' days, ' + meals + ' meals'}</Text>
-                  </View>
-                  <Text style={{ fontFamily: font.geist600, fontSize: 24, lineHeight: 31, letterSpacing: -0.5, color: c.ink }}>{kcal.toLocaleString('en-IN') + ' kcal a day'}</Text>
-                  <View style={{ flexDirection: 'row', gap: 4 }}>
-                    <View style={{ flex: split.p, height: 8, borderRadius: 4, backgroundColor: c.good }} />
-                    <View style={{ flex: split.cb, height: 8, borderRadius: 4, backgroundColor: c.accent }} />
-                    <View style={{ flex: split.f, height: 8, borderRadius: 4, backgroundColor: '#FFB072' }} />
-                  </View>
-                  <Text style={{ fontFamily: font.geist400, fontSize: 13.5, lineHeight: 20, color: c.muted }}>{'Protein ' + grams.p + ' g, carbs ' + grams.cb + ' g, fat ' + grams.f + ' g.'}</Text>
-                </View>
-                <CardEdge radius={24} />
-              </Card>
-            )}
-
-            <Card pad={16}>
-              <View style={{ gap: 12 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Sparkles size={18} color={c.accent} />
-                  <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>Why it chose this</Text>
-                </View>
-                {plan.reasons.map((r, k) => (
-                  <View key={k} style={{ flexDirection: 'row', gap: 10 }}>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.accent, marginTop: 8 }} />
-                    <Text style={{ flex: 1, fontFamily: font.geist400, fontSize: 14.5, lineHeight: 22, color: c.ink }}>{r}</Text>
-                  </View>
-                ))}
-              </View>
-              <CardEdge radius={24} />
-            </Card>
+              );
+            })()}
           </ScrollView>
         </Animated.View>
       ) : null}
 
-      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'Your draft'} sub={first ? (editing ? 'Editing for ' : 'For ') + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={leave} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
+      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'AI plan'} sub={first ? (editing ? 'Editing for ' : 'For ') + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={leave} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
 
       {stage === 'steps' ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, top: Math.max(ins.top, 0) + 8 + 56 + 4, zIndex: 25, flexDirection: 'row', gap: 4 }}>
-          {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.accent : c.track }} />)}
+          {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.btn : c.track }} />)}
         </View>
       ) : null}
 
@@ -553,8 +531,7 @@ export default function Draft() {
           </View>
         ) : stage === 'ready' ? (
           <View style={{ gap: 12 }}>
-            <Button label={attached.length ? 'Open and edit' : first && memberId ? 'Give to ' + first : 'Give to members'} kind="white" height={56} onPress={() => { if (attached.length) openDraft(); else if (memberId) { setAttached([memberId]); showToast(plan.name + ' given to ' + first + '. They see it now'); } else setAttachOpen(true); }} />
-            {attached.length ? null : <Button label="Open and edit first" kind="dark" height={52} onPress={openDraft} />}
+            <Button label="Open plan" kind="white" height={56} onPress={openDraft} />
           </View>
         ) : stage === 'working' ? (
           <Button label="Run in background" kind="dark" height={56} onPress={runInBackground} />

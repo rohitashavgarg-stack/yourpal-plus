@@ -228,7 +228,7 @@ export default function NewPlan() {
 
       <PageHeader title={'Step ' + (i + 1) + ' of ' + steps.length} sub={who ? 'Editing for ' + who.name.split(' ')[0] : diet ? 'Diet plan' : 'Workout plan'} close onBack={leave} extra={12} />
       <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, top: Math.max(ins.top, 0) + 8 + 56 + 4, zIndex: 25, flexDirection: 'row', gap: 4 }}>
-        {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.accent : c.track }} />)}
+        {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.btn : c.track }} />)}
       </View>
       <BottomAction>
         <View style={{ flexDirection: 'row', gap: 12 }}>

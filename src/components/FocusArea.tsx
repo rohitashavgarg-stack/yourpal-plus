@@ -47,7 +47,7 @@ export function FocusArea({ group, also = [], compact }: { group?: string; also?
       {all.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {all.map((m, i) => (
-            <View key={m} style={{ height: 34, borderRadius: 17, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: i < main.length ? 'rgba(76,130,247,0.14)' : c.surface2 }}>
+            <View key={m} style={{ height: 34, borderRadius: 17, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: i < main.length ? 'rgba(47,107,234,0.14)' : c.surface2 }}>
               <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: i < main.length ? c.accent : c.ink }}>{m}</Text>
             </View>
           ))}

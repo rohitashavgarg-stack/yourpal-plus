@@ -5,6 +5,7 @@ import { ChevronRight, ClipboardCheck } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
 import { reassessments } from '@/mock/data';
+import { assessName } from '@/mock/assessments';
 import { entriesFor, improvedCount, Entry } from '@/mock/assessments';
 import { Card } from '@/ui/primitives';
 import { CardEdge } from '@/ui/Glass';
@@ -21,7 +22,7 @@ function DoneCard({ e, mid }: { e: Entry; mid: string }) {
     <Pressable
       onPress={() => router.push(('/assessment/' + mid + '?n=' + e.n) as never)}
       accessibilityRole="button"
-      accessibilityLabel={'Assessment ' + e.n + ', ' + e.at + '. ' + headline}
+      accessibilityLabel={assessName(e.n) + ', ' + e.at + '. ' + headline}
       style={{ borderRadius: 28, backgroundColor: c.card, padding: 16, gap: 12, overflow: 'hidden' }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -29,7 +30,7 @@ function DoneCard({ e, mid }: { e: Entry; mid: string }) {
           <ClipboardCheck size={22} color={c.good} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>Assessment {e.n}</Text>
+          <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{assessName(e.n)}</Text>
           <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{e.at}</Text>
         </View>
         <ChevronRight size={18} color={c.muted} />
@@ -65,7 +66,7 @@ export function AssessmentHistoryBody({ id }: { id: string }) {
               <ClipboardCheck size={24} color={overdue ? '#F2994A' : c.muted} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>Assessment {entries.length + 1}</Text>
+              <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>{assessName(entries.length + 1)}</Text>
               <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: overdue ? c.amber : c.muted }}>{due ? due.status : 'In 4 days'}</Text>
             </View>
             <View style={{ height: 32, borderRadius: 16, paddingHorizontal: 12, backgroundColor: c.surface2, justifyContent: 'center' }}>

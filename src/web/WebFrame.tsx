@@ -45,7 +45,9 @@ function StatusBarMock() {
 
 // The demo controls: what the app shows (gym, empty or busy), how sets are entered, and a list of screens to jump to. Outside the phone on a wide screen.
 function SidePanel({ height }: { height: number }) {
-  const { programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, memberStage, setMemberStage, fitnessView, setFitnessView, pinned, setPinnedIds, showToast, signIn } = useStore();
+  const { role, setRole, programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, memberStage, setMemberStage, memberJourney, setMemberJourney, fitnessView, setFitnessView, healthData, setHealthData, achievements, setAchievements, pinned, setPinnedIds, showToast, signIn } = useStore();
+  const [who, setWho] = useState('Trainer');
+  useEffect(() => { if (memberJourney !== 'As the member is') setWho('Member'); }, [memberJourney]); // a new member opens with the member journey showing
   const go = (path: string) => router.navigate(path as never);
   const prog = programs.find((p) => p.id === programId)?.gym ?? 'Antimatter';
   return (
@@ -57,20 +59,28 @@ function SidePanel({ height }: { height: number }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 10 }}>
         <PanelCard icon={SlidersHorizontal} title="Trainer">
           <Choice label="Gym" options={programs.map((p) => p.gym.split(' ')[0])} value={prog.split(' ')[0]} onPick={(g) => setProgram(programs.find((p) => p.gym.split(' ')[0] === g)!.id)} />
+          <Choice label="Role" options={['Trainer', 'Head trainer']} value={role} onPick={(v) => setRole(v as 'Trainer' | 'Head trainer')} />
           <Choice label="Home" options={['Busy day', 'All caught up']} value={empty ? 'All caught up' : 'Busy day'} onPick={(v) => setEmpty(v === 'All caught up')} />
         </PanelCard>
-        <PanelCard icon={CalendarCheck} title="Trainer journey">
-          <Timeline label="Where the trainer is" value={journey} onPick={setJourney} steps={[
+        <PanelCard icon={CalendarCheck} title="Journey">
+          <Choice label="Whose journey" options={['Trainer', 'Member']} value={who} onPick={setWho} />
+          {who === 'Trainer' ? <Timeline label="Where the trainer is" value={journey} onPick={setJourney} steps={[
             { k: 'Members assigned', sub: 'Your gym assigns the first members' },
             { k: 'Needs assessment', sub: 'Who to assess first' },
             { k: 'Needs plans', sub: 'Plans, goals and diets to give' },
             { k: 'Running sessions', sub: 'Sessions, check-ins, the first weeks' },
             { k: 'Established', sub: 'Retention, renewals and trends' },
-          ]} />
+          ]} /> : <Timeline label="Where the member is" value={memberJourney} onPick={(k) => setMemberJourney(k === memberJourney ? 'As the member is' : k)} steps={[
+            { k: 'New member', sub: 'Assessment pending' },
+            { k: 'Assessed', sub: 'The full page opens, plans any time' },
+            { k: 'All done', sub: 'Both plans given' },
+          ]} />}
         </PanelCard>
         <PanelCard icon={UserRound} title="Member page">
           <Choice label="Stage" options={['Auto', 'Getting started', 'On track', 'Behind', 'Away', 'Goal reached', 'Paused', 'Expired']} value={memberStage} onPick={setMemberStage} />
           <Choice label="Top card" options={['Current', 'Fitness score']} value={fitnessView} onPick={setFitnessView} />
+          <Choice label="Achievements" options={['Shown', 'Hidden']} value={achievements ? 'Shown' : 'Hidden'} onPick={(v) => setAchievements(v === 'Shown')} />
+          <Choice label="Health Connect data" options={['Shown', 'Hidden']} value={healthData ? 'Shown' : 'Hidden'} onPick={(v) => setHealthData(v === 'Shown')} />
         </PanelCard>
         <PanelCard icon={Users} title="Members">
           <Choice label="Pinned at the top" options={["Three", "One", "None"]} value={pinned.length === 0 ? "None" : pinned.length === 1 ? "One" : "Three"} onPick={(v) => setPinnedIds(v === "None" ? [] : v === "One" ? ["aarav"] : ["aarav", "diya", "kabir"])} />

@@ -12,12 +12,15 @@ export const testsFor = (kg: number, seed: number): Test[] => [
   { key: 'pulse', name: 'Resting heart rate', unit: 'bpm', before: 78, now: 74, better: 'down' },
 ];
 
+// the first one is the Assessment, every one after it is a Reassessment counted from 1
+export const assessName = (n: number) => (n <= 1 ? 'Assessment' : 'Reassessment ' + (n - 1));
+
 export const isBetter = (t: Test) => (t.better === 'down' ? t.now < t.before : t.now > t.before);
 export const improvedCount = (tests: Test[]) => tests.filter(isBetter).length;
 
 export type Entry = { n: number; at: string; tests: Test[]; baseline: boolean };
 
-// newest first: Assessment 2 against Assessment 1, then the baseline
+// newest first: Reassessment 1 against the Assessment, then the baseline
 export const entriesFor = (kg: number, seed: number): Entry[] => {
   const t = testsFor(kg, seed);
   return [

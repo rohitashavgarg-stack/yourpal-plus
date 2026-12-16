@@ -124,8 +124,7 @@ export function storyFor(m: Member, forced: Stage | null): Story {
   if (stage === 'away') reason = 'Last session ' + awayDays + ' days ago';
 
   const steps = [
-    { k: 'First assessment', done: !fresh && (hasPlan || m.pt) },
-    { k: 'Set a goal', done: !fresh && m.goalDone > 0 },
+    { k: 'Assessment', done: !fresh && (hasPlan || m.pt) },
     { k: 'Give a workout plan', done: !fresh && hasPlan },
     { k: 'Give a diet plan', done: !fresh && hasPlan },
   ];

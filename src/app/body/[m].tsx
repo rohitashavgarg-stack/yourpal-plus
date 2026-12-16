@@ -42,7 +42,7 @@ export default function BodyPage() {
         <Card pad={0}>
           <View style={{ padding: 16 }}>
             <Text style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink }}>Composition</Text>
-            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>Assessment 2 against Assessment 1</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>Reassessment 1 against the Assessment</Text>
           </View>
           {rows.map((r) => {
             const delta = Math.round((r.now - r.before) * 10) / 10;

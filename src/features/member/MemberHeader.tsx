@@ -124,28 +124,39 @@ export type HeaderStat = { value: string; label: string; onPress?: () => void };
 
 // The profile cover: the member's picture blurred behind, fading into the page; the picture centred with its stickers; the name, the check-in line, two chips,
 // then the numbers a trainer checks first, each a big figure over a small label pill.
-export function MemberHeader({ m, status, tint, top, stats }: { m: Member; story?: Story; status: { text: string; tone: 'good' | 'warn' | 'mute' }; tint: string; top: number; stats: HeaderStat[] }) {
+export function MemberHeader({ m, status, tint, top, stats, centered }: { m: Member; story?: Story; status: { text: string; tone: 'good' | 'warn' | 'mute' }; tint: string; top: number; stats: HeaderStat[]; centered?: boolean }) {
   const photo = photos[m.name];
   const [bad, setBad] = useState(false);
   const female = genderOf(m) === 'Female';
   const ini = m.name.split(' ').map((p) => p[0]).slice(0, 2).join('');
   const sc = status.tone === 'good' ? c.good : status.tone === 'warn' ? c.amber : c.muted;
   const s = storyFor(m, null).streak;
+  // centered: the picture, name and details stacked in the middle (a member with nothing yet); otherwise the picture on the left and the details beside it
+  const size = centered ? 132 : 104;
+  const rad = centered ? 40 : 32;
   return (
-    <View style={{ paddingTop: top + 76, paddingHorizontal: 16, alignItems: 'center' }}>
-      <View style={{ width: 132, height: 132 }}>
-        <View style={{ width: 132, height: 132, borderRadius: 40, overflow: 'hidden', backgroundColor: c.avatar }}>
+    <View style={centered ? { paddingTop: top + 76, paddingHorizontal: 16, alignItems: 'center', gap: 16 } : { paddingTop: top + 76, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <View style={{ width: size, height: size }}>
+        <View style={{ width: size, height: size, borderRadius: rad, overflow: 'hidden', backgroundColor: c.avatar }}>
           {photo && !bad ? (
             <Image accessibilityLabel={m.name} source={photo} onError={() => setBad(true)} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.outfit600, fontSize: 44, lineHeight: 56, color: c.ink }}>{ini}</Text></View>
           )}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 40, borderWidth: 1.5, borderColor: c.chipLine }} />
-        <View accessible accessibilityLabel={status.text} style={{ position: 'absolute', alignSelf: 'center', bottom: -14, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.surface2, borderWidth: 2, borderColor: c.bg, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sc }} />
-          <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: sc }}>{status.text}</Text>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: rad, borderWidth: 1.5, borderColor: c.chipLine }} />
+        {m.pt ? (
+        <View accessible accessibilityLabel="PT member" style={{ position: 'absolute', alignSelf: 'center', bottom: -12, height: 26, paddingHorizontal: 10, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: c.surface2, borderWidth: 2, borderColor: c.bg }}>
+          <Svg width={16} height={16} viewBox="0 0 24 24">
+            <Defs>
+              <SvgGradient id="ptg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFE08A" /><Stop offset="0.8" stopColor={c.amber} /></SvgGradient>
+            </Defs>
+            <Path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" fill="url(#ptg)" stroke="url(#ptg)" strokeWidth={1.8} strokeLinejoin="round" />
+            <Path d="M5 21h14" stroke="url(#ptg)" strokeWidth={1.8} strokeLinecap="round" />
+          </Svg>
+          <Text style={[{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.amber }, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(180deg, #FFE08A, ${c.amber} 80%)`, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' } as object) : null]}>PT</Text>
         </View>
+        ) : null}
         {SHOW_STICKERS && m.pt ? (
           <View accessible accessibilityLabel="PT member" style={{ position: 'absolute', alignSelf: 'center', bottom: -13, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.amber, borderWidth: 2, borderColor: c.bg, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Crown size={14} color={c.dark} fill={c.dark} strokeWidth={1.8} />
@@ -166,26 +177,23 @@ export function MemberHeader({ m, status, tint, top, stats }: { m: Member; story
           </View>
         ) : null}
       </View>
-      <View style={{ marginTop: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-      <Text accessibilityRole="header" numberOfLines={2} style={{ textAlign: 'center', flexShrink: 1, fontFamily: font.geist600, fontSize: m.name.length > 16 ? 24 : 26, lineHeight: m.name.length > 16 ? 32 : 34, letterSpacing: -0.6, color: c.ink }}>{m.name}</Text>
-        {m.pt ? (
-        <View accessible accessibilityLabel="PT member" style={{ height: 28, paddingHorizontal: 10, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: c.chipLine }}>
-          <Svg width={16} height={16} viewBox="0 0 24 24">
-            <Defs>
-              <SvgGradient id="ptg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FFE08A" /><Stop offset="0.8" stopColor={c.amber} /></SvgGradient>
-            </Defs>
-            <Path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" fill="url(#ptg)" stroke="url(#ptg)" strokeWidth={1.8} strokeLinejoin="round" />
-            <Path d="M5 21h14" stroke="url(#ptg)" strokeWidth={1.8} strokeLinecap="round" />
-          </Svg>
-          <Text style={[{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.amber }, Platform.OS === 'web' ? ({ backgroundImage: `linear-gradient(180deg, #FFE08A, ${c.amber} 80%)`, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' } as object) : null]}>PT</Text>
-        </View>
-        ) : null}
+      <View style={centered ? { alignItems: 'center', gap: 10 } : { flex: 1, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Text accessibilityRole="header" numberOfLines={2} style={{ textAlign: centered ? 'center' : 'left', flexShrink: 1, fontFamily: font.geist600, fontSize: m.name.length > 16 ? 24 : 26, lineHeight: m.name.length > 16 ? 32 : 34, letterSpacing: -0.6, color: c.ink }}>{m.name}</Text>
       </View>
-      <View accessible accessibilityLabel={(female ? 'Female' : 'Male') + ', ' + m.age + ' years old'} style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-        <Chip icon={female ? <Venus size={15} color={c.muted} /> : <Mars size={15} color={c.muted} />} text={female ? 'Female' : 'Male'} />
-        <Chip icon={<Cake size={15} color={c.muted} />} text={m.age + ' yr'} />
+      <View accessible accessibilityLabel={(female ? 'Female' : 'Male') + ', ' + m.age + ' years old'} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {female ? <Venus size={15} color={c.muted} /> : <Mars size={15} color={c.muted} />}
+        <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{female ? 'Female' : 'Male'}</Text>
+        <View style={{ width: 1, height: 14, backgroundColor: c.line }} />
+        <Cake size={15} color={c.muted} />
+        <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{m.age + ' yr'}</Text>
       </View>
-      {stats.length ? (
+      <View accessible accessibilityLabel={status.text} style={{ alignSelf: centered ? 'center' : 'flex-start', height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: c.surface2, borderWidth: 2, borderColor: c.bg, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sc }} />
+        <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 18, color: sc }}>{status.text}</Text>
+      </View>
+      </View>
+      {false && stats.length ? (
         <View style={{ marginTop: 24, alignSelf: 'stretch' }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
           {stats.map((x) => {

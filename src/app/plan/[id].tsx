@@ -666,7 +666,7 @@ export default function PlanEditor() {
     return (
       <View key={ex.id} accessible accessibilityLabel={ex.name + ', ' + ex.muscles + ', ' + ex.sets.length + ' sets'} style={{ borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(76,130,247,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: 'rgba(47,107,234,0.14)', alignItems: 'center', justifyContent: 'center' }}>
             <Ic size={24} color={c.accent} />
           </View>
           <View style={{ flex: 1, gap: 6 }}>
@@ -677,7 +677,7 @@ export default function PlanEditor() {
                   <Text style={{ fontFamily: font.geist500, fontSize: 11.5, color: c.muted }}>{x}</Text>
                 </View>
               ))}
-              <View style={{ height: 22, borderRadius: 11, paddingHorizontal: 9, backgroundColor: 'rgba(76,130,247,0.14)', justifyContent: 'center' }}>
+              <View style={{ height: 22, borderRadius: 11, paddingHorizontal: 9, backgroundColor: 'rgba(47,107,234,0.14)', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist500, fontSize: 11.5, color: c.accent }}>{ex.type}</Text>
               </View>
             </View>
@@ -938,7 +938,7 @@ export default function PlanEditor() {
           </Pressable>
         </View>
       <CardEdge radius={24} />
-      {drag && drag.over === m.id && drag.mealId !== m.id ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 24, borderWidth: 2, borderColor: c.accent, backgroundColor: 'rgba(76,130,247,0.08)' }} /> : null}
+      {drag && drag.over === m.id && drag.mealId !== m.id ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 24, borderWidth: 2, borderColor: c.accent, backgroundColor: 'rgba(47,107,234,0.08)' }} /> : null}
       </View>
       {mealMenu === m.id ? <ContextMenu items={mealItems(m)} morph={{ top: 16 + (dotsY.current[m.id] ?? 6), right: 16, size: 36 }} onClose={() => setMealMenu(null)} /> : null}
       </View>
@@ -1149,7 +1149,7 @@ export default function PlanEditor() {
         {!diet && exs.length ? (
           <View accessible accessibilityLabel={'About ' + dayMin + ' minutes and ' + dayBurn + ' kilocalories on ' + dn(day)} style={{ marginBottom: 12 }}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              {[{ Icon: Hourglass, tone: c.accent, tint: 'rgba(76,130,247,0.16)', glow: 'rgba(76,130,247,0.20)', v: String(dayMin), unit: 'min', label: hasSecond ? 'Time, both workouts' : 'Total time' }, { Icon: Flame, tone: '#FF9A4D', tint: 'rgba(255,154,77,0.16)', glow: 'rgba(255,154,77,0.20)', v: dayBurn.toLocaleString('en-IN'), unit: 'kcal', label: hasSecond ? 'Burned, both workouts' : 'Calories burned' }].map((x) => (
+              {[{ Icon: Hourglass, tone: c.accent, tint: 'rgba(47,107,234,0.16)', glow: 'rgba(47,107,234,0.20)', v: String(dayMin), unit: 'min', label: hasSecond ? 'Time, both workouts' : 'Total time' }, { Icon: Flame, tone: '#FF9A4D', tint: 'rgba(255,154,77,0.16)', glow: 'rgba(255,154,77,0.20)', v: dayBurn.toLocaleString('en-IN'), unit: 'kcal', label: hasSecond ? 'Burned, both workouts' : 'Calories burned' }].map((x) => (
                 <View key={x.label} style={{ flex: 1, borderRadius: 24, backgroundColor: c.card, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden' }}>
                   <LinearGradient pointerEvents="none" colors={[x.glow, 'rgba(0,0,0,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.9 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
                   <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: x.tint, alignItems: 'center', justifyContent: 'center' }}><x.Icon size={18} color={x.tone} /></View>

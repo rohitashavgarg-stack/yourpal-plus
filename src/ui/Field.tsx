@@ -24,7 +24,7 @@ export function Field({ error, leading, trailing, style, solid, glass, round, ..
   return (
     <View style={{ height: H }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: RAD + 4, borderWidth: 3, borderColor: col + '33' }, show]} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: H, borderRadius: RAD, borderWidth: 1, borderColor: glass ? (hasLiquidGlass ? 'transparent' : focus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.26)') : solid ? c.line : EDGE, backgroundColor: glass ? 'transparent' : solid ? (focus ? 'rgba(76,130,247,0.14)' : c.surface) : undefined, overflow: 'hidden', paddingHorizontal: 18, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: H, borderRadius: RAD, borderWidth: 1, borderColor: glass ? (hasLiquidGlass ? 'transparent' : focus ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.26)') : solid ? c.line : EDGE, backgroundColor: glass ? 'transparent' : solid ? (focus ? 'rgba(47,107,234,0.14)' : c.surface) : undefined, overflow: 'hidden', paddingHorizontal: 18, gap: 10 }}>
         {glass ? <GlassBackdrop radius={RAD} frost={90} tint={focus ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.14)'} /> : solid ? null : <GlassBackdrop radius={radii.xl} tint="rgba(26,31,40,0.62)" />}
         {leading ? <View style={{ zIndex: 1 }}>{leading}</View> : null}
         <TextInput

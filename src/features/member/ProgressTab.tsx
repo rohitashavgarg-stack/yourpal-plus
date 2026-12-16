@@ -55,7 +55,7 @@ export function ProgressTab({ m, story, act, due, firstTime, added, onAddPhoto }
       {fresh ? (
         <Box style={{ gap: 6, marginTop: 24 }}>
           <Title size={18}>Nothing to compare yet</Title>
-          <Small>{'Trends start after the first assessment. Until then ' + first + '’s weight, meals and workouts will fill in here.'}</Small>
+          <Small>{'Trends start after the assessment. Until then ' + first + '’s weight, meals and workouts will fill in here.'}</Small>
         </Box>
       ) : (
         <>
@@ -113,7 +113,7 @@ export function ProgressTab({ m, story, act, due, firstTime, added, onAddPhoto }
         {due ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View>
-              <Small>{firstTime ? 'First assessment' : due.kind}</Small>
+              <Small>{firstTime ? 'Assessment' : due.kind}</Small>
               <Big value={due.status.replace(/^In /, '').replace(/^Overdue /, '')} size={30} />
               <Small color={due.tone === 'warn' ? c.amber : c.muted}>{(due.status.startsWith('Overdue') ? 'Overdue, was due ' : 'Due ') + due.day + ' ' + due.month}</Small>
             </View>

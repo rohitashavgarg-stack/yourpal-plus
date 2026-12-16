@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Download } from 'lucide-react-native';
+import { ChevronRight, Download, Dumbbell, LayoutTemplate, Sparkles, Utensils } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,8 @@ import * as T from '@/features/assess/TestSteps';
 import * as D from '@/features/assess/DietSteps';
 import { BodyCompStep } from '@/features/assess/BodyCompStep';
 import { ReviewStep } from '@/features/assess/ReviewStep';
-import { CompletedStep } from '@/features/assess/CompletedStep';
+import { CompletedStep, planChoices } from '@/features/assess/CompletedStep';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
 import { genderOf } from '@/mock/activity';
 import { HeightStep } from '@/features/assess/HeightStep';
 import { GoalStep, WeightStep } from '@/features/assess/GoalSteps';
@@ -47,6 +48,7 @@ export default function Assess() {
   const last = i === steps.length - 1;
   const top = Math.max(ins.top, 0) + 8 + 56 + 12;
   const [done, setDone] = useState(false);
+  const [ask, setAsk] = useState(false); // after Submit: build a plan or give one from the templates
   const next = () => (last ? setDone(true) : setI((v) => v + 1));
   const back = () => (i === 0 ? goBack('/member/' + id) : setI((v) => v - 1));
 
@@ -96,9 +98,45 @@ export default function Assess() {
             <Pressable accessibilityRole="button" accessibilityLabel="Download the report" onPress={() => showToast('Report downloaded')} style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: c.surface2, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
               <Download size={22} color={c.ink} />
             </Pressable>
-            <Button label="Submit" kind="white" height={56} flex onPress={() => { showToast('Assessment saved to ' + first + '’s profile'); goBack('/member/' + id); }} />
+            <Button label="Submit" kind="white" height={56} flex onPress={() => { showToast('Assessment saved to ' + first + '’s profile'); setAsk(true); }} />
           </View>
         </BottomAction>
+        <Sheet visible={ask} onClose={() => { setAsk(false); goBack('/member/' + id); }}>
+          <SheetTitle title={'Give ' + first + ' a plan'} sub="Build a new one, or give one from your templates." onClose={() => { setAsk(false); goBack('/member/' + id); }} />
+          <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
+            {(['workout', 'diet'] as const).map((k) => {
+              const built = planChoices(a, m.age, genderOf(m) === 'Female', kind).find((x) => x.k === k);
+              const Icon = k === 'diet' ? Utensils : Dumbbell;
+              const rows = [
+                { key: 'build', Icon: Sparkles, title: 'Draft with AI', sub: built?.sub ?? '', go: () => { setAsk(false); router.replace(('/draft?kind=' + k + '&m=' + id) as never); } },
+                { key: 'tpl', Icon: LayoutTemplate, title: 'Assign a plan', sub: 'Give one of your saved ' + (k === 'diet' ? 'diet' : 'workout') + ' plans.', go: () => { setAsk(false); router.replace(('/member/' + id + '?pick=' + k) as never); } },
+              ];
+              return (
+                <View key={k} style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
+                  <Icon size={16} color={c.muted} />
+                  <Text accessibilityRole="header" style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.muted }}>{k === 'diet' ? 'Diet plan' : 'Workout plan'}</Text>
+                </View>
+                <View style={{ borderRadius: 20, backgroundColor: c.surface2, overflow: 'hidden' }}>
+                  {rows.map((r, i) => (
+                    <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.title + '. ' + r.sub} onPress={r.go} style={({ pressed }) => ({ minHeight: 68, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.7 : 1 })}>
+                      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface3, alignItems: 'center', justifyContent: 'center' }}><r.Icon size={20} color={c.ink} /></View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{r.title}</Text>
+                        <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{r.sub}</Text>
+                      </View>
+                      <ChevronRight size={18} color={c.muted} />
+                    </Pressable>
+                  ))}
+                </View>
+                </View>
+              );
+            })}
+            <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={() => { setAsk(false); goBack('/member/' + id); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Not now</Text>
+            </Pressable>
+          </View>
+        </Sheet>
       </View>
     );
   }

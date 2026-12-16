@@ -31,7 +31,7 @@ export function OtpInput({ value, onChange, autoFocus, glass }: { value: string;
                 borderRadius: radii.md,
                 borderWidth: 1,
                 borderColor: glass ? (cur ? 'rgba(255,255,255,0.6)' : hasLiquidGlass ? 'transparent' : d ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.26)') : cur ? c.btn : d ? 'rgba(255,255,255,0.5)' : c.line,
-                backgroundColor: glass ? 'transparent' : cur ? 'rgba(76,130,247,0.14)' : c.surface,
+                backgroundColor: glass ? 'transparent' : cur ? 'rgba(47,107,234,0.14)' : c.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
                 overflow: glass && hasLiquidGlass ? 'visible' : 'hidden',

@@ -70,7 +70,7 @@ export function WaterStep({ litres, onChange, name }: { litres: number | null; o
         {Array.from({ length: 12 }, (_, i) => {
           const on = i < glasses;
           return (
-            <Pressable key={i} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={i + 1 + (i === 0 ? ' glass' : ' glasses')} onPress={() => set(i + 1 === glasses ? i : i + 1)} style={{ width: 68, height: 76, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(76,130,247,0.22)' : c.surface2, borderWidth: 1, borderColor: on ? c.btn : c.line }}>
+            <Pressable key={i} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={i + 1 + (i === 0 ? ' glass' : ' glasses')} onPress={() => set(i + 1 === glasses ? i : i + 1)} style={{ width: 68, height: 76, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(47,107,234,0.22)' : c.surface2, borderWidth: 1, borderColor: on ? c.btn : c.line }}>
               <Droplet size={26} color={on ? c.accent : c.muted} fill={on ? c.accent : 'transparent'} />
             </Pressable>
           );

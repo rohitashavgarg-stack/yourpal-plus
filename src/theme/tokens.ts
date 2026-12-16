@@ -17,7 +17,7 @@ export const c = {
   ink: '#EEF1F6',
   muted: '#9AA3B2',
   accent: '#8FB2FF', // accentText: blue for text and icons
-  btn: '#4C82F7', // accent: filled buttons and the active tab
+  btn: '#2F6BEA', // the member app's blue: every filled button, bar, switch and the active tab
   amber: '#F2B35B',
   good: '#3CCB9A',
   red: '#FF7A70',
@@ -29,7 +29,7 @@ export const c = {
   goodFill: 'rgba(60,203,154,0.14)',
   amberFill: 'rgba(242,179,91,0.14)',
   warnFill: 'rgba(242,179,91,0.12)',
-  accentFill: 'rgba(76,130,247,0.18)',
+  accentFill: 'rgba(47,107,234,0.22)',
   muteFill: 'rgba(255,255,255,0.06)',
   navBg: 'rgba(30,35,45,0.6)',
   navLine: 'rgba(255,255,255,0.16)',
@@ -60,6 +60,7 @@ export const glow = {
   chat: '23,108,122',
   editor: '48,62,112',
   white: '255,255,255',
+  pink: '236,72,153',
 };
 
 export type GlowKey = keyof typeof glow;

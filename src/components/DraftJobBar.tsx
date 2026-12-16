@@ -21,7 +21,7 @@ export function DraftJobBar() {
   const open = () => { const r = draftJob.route; clearDraftJob(); router.push(r as never); };
   const body = (
     <>
-      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: ready ? c.goodFill : 'rgba(76,130,247,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: ready ? c.goodFill : 'rgba(47,107,234,0.18)', alignItems: 'center', justifyContent: 'center' }}>
         {ready ? <Check size={17} color={c.good} /> : <Sparkles size={16} color={c.accent} />}
       </View>
       <View style={{ flex: 1 }}>
@@ -52,7 +52,7 @@ export function DraftJobBar() {
         </View>
         {ready ? null : (
           <View style={{ height: 5, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' }}>
-            <View style={{ height: 5, borderRadius: 3, backgroundColor: c.accent, width: `${pct}%` }} />
+            <View style={{ height: 5, borderRadius: 3, backgroundColor: c.btn, width: `${pct}%` }} />
           </View>
         )}
         <CardEdge radius={22} />

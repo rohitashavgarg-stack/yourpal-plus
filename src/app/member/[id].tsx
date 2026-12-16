@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AttendanceCard } from '@/features/member/AttendanceCard';
+import { Segmented } from '@/ui/Segmented';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGrad, Path, Stop } from 'react-native-svg';
@@ -173,22 +175,10 @@ function TrendCard({ t, onPress }: { t: { k: string; value: string; delta: strin
   );
 }
 
-function TabPills({ items, active, onPick, badges }: { items: { key: string; label: string }[]; active: string; onPick: (k: string) => void; badges?: Record<string, { dot?: boolean; count?: number }> }) {
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
-      {items.map((x) => {
-        const on = x.key === active;
-        return (
-          <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onPick(x.key)} style={({ pressed }) => ({ flexGrow: 1, flexShrink: 0, flexBasis: 'auto', height: 44, borderRadius: 22, overflow: 'hidden', paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <GlassBackdrop radius={22} tint={on ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.1)'} />
-            <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 18, color: on ? c.dark : c.ink, zIndex: 2 }}>{x.label}</Text>
-            {badges?.[x.key]?.dot ? <View accessibilityLabel="Something is due" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.amber, marginLeft: 6, zIndex: 2 }} /> : null}
-            {badges?.[x.key]?.count ? <View accessibilityLabel={badges[x.key].count + ' waiting'} style={{ minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: c.accent, marginLeft: 6, alignItems: 'center', justifyContent: 'center', zIndex: 2 }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>{badges[x.key].count}</Text></View> : null}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+function TabPills({ items, active, onPick, dots }: { items: { key: string; label: string }[]; active: string; onPick: (k: string) => void; dots?: Record<string, boolean> }) {
+  // the same switcher as Day, Week, Month and Year on the trend pages
+  const label = items.find((x) => x.key === active)?.label ?? '';
+  return <Segmented items={items.map((x) => x.label)} value={label} dots={dots ? Object.fromEntries(items.map((x) => [x.label, !!dots[x.key]])) : undefined} onChange={(l) => { const k = items.find((x) => x.label === l)?.key; if (k) onPick(k); }} />;
 }
 
 // The cards that need the trainer, all of one size, in a row you swipe through. One card fills the width; more show a little of the next and dots below.
@@ -222,7 +212,7 @@ function AlertCards({ cards }: { cards: { key: string; tint: string; edge: strin
 function MemberPageCurrent() {
   const { id, pick: pickParam } = useLocalSearchParams<{ id: string; pick?: string }>();
   const m = memberById(id as string);
-  const { showToast, done, outcome, memberStage, fitnessView } = useStore();
+  const { showToast, done, outcome, memberStage, memberJourney, setMemberJourney, fitnessView, achievements } = useStore();
   const ins = useSafeAreaInsets();
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [tab, setTab] = useState(pickParam ? 'plans' : 'overview'); // Attach on the Members list lands here with the list of created plans open
@@ -258,7 +248,7 @@ function MemberPageCurrent() {
   const markedList = ps.marked;
   const assessed = pt || !!m.plan; // members with a pack or a plan have been assessed
   const due = reassessments.find((x) => x.memberId === m.id);
-  const firstTime = !!due && /^First/.test(due.kind); // never assessed: it is the first assessment, not a reassessment
+  const firstTime = !!due && due.kind === 'Assessment'; // never assessed: it is the first assessment, not a reassessment
   // the plan changes this member has asked for (a workout one, a diet one, or both), and the plans the trainer can switch them to
   const reqs = requests.filter((x) => x.memberId === m.id);
   const reqFor = (tag: string) => reqs.find((x) => x.tag === tag);
@@ -288,7 +278,17 @@ function MemberPageCurrent() {
   const improved = improvedCount(tests);
 
   const headTint = usePictureTint(m.name, m.id);
-  const headStory = storyFor(m, STAGE_OF_PANEL[memberStage] ?? null);
+  const JOURNEY = ['New member', 'Assessed', 'All done'];
+  const jStep = JOURNEY.indexOf(memberJourney); // -1: the member's own data
+  // opening a member sets the side panel to where they really are: a new member with no assessment shows as New member, anyone else on their own data
+  const ownStory = storyFor(m, STAGE_OF_PANEL[memberStage] ?? null);
+  const ownNew = ownStory.stage === 'start' && !ownStory.steps[0]?.done;
+  useEffect(() => { setMemberJourney(ownNew ? 'New member' : 'As the member is'); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.id]);
+  const baseStory = storyFor(m, jStep >= 0 ? (jStep < 2 ? 'start' : 'track') : STAGE_OF_PANEL[memberStage] ?? null);
+  const headStory = jStep >= 0 ? { ...baseStory, steps: baseStory.steps.map((x, i) => ({ ...x, done: jStep === 2 || i < jStep })) } : baseStory;
+  // a member who has not had the first assessment gets the journey: the assessment and nothing else. Plans can be given at any time after it, from the Overview
+  const journey = headStory.stage === 'start' && !headStory.steps[0]?.done;
   const onScroll = (y: number) => { setScrolled(y > 280); setStuck(y > tabsY.current - (top + 8 + 56 + 12) + 4); };
   // the page stays where it is when the tab changes; it does not jump back to the top
   const pick = (k: string) => { setTab(k); };
@@ -313,7 +313,7 @@ function MemberPageCurrent() {
               away: { label: 'Away', bg: 'rgba(232,163,61,0.2)', fg: '#E8A33D', line: [headStory.reason + '.', ' Send ' + first + ' an easy session to come back to.'] },
               start: { label: 'Getting started', bg: 'rgba(255,255,255,0.16)', fg: '#F3F4F6', line: ['No readings yet.', ' The first weigh-in sets the pace.'] },
               behind: { label: 'Behind', bg: 'rgba(232,163,61,0.2)', fg: '#E8A33D', line: [kgGap + ' kg', ' behind the pace. ' + (headStory.reason || 'Review the diet and the week with ' + first + '.')] },
-              almost: { label: 'Almost', bg: 'rgba(76,130,247,0.22)', fg: '#7FA6FF', line: [kgLeft + ' kg', ' to go, ' + daysLeft + ' days left.'] },
+              almost: { label: 'Almost', bg: 'rgba(47,107,234,0.22)', fg: '#7FA6FF', line: [kgLeft + ' kg', ' to go, ' + daysLeft + ' days left.'] },
               ahead: { label: 'Ahead', bg: 'rgba(46,230,168,0.2)', fg: '#2EE6A8', line: [kgGap + ' kg', ' ahead of the pace. Keep the plan as it is.'] },
               track: { label: 'On track', bg: '#FFFFFF', fg: '#0E1116', line: ['On the pace', ' to reach it by 30 Nov.'] },
             };
@@ -322,7 +322,7 @@ function MemberPageCurrent() {
             const km = m.goalLine.replace(m.goal + ', ', '').match(/^([0-9.]+) of (.+)$/);
             return (
               <View style={{ borderRadius: 24, backgroundColor: '#1A1D22', borderWidth: 1, borderColor: '#3A3D48', padding: compact ? 14 : 16, gap: compact ? 8 : 12, overflow: 'hidden' }}>
-                <View pointerEvents="none" style={{ position: 'absolute', right: -140, top: -170 }}><SoftGlow color={behind ? '#E8A33D' : '#4C82F7'} size={340} opacity={behind ? 0.3 : 0.4} /></View>
+                <View pointerEvents="none" style={{ position: 'absolute', right: -140, top: -170 }}><SoftGlow color={behind ? '#E8A33D' : '#2F6BEA'} size={340} opacity={behind ? 0.3 : 0.4} /></View>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', columnGap: 8 }}>
                   <View style={{ flexShrink: 1 }}>
                     <Text style={{ fontFamily: font.display, fontSize: compact ? 19 : 24, lineHeight: compact ? 26 : 32, letterSpacing: -0.24, color: '#F3F4F6' }}>{m.goal}</Text>
@@ -350,18 +350,49 @@ function MemberPageCurrent() {
     <View style={{ flex: 1, backgroundColor: c.bg, overflow: 'hidden' }}>
       <ScrollView ref={scroll} scrollEventThrottle={32} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 0, paddingHorizontal: 16, paddingBottom: 200 }}>
         <View style={{ marginHorizontal: -16 }}>
-          <MemberHeader m={m} tint={headTint} top={top} status={quietRow ? { text: quietRow.status, tone: quietRow.tone } : { text: act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label, tone: m.status.tone }} stats={[
+          <MemberHeader centered={journey} m={m} tint={headTint} top={top} status={quietRow ? { text: quietRow.status, tone: quietRow.tone } : { text: act.checkedIn && act.checkInTime && m.status.tone === 'good' ? 'Checked in ' + act.checkInTime : m.status.label, tone: m.status.tone }} stats={[
             { value: String(headStory.streak.weeks), label: 'Streak', onPress: () => router.push(('/streak/' + m.id) as never) },
             pt && m.total != null && m.left != null ? { value: (m.total - m.left) + '/' + m.total, label: 'PT sessions', onPress: () => router.push(('/sessions/' + m.id) as never) } : { value: String(act.visitsMonth), label: 'Visits' },
             { value: String(headStory.prCount), label: 'PRs', onPress: () => router.push(('/prs/' + m.id) as never) },
           ]} />
         </View>
 
-        <View onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)} style={{ opacity: stuck ? 0 : 1, marginTop: 20 }}>
-          <TabPills items={sections} active={tab} onPick={pick} />
+        {/* Message and Call sit under the header, above the cards and tabs; the round ones at the top show once you scroll past them */}
+        <View style={{ marginTop: 28, flexDirection: 'row', gap: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Message ' + first + (thread?.unread ? ', ' + thread.unread + ' unread' : '')} onPress={() => router.push(('/thread/' + m.id) as never)} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.card, opacity: pressed ? 0.85 : 1, overflow: 'hidden' })}>
+            <MessageSquare size={18} color={c.ink} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Message</Text>
+            {thread?.unread ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: '#E5484D', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 16, color: '#FFFFFF' }}>{thread.unread}</Text></View> : null}
+            <CardEdge radius={24} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={'Call ' + first} onPress={() => showToast('Calling ' + m.name)} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.card, opacity: pressed ? 0.85 : 1, overflow: 'hidden' })}>
+            <Phone size={18} color={c.ink} />
+            <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>Call</Text>
+            <CardEdge radius={24} />
+          </Pressable>
         </View>
 
-        <View style={show('overview')}>
+        {journey ? (() => {
+          // one open layout for every step: a soft glow, the icon, what to do now, and the main action floating at the bottom
+          const i = Math.max(0, headStory.steps.findIndex((x) => !x.done));
+          const Ic = i === 0 ? ClipboardList : i === 1 ? Dumbbell : Utensils;
+          const title = i === 0 ? 'Start with ' + first + '’s assessment' : i === 1 ? 'Give ' + first + ' a workout plan' : 'Give ' + first + ' a diet plan';
+          const body = i === 0 ? 'About 30 min. You check weight, waist, body fat, strength and mobility, then set ' + first + '’s goal.' : i === 1 ? first + '’s goal is set. Build a workout plan from the assessment, or pick one of your templates.' : first + ' has a workout plan. Build a diet plan, or pick one of your templates.';
+          return (
+            <View style={{ marginTop: 20, borderRadius: 28, backgroundColor: c.card, padding: 20, alignItems: 'center', gap: 12, overflow: 'hidden' }}>
+              <View style={{ width: 52, height: 52, borderRadius: 18, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}><Ic size={26} color={c.accent} /></View>
+              <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
+                <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 20, lineHeight: 27, letterSpacing: -0.4, color: c.ink, textAlign: 'center' }}>{title}</Text>
+                <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: 'center' }}>{body}</Text>
+              </View>
+              <View style={{ alignSelf: 'stretch', marginTop: 8 }}>
+                <Button label="Start assessment" kind="white" height={52} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} />
+              </View>
+              <CardEdge radius={28} />
+            </View>
+          );
+        })() : (<>
+        <View style={{ marginTop: 8 }}>
         {/* What needs the trainer, as cards of one size you swipe through: the reassessment, each plan change asked for, and an unread message. */}
         {(() => {
           const cards: { key: string; tint: string; edge: string; node: React.ReactNode }[] = [];
@@ -369,7 +400,7 @@ function MemberPageCurrent() {
             <>
               <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(242,153,74,0.18)', alignItems: 'center', justifyContent: 'center' }}><ClipboardList size={19} color="#F2994A" /></View>
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{firstTime ? 'First assessment' : 'Reassessment'}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{firstTime ? 'Assessment' : due?.kind ?? 'Reassessment'}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{'Due ' + due.day + ' ' + due.month + ', ' + due.status.charAt(0).toLowerCase() + due.status.slice(1)}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel={firstTime ? 'Start assessment' : 'Reassess'} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
@@ -377,26 +408,26 @@ function MemberPageCurrent() {
               </Pressable>
             </>
           ) });
-          reqs.forEach((req) => cards.push({ key: req.id, tint: 'rgba(76,130,247,0.1)', edge: '#4C82F7', node: (
+          reqs.forEach((req) => cards.push({ key: req.id, tint: 'rgba(47,107,234,0.1)', edge: '#2F6BEA', node: (
             <>
-              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(76,130,247,0.2)', alignItems: 'center', justifyContent: 'center' }}>{req.tag === 'Diet plan' ? <Utensils size={19} color={c.accent} /> : <Dumbbell size={19} color={c.accent} />}</View>
+              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(47,107,234,0.2)', alignItems: 'center', justifyContent: 'center' }}>{req.tag === 'Diet plan' ? <Utensils size={19} color={c.accent} /> : <Dumbbell size={19} color={c.accent} />}</View>
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{req.tag === 'Diet plan' ? 'Diet plan change asked' : 'Workout plan change asked'}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{first + ' asked ' + req.time + ' ago'}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Review" onPress={() => setChangeFor(req.tag === 'Diet plan' ? 'diet' : 'workout')} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#4C82F7', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Review" onPress={() => setChangeFor(req.tag === 'Diet plan' ? 'diet' : 'workout')} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#2F6BEA', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#FFFFFF' }}>Review</Text>
               </Pressable>
             </>
           ) }));
-          if (thread?.unread) cards.push({ key: 'msg', tint: 'rgba(76,130,247,0.1)', edge: '#4C82F7', node: (
+          if (thread?.unread) cards.push({ key: 'msg', tint: 'rgba(47,107,234,0.1)', edge: '#2F6BEA', node: (
             <>
-              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(76,130,247,0.2)', alignItems: 'center', justifyContent: 'center' }}><MessageSquare size={19} color={c.accent} /></View>
+              <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(47,107,234,0.2)', alignItems: 'center', justifyContent: 'center' }}><MessageSquare size={19} color={c.accent} /></View>
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{thread.unread + (thread.unread === 1 ? ' new message' : ' new messages')}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{'From ' + first}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={'Open messages from ' + first} onPress={() => router.push(('/thread/' + m.id) as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#4C82F7', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={'Open messages from ' + first} onPress={() => router.push(('/thread/' + m.id) as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#2F6BEA', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#FFFFFF' }}>Reply</Text>
               </Pressable>
             </>
@@ -405,11 +436,15 @@ function MemberPageCurrent() {
           return <AlertCards cards={cards} />;
         })()}
         </View>
+        <View onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)} style={{ opacity: stuck ? 0 : 1, marginTop: 20 }}>
+          <TabPills items={sections} active={tab} onPick={pick} dots={{ plans: reqs.length > 0 }} />
+        </View>
+
 
         {fitnessView === 'Fitness score' && ['track', 'behind', 'away', 'goal'].includes(headStory.stage) ? <View style={show('overview')}><FitnessScore m={m} story={headStory} /></View> : null}
         <View style={show('overview')}>
           <H>{'How ' + first + ' is doing'}</H>
-          {pt || m.goalDone > 0 || headStory.stage === 'start' ? (<OverviewGoal auto={memberStage === 'Auto'} m={m} story={headStory} onSetGoal={() => showToast('Goal editor is next')} />
+          {pt || m.goalDone > 0 || headStory.stage === 'start' ? (<OverviewGoal auto={memberStage === 'Auto'} onAssign={(k) => setAddFor(k)} m={m} story={headStory} onSetGoal={() => showToast('Goal editor is next')} />
           ) : (
             <Empty title="No goal set" line={'Set a goal so ' + first + ' has a target to work towards.'} buttons={[{ label: 'Set a goal', kind: 'accent', onPress: () => showToast('Goal editor is next') }]} />
           )}
@@ -419,7 +454,6 @@ function MemberPageCurrent() {
         </View>
         </View>
         <View style={show('progress')}>
-          <AlertCards cards={alerts.filter((x) => x.key === 'due')} />
           <H>Goal</H>
           {pt || m.goalDone > 0 ? goalCard(true) : null}
           <View style={{ height: 12 }} />
@@ -480,33 +514,18 @@ function MemberPageCurrent() {
               </Card>
             </View>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}>
-              {[{ id: 'v1', title: 'Checked in', date: 'Today', ex: '6:12 PM' }, { id: 'v2', title: 'Checked in', date: 'Mon 23 Nov', ex: '7:40 AM' }, { id: 'v3', title: 'Checked in', date: 'Sat 21 Nov', ex: '7:05 AM' }].map((v) => (
-                <View key={v.id} style={{ width: 188, borderRadius: 20, backgroundColor: c.card, padding: 16, gap: 12, overflow: 'hidden' }}>
-                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.goodFill, alignItems: 'center', justifyContent: 'center' }}>
-                    <Check size={16} color={c.good} />
-                  </View>
-                  <View style={{ gap: 2 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{v.title}</Text>
-                    <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{v.date}</Text>
-                    <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.accent }}>{v.ex}</Text>
-                  </View>
-                  <CardEdge radius={20} />
-                </View>
-              ))}
-            </ScrollView>
+            <AttendanceCard m={m} />
           )}
         </View>
         <View style={show('overview')}>
           <H>Streak</H>
           <StreakCard m={m} story={headStory} />
-          <H>Achievements</H>
-          <BadgesCard m={m} story={headStory} />
+          {achievements ? <><H>Achievements</H><BadgesCard m={m} story={headStory} /></> : null}
           {headStory.lifts.length ? <><H>Best lifts</H><LiftsCard m={m} story={headStory} /></> : null}
         </View>
         <View style={show('activity')}>
           <H>Activity</H>
-          <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'What ' + first + ' logged, open a card to go through it day by day'}</Text>
+          {m.plan ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted, marginTop: -6, marginBottom: 12 }}>{'What ' + first + ' logged, open a card to go through it day by day'}</Text> : null}
           <ActivityCards m={m} first={first} week={{ done: headStory.streak.weekDone, planned: headStory.planned }} goal={m.goal} onOpen={(k) => router.push(('/activity/' + k + '?m=' + m.id) as never)} />
         </View>
         <View style={[{ marginTop: 24 }, show('activity')]}>
@@ -736,7 +755,7 @@ function MemberPageCurrent() {
           ) : (
             <>
               <H>Assessments</H>
-              <Empty title="No assessment yet" line={'Record ' + first + '’s first assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => router.push(('/assess?m=' + m.id + '&kind=workout') as never) }]} />
+              <Empty title="No assessment yet" line={'Record ' + first + '’s assessment to start tracking progress.'} buttons={[{ label: 'Start assessment', kind: 'accent', onPress: () => router.push(('/assess?m=' + m.id + '&kind=workout') as never) }]} />
             </>
           )}
         </View>
@@ -789,6 +808,7 @@ function MemberPageCurrent() {
             ) : null}
           </View>
         ) : null}
+        </>)}
       </ScrollView>
 
 
@@ -860,8 +880,9 @@ function MemberPageCurrent() {
 
       {/* Message and Call live only up here, beside the back button, on every scroll position */}
       <PageHeader
+        extra={stuck ? 60 : 0}
         title={scrolled ? m.name : undefined}
-        right={(
+        right={!scrolled ? undefined : (
           <>
             <View>
               <GlassBtn label={'Message ' + first + (thread?.unread ? ', ' + thread.unread + ' unread' : '')} onPress={() => router.push(('/thread/' + m.id) as never)}><MessageSquare size={20} color={c.ink} /></GlassBtn>
@@ -871,15 +892,15 @@ function MemberPageCurrent() {
           </>
         )}
       />
-      {stuck ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
-          <View style={{ paddingHorizontal: 16 }}>
-            <TabPills items={sections} active={tab} onPick={pick} />
+      {stuck && !journey ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56, zIndex: 30 }}>
+          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            <TabPills items={sections} active={tab} onPick={pick} dots={{ plans: reqs.length > 0 }} />
           </View>
         </View>
       ) : null}
       {<BottomAction>
-        {pt ? (
+        {journey ? null : pt ? (
           <View style={{ minHeight: 76, borderRadius: 38, paddingLeft: 24, paddingRight: 10, paddingVertical: 10, backgroundColor: 'rgba(20,24,30,0.92)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{'Session ' + ((m.total ?? 12) - (m.left ?? 0) + 1)}</Text>

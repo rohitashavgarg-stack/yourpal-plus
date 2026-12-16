@@ -1,4 +1,5 @@
 import React from 'react';
+import { healthFlag } from '@/state/healthFlag';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -17,7 +18,12 @@ export type TrendKey = MetricKey;
 export const MAIN_TRENDS: TrendKey[] = ['weight', 'diet', 'cons'];
 export const OTHER_TRENDS: TrendKey[] = ['steps', 'water', 'sleep', 'hr'];
 // The extra trends in the order that fits the member's goal: fat loss leads with movement and water, muscle with sleep and water, anything else with steps and heart rate.
+const FROM_HEALTH: TrendKey[] = ['steps', 'sleep', 'hr'];
 export function otherTrendsFor(m: Member): TrendKey[] {
+  const all = otherTrendsAll(m);
+  return healthFlag.show ? all : all.filter((k) => !FROM_HEALTH.includes(k));
+}
+function otherTrendsAll(m: Member): TrendKey[] {
   // the member app's ORDER for each goal type, without the three that always lead (weight, diet, consistency) and measurements, which follows consistency
   if (/Lose|fat/i.test(m.goal)) return ['steps', 'hr', 'sleep', 'water'];
   if (/Gain|Build|muscle/i.test(m.goal)) return ['sleep', 'hr', 'steps', 'water'];

@@ -120,8 +120,8 @@ export const requests: Request[] = [
 ];
 
 export const reassessments = [
-  { id: 'a1', memberId: 'vikram', day: '12', month: 'Nov', kind: 'First assessment', last: 'Never measured', status: 'Overdue 8 days', tone: 'warn' as const },
-  { id: 'a2', memberId: 'meera', day: '16', month: 'Nov', kind: 'Reassessment 3', last: 'Last 61.2 kg, 16 Oct', status: 'Overdue 4 days', tone: 'warn' as const },
+  { id: 'a1', memberId: 'vikram', day: '12', month: 'Nov', kind: 'Assessment', last: 'Never measured', status: 'Overdue 8 days', tone: 'warn' as const },
+  { id: 'a2', memberId: 'meera', day: '16', month: 'Nov', kind: 'Reassessment 2', last: 'Last 61.2 kg, 16 Oct', status: 'Overdue 4 days', tone: 'warn' as const },
   { id: 'a3', memberId: 'aarav', day: '26', month: 'Nov', kind: 'Reassessment 2', last: 'Last 72.9 kg, 30 Oct', status: 'In 6 days', tone: 'accent' as const },
 ];
 
@@ -272,17 +272,17 @@ ptCards.push(
 );
 const lastW = (id: string, d: string) => 'Last ' + ptMember(id).weightKg.toFixed(1) + ' kg, ' + d;
 reassessments.push(
-  { id: 'a4', memberId: 'pooja', day: '25', month: 'Nov', kind: 'First assessment', last: 'Never measured', status: 'Overdue 5 days', tone: 'warn' as const },
-  { id: 'a5', memberId: 'tanvi', day: '27', month: 'Nov', kind: 'First assessment', last: 'Never measured', status: 'Overdue 3 days', tone: 'warn' as const },
-  { id: 'a6', memberId: 'nikhil', day: '28', month: 'Nov', kind: 'Reassessment 4', last: lastW('nikhil', '31 Oct'), status: 'Overdue 2 days', tone: 'warn' as const },
-  { id: 'a7', memberId: 'arjun', day: '1', month: 'Dec', kind: 'Reassessment 2', last: lastW('arjun', '3 Nov'), status: 'In 1 day', tone: 'accent' as const },
-  { id: 'a8', memberId: 'kabir', day: '3', month: 'Dec', kind: 'Reassessment 2', last: lastW('kabir', '5 Nov'), status: 'In 3 days', tone: 'accent' as const },
-  { id: 'a9', memberId: 'rahul', day: '4', month: 'Dec', kind: 'Reassessment 3', last: lastW('rahul', '6 Nov'), status: 'In 4 days', tone: 'accent' as const },
-  { id: 'a10', memberId: 'sneha', day: '5', month: 'Dec', kind: 'Reassessment 2', last: lastW('sneha', '7 Nov'), status: 'In 5 days', tone: 'accent' as const },
-  { id: 'a11', memberId: 'isha', day: '6', month: 'Dec', kind: 'Reassessment 2', last: lastW('isha', '8 Nov'), status: 'In 6 days', tone: 'accent' as const },
-  { id: 'a12', memberId: 'mohit', day: '8', month: 'Dec', kind: 'Reassessment 2', last: lastW('mohit', '10 Nov'), status: 'In 8 days', tone: 'accent' as const },
-  { id: 'a13', memberId: 'ananya', day: '12', month: 'Dec', kind: 'Reassessment 3', last: lastW('ananya', '14 Nov'), status: 'In 12 days', tone: 'accent' as const },
-  { id: 'a14', memberId: 'simran', day: '15', month: 'Dec', kind: 'Reassessment 2', last: lastW('simran', '17 Nov'), status: 'In 15 days', tone: 'accent' as const },
+  { id: 'a4', memberId: 'pooja', day: '25', month: 'Nov', kind: 'Assessment', last: 'Never measured', status: 'Overdue 5 days', tone: 'warn' as const },
+  { id: 'a5', memberId: 'tanvi', day: '27', month: 'Nov', kind: 'Assessment', last: 'Never measured', status: 'Overdue 3 days', tone: 'warn' as const },
+  { id: 'a6', memberId: 'nikhil', day: '28', month: 'Nov', kind: 'Reassessment 3', last: lastW('nikhil', '31 Oct'), status: 'Overdue 2 days', tone: 'warn' as const },
+  { id: 'a7', memberId: 'arjun', day: '1', month: 'Dec', kind: 'Reassessment 1', last: lastW('arjun', '3 Nov'), status: 'In 1 day', tone: 'accent' as const },
+  { id: 'a8', memberId: 'kabir', day: '3', month: 'Dec', kind: 'Reassessment 1', last: lastW('kabir', '5 Nov'), status: 'In 3 days', tone: 'accent' as const },
+  { id: 'a9', memberId: 'rahul', day: '4', month: 'Dec', kind: 'Reassessment 2', last: lastW('rahul', '6 Nov'), status: 'In 4 days', tone: 'accent' as const },
+  { id: 'a10', memberId: 'sneha', day: '5', month: 'Dec', kind: 'Reassessment 1', last: lastW('sneha', '7 Nov'), status: 'In 5 days', tone: 'accent' as const },
+  { id: 'a11', memberId: 'isha', day: '6', month: 'Dec', kind: 'Reassessment 1', last: lastW('isha', '8 Nov'), status: 'In 6 days', tone: 'accent' as const },
+  { id: 'a12', memberId: 'mohit', day: '8', month: 'Dec', kind: 'Reassessment 1', last: lastW('mohit', '10 Nov'), status: 'In 8 days', tone: 'accent' as const },
+  { id: 'a13', memberId: 'ananya', day: '12', month: 'Dec', kind: 'Reassessment 2', last: lastW('ananya', '14 Nov'), status: 'In 12 days', tone: 'accent' as const },
+  { id: 'a14', memberId: 'simran', day: '15', month: 'Dec', kind: 'Reassessment 1', last: lastW('simran', '17 Nov'), status: 'In 15 days', tone: 'accent' as const },
 );
 requests.push(
   { id: 'r4', tag: 'Workout plan', time: '2 d', memberId: 'kabir', quote: 'Can we add one more leg day?', from: '4 days a week', to: '5 days a week' },

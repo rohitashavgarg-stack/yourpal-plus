@@ -95,9 +95,9 @@ export default function Dashboard() {
   const sessions = [...dash.carried, ...dash.today];
   const toMark = sessions.filter((s) => !done[s.memberId]).length;
   const pt = members.filter((m) => m.pt);
-  const toAssessN = dash.reassessments.filter((r) => r.kind.startsWith('First')).length;
+  const toAssessN = dash.reassessments.filter((r) => r.kind === 'Assessment').length;
   const needPlanN = members.filter((m) => !m.plan).length;
-  const stageSub = stage === 'Members assigned' ? members.length + ' members were assigned to you' : stage === 'Needs assessment' ? toAssessN + (toAssessN === 1 ? ' member needs' : ' members need') + ' a first assessment' : stage === 'Needs plans' ? needPlanN + (needPlanN === 1 ? ' member is' : ' members are') + ' waiting for a plan' : null;
+  const stageSub = stage === 'Members assigned' ? members.length + ' members were assigned to you' : stage === 'Needs assessment' ? toAssessN + (toAssessN === 1 ? ' member needs' : ' members need') + ' an assessment' : stage === 'Needs plans' ? needPlanN + (needPlanN === 1 ? ' member is' : ' members are') + ' waiting for a plan' : null;
   const sub = stageSub ? stageSub : isEmpty ? 'You are all caught up' : sessions.length + (sessions.length === 1 ? ' session today' : ' sessions today') + (toMark ? ', ' + toMark + ' need marking' : ', all marked');
 
   // the second greeting line is short enough to stay on one line at the title size
@@ -108,18 +108,18 @@ export default function Dashboard() {
   const early = stage === 'Members assigned' || stage === 'Needs assessment'; // nobody has been assessed yet, so there is nothing to reassess
   const overdueToDo = !early && stage !== 'Needs plans';
   const inTodo = (r: (typeof dash.reassessments)[number]) => overdueToDo && r.tone === 'warn';
-  const firstG = { title: 'First assessment', sub: 'New members, none done yet', tint: c.accent, rows: dash.reassessments.filter((r) => r.kind.startsWith('First') && !inTodo(r)).map(rowOf) };
-  const reRows = [...dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone === 'warn' && !inTodo(r)), ...dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone !== 'warn')].map(rowOf);
+  const firstG = { title: 'Assessment', sub: 'New members, none done yet', tint: c.accent, rows: dash.reassessments.filter((r) => r.kind === 'Assessment' && !inTodo(r)).map(rowOf) };
+  const reRows = [...dash.reassessments.filter((r) => r.kind !== 'Assessment' && r.tone === 'warn' && !inTodo(r)), ...dash.reassessments.filter((r) => r.kind !== 'Assessment' && r.tone !== 'warn')].map(rowOf);
   const reG = { title: 'Reassessments', sub: 'Overdue first, then due soon', tint: c.good, rows: reRows };
   const assessGroups = (early ? [firstG] : [firstG, reG]).filter((g) => g.rows.length);
-  const assessUrgent = firstG.rows.length > 0 || dash.reassessments.some((r) => !r.kind.startsWith('First') && r.tone === 'warn' && !inTodo(r)); // urgent ones sit right under the numbers, the rest further down
+  const assessUrgent = firstG.rows.length > 0 || dash.reassessments.some((r) => r.kind !== 'Assessment' && r.tone === 'warn' && !inTodo(r)); // urgent ones sit right under the numbers, the rest further down
   const assessCount = assessGroups.reduce((n, g) => n + g.rows.length, 0);
   // Everything waiting on the trainer: plan requests, goals to set, diets to approve, members with no plan.
   const first = (id: string) => memberById(id).name.split(' ')[0];
   const rest = (s: string) => { const t = s.includes(', ') ? s.slice(s.indexOf(', ') + 2) : s; return t.charAt(0).toUpperCase() + t.slice(1); };
   const ago = (t: string) => t.replace(/ h$/, ' hours ago').replace(/^(\d+) d$/, (_x, n) => n + (n === '1' ? ' day ago' : ' days ago')).replace(/^1 hours/, '1 hour');
   const todo: TodoRow[] = ([
-    ...dash.reassessments.filter(inTodo).map((r) => ({ id: 'as' + r.id, title: r.kind.startsWith('First') ? first(r.memberId) + ' needs a first assessment' : first(r.memberId) + '’s reassessment is overdue', sub: r.status + '. ' + r.last, label: r.kind.startsWith('First') ? 'First assessment' : 'Reassessment', detail: r.status, what: 'an assessment', memberId: r.memberId, route: '/list/reassess', action: 'Start', type: 'assessment' as TodoRow['type'], age: parseInt(r.status.replace(/\D/g, ''), 10) || 0, late: true })),
+    ...dash.reassessments.filter(inTodo).map((r) => ({ id: 'as' + r.id, title: r.kind === 'Assessment' ? first(r.memberId) + ' needs an assessment' : first(r.memberId) + '’s ' + r.kind.toLowerCase().replace(/^r/, 'r') + ' is overdue', sub: r.status + '. ' + r.last, label: r.kind === 'Assessment' ? 'First assessment' : 'Reassessment', detail: r.status, what: 'an assessment', memberId: r.memberId, route: '/list/reassess', action: 'Start', type: 'assessment' as TodoRow['type'], age: parseInt(r.status.replace(/\D/g, ''), 10) || 0, late: true })),
     ...dash.requests.map((r) => ({ id: 'rq' + r.id, title: first(r.memberId) + ' requested a ' + r.tag.toLowerCase() + ' change', sub: ago(r.time).replace(/^./, (x) => x.toUpperCase()) + '. “' + r.quote + '”', label: r.tag + ' change request', detail: ago(r.time).replace(/^./, (x) => x.toUpperCase()), what: 'a change to review', memberId: r.memberId, route: '/member/' + r.memberId, action: 'Review', type: 'request' as TodoRow['type'], age: /d$/.test(r.time) ? parseInt(r.time, 10) : 0 })),
     ...dash.pending.filter((p) => p.title !== 'Give a plan' && inProg(p.memberId)).map((p) => ({ id: p.id, title: p.icon === 'target' ? first(p.memberId) + ' needs a goal' : first(p.memberId) + '’s diet is ready', sub: p.icon === 'target' ? rest(p.sub) : rest(p.sub) + '. Approve it to share.', label: p.icon === 'target' ? 'Goal to set' : 'Diet plan to approve', detail: rest(p.sub), what: p.icon === 'target' ? 'a goal' : 'a diet plan to approve', memberId: p.memberId, route: p.route, action: p.icon === 'target' ? 'Set' : 'Review', type: (p.icon === 'target' ? 'goal' : 'plan') as TodoRow['type'] })),
     ...members.filter((m) => !m.plan).map((m) => ({ id: 'np' + m.id, title: first(m.id) + ' needs a plan', sub: rest(m.name + ', ' + m.footer), label: 'Plan to draft', detail: rest(m.name + ', ' + m.footer), what: 'a plan', memberId: m.id, route: '/draft?m=' + m.id, action: 'Draft', type: 'plan' as TodoRow['type'] })),
@@ -133,9 +133,9 @@ export default function Dashboard() {
   const showAssess = stage !== 'Needs plans' && assessGroups.length > 0;
   const onlyOne = assessGroups.length === 1;
   const reOverdue = reRows.filter((r) => r.tone === 'warn').length;
-  const assessTitle = firstG.rows.length ? (early ? 'Who needs an assessment' : onlyOne ? 'First assessments' : 'Assessments') : 'Reassessments';
+  const assessTitle = firstG.rows.length ? (early ? 'Who needs an assessment' : onlyOne ? 'Assessments' : 'Assessments and reassessments') : 'Reassessments';
   const assessSub = firstG.rows.length
-    ? (onlyOne ? firstG.rows.length + (firstG.rows.length === 1 ? ' member' : ' members') + ' with no assessment yet' : firstG.rows.length + ' first, ' + reRows.length + ' reassessments')
+    ? (onlyOne ? firstG.rows.length + (firstG.rows.length === 1 ? ' member' : ' members') + ' with no assessment yet' : firstG.rows.length + ' assessments, ' + reRows.length + ' reassessments')
     : (reOverdue ? reOverdue + ' overdue, ' : '') + (reRows.length - reOverdue) + ' due soon';
   const assessBlock = showAssess ? (
     <View {...mark('reassess')}>
@@ -158,7 +158,7 @@ export default function Dashboard() {
 
   const todoNode = isToday && stage !== 'Members assigned' && stage !== 'Needs assessment' && todoShown.length ? (
     <View {...mark('todo')}>
-      <Block card title="To do" count={todoShown.length} sub="Assessments, plans, goals and requests waiting on you">
+      <Block card title="To do" count={todoShown.length} sub="Waiting on you">
         <TodoList bare rows={todoShown} />
       </Block>
     </View>
@@ -208,6 +208,14 @@ export default function Dashboard() {
         <View {...mark('watch')}>
           <Block title="Members to watch" sub="Gone quiet, packs ending, no PT pack">
             {dash.floor.length === 1 ? <GroupCard bare g={dash.floor[0]} /> : <Rail snap={320}>{dash.floor.map((g) => <GroupCard key={g.id} g={g} tint={g.title === 'Gone quiet' ? c.amber : g.title === 'Checked in, no PT' ? c.good : c.accent} />)}</Rail>}
+          </Block>
+        </View>
+      ) : null}
+
+      {fresh.length ? (
+        <View {...mark('fresh')}>
+          <Block title="New members" sub="Joined this week, swipe to see the next">
+            <NewMembersDeck ids={fresh} />
           </Block>
         </View>
       ) : null}

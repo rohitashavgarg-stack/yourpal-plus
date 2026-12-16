@@ -18,8 +18,8 @@ export function BodyFigure({ width = 110, height = 280 }: { width?: number; heig
           <Stop offset="1" stopColor="#3A5FC0" />
         </LinearGradient>
         <RadialGradient id={'bg' + id} cx="0.5" cy="0.5" rx="0.5" ry="0.5">
-          <Stop offset="0" stopColor="#4C82F7" stopOpacity="0.35" />
-          <Stop offset="1" stopColor="#4C82F7" stopOpacity="0" />
+          <Stop offset="0" stopColor="#2F6BEA" stopOpacity="0.35" />
+          <Stop offset="1" stopColor="#2F6BEA" stopOpacity="0" />
         </RadialGradient>
       </Defs>
       <Ellipse cx="55" cy="140" rx="54" ry="130" fill={'url(#bg' + id + ')'} />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { healthFlag } from '@/state/healthFlag';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
@@ -80,11 +81,11 @@ export function ActivityTab({ m, story, act }: { m: Member; story: Story; act: A
             <Big value={String(w1.v)} unit={'of ' + w1.of + ' L'} size={26} />
             <Bar pct={w1.v / w1.of} color="#5AA8F5" />
           </Box>
-          <Box style={{ flex: 1, gap: 6 }}>
+          {healthFlag.show ? <Box style={{ flex: 1, gap: 6 }}>
             <Small>Steps</Small>
             <Big value={s1.v.toLocaleString('en-IN')} size={26} />
             <Bar pct={s1.v / s1.of} color={c.good} />
-          </Box>
+          </Box> : null}
         </View>
       </View>
 

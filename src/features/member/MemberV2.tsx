@@ -80,7 +80,7 @@ export function MemberV2({ id, startTab }: { id: string; startTab?: Tab }) {
   const pack = { markedDone: ps.markedDone, packLeft: ps.packLeft, packTotal: ps.total, pendingCount: ps.pendingCount, next: ps.upcoming[0] };
   const reqs = requests.filter((x) => x.memberId === m.id && !handled.includes(x.id));
   const due = reassessments.find((x) => x.memberId === m.id);
-  const firstTime = !!due && /^First/.test(due.kind);
+  const firstTime = !!due && due.kind === 'Assessment';
   const thread = threads.find((x) => x.memberId === m.id);
   const s = story.streak;
 
@@ -93,7 +93,7 @@ export function MemberV2({ id, startTab }: { id: string; startTab?: Tab }) {
   // the one floating action
   const nextNo = (m.total ?? 12) - (m.left ?? 0) + 1;
   const action = locked ? null : st === 'start'
-    ? { label: 'Start the first assessment', icon: <ClipboardList size={18} color={c.dark} />, onPress: () => router.push(('/assess?m=' + m.id + '&kind=workout') as never), disabled: false }
+    ? { label: 'Start the assessment', icon: <ClipboardList size={18} color={c.dark} />, onPress: () => router.push(('/assess?m=' + m.id + '&kind=workout') as never), disabled: false }
     : m.pt
       ? { label: done[m.id] ? 'Session marked done' : 'Mark session ' + nextNo + ' done', icon: <Check size={18} color={c.dark} />, onPress: () => router.push(('/sessions/' + m.id + '?mark=done') as never), disabled: !!done[m.id] }
       : { label: 'Invite to a PT pack', icon: <UserPlus size={18} color={c.dark} />, onPress: () => showToast('Invite sent to ' + m.name), disabled: false };

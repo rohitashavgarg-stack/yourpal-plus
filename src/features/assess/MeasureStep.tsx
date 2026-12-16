@@ -28,7 +28,7 @@ function PartPicture({ p }: { p: (typeof PARTS)[number] }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: BOX, height: BOX, borderRadius: 14, overflow: 'hidden', backgroundColor: c.surface2 }}>
       <Image source={require('../../../assets/body-front.png')} resizeMode="contain" style={{ position: 'absolute', left, top, width: FW, height: FH }} />
-      <View style={{ position: 'absolute', left: bx, top: BOX / 2 - 5, width: bw, height: 10, borderRadius: 5, backgroundColor: 'rgba(76,130,247,0.55)', borderWidth: 2, borderColor: c.accent }} />
+      <View style={{ position: 'absolute', left: bx, top: BOX / 2 - 5, width: bw, height: 10, borderRadius: 5, backgroundColor: 'rgba(47,107,234,0.55)', borderWidth: 2, borderColor: c.accent }} />
     </View>
   );
 }

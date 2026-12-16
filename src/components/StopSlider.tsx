@@ -63,7 +63,7 @@ export function StopSlider({ stops, value, onChange, name }: { stops: string[]; 
           ))}
         </View>
         {w > 0 ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: handleLeft, top: 6, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(76,130,247,0.28)', alignItems: 'center', justifyContent: 'center', transform: [{ scale: drag ? 1.12 : 1 }] }}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: handleLeft, top: 6, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(47,107,234,0.28)', alignItems: 'center', justifyContent: 'center', transform: [{ scale: drag ? 1.12 : 1 }] }}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.white, borderWidth: 5, borderColor: c.btn }} />
           </View>
         ) : null}

@@ -334,10 +334,10 @@ export function FloorMats({ w = 430, h = 460 }: { w?: number; h?: number }) {
       {Array.from({ length: 21 }, (_, i) => <Path key={'v' + i} d={'M' + i * 20 + ' 0 V460'} stroke="#FFFFFF" strokeOpacity={0.045} strokeWidth={1} />)}
       {Array.from({ length: 24 }, (_, i) => <Path key={'h' + i} d={'M0 ' + i * 20 + ' H400'} stroke="#FFFFFF" strokeOpacity={0.045} strokeWidth={1} />)}
       {[
-        { x: 12, y: 70, w: 176, h: 150, col: '#4C82F7' },
+        { x: 12, y: 70, w: 176, h: 150, col: '#2F6BEA' },
         { x: 204, y: 140, w: 184, h: 150, col: '#3CCB9A' },
         { x: 30, y: 270, w: 150, h: 140, col: '#8C7DFF' },
-        { x: 214, y: 320, w: 170, h: 110, col: '#4C82F7' },
+        { x: 214, y: 320, w: 170, h: 110, col: '#2F6BEA' },
       ].map((m, i) => (
         <React.Fragment key={i}>
           <Rect x={m.x} y={m.y} width={m.w} height={m.h} rx={12} fill={m.col} fillOpacity={0.1} stroke={m.col} strokeOpacity={0.4} strokeWidth={1} />

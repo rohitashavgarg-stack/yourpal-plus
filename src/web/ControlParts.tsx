@@ -70,7 +70,7 @@ export function Timeline({ label, steps, value, onPick }: { label: string; steps
             <Pressable key={s.k} accessibilityRole="button" accessibilityState={{ selected: now }} accessibilityLabel={s.k + '. ' + s.sub} onPress={() => onPick(s.k)} style={{ flexDirection: 'row', gap: 12, minHeight: 46 }}>
               <View style={{ width: 18, alignItems: 'center' }}>
                 <View style={{ width: 2, height: 8, backgroundColor: i === 0 ? 'transparent' : done || now ? P.ink : P.chip }} />
-                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: now ? P.ink : done ? P.ink : 'transparent', borderWidth: now ? 4 : 2, borderColor: now ? '#4C82F7' : done ? P.ink : P.chip }} />
+                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: now ? P.ink : done ? P.ink : 'transparent', borderWidth: now ? 4 : 2, borderColor: now ? '#2F6BEA' : done ? P.ink : P.chip }} />
                 <View style={{ width: 2, flex: 1, backgroundColor: i === steps.length - 1 ? 'transparent' : done ? P.ink : P.chip }} />
               </View>
               <View style={{ flex: 1, paddingTop: 4, paddingBottom: 6 }}>

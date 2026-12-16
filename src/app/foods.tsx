@@ -87,7 +87,7 @@ export default function Foods() {
           </GlassBox>
           <Pressable accessibilityRole="button" accessibilityLabel={nff ? 'Filters, ' + nff + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: nff ? c.white : c.fill, borderWidth: 1, borderColor: nff ? c.white : c.line, alignItems: 'center', justifyContent: 'center' }}>
             <SlidersHorizontal size={20} color={nff ? c.dark : c.ink} />
-            {nff ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.white }}>{nff}</Text></View> : null}
+            {nff ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.white }}>{nff}</Text></View> : null}
           </Pressable>
         </View>
         {nff ? (

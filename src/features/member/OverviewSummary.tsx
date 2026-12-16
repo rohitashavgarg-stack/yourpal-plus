@@ -37,9 +37,9 @@ export function OverviewSummary({ m, story, workoutName, dietName, checkIn, asse
   return (
     <View style={{ borderRadius: 24, backgroundColor: c.card, paddingHorizontal: 16, overflow: 'hidden' }}>
       <Row icon={<Activity size={20} color="#FF8A3D" />} tint="#FF8A3D" title="This week" line={done + ' of ' + planned + ' workouts done'} quiet={(story.streak.weeks ? story.streak.weeks + ' week streak' : 'No streak yet') + (checkIn ? ', checked in ' + checkIn : '')} onPress={() => onGo('activity')} />
-      <Row icon={<TrendingUp size={20} color={c.accent} />} tint="#4C82F7" title="Progress" line={kg + ' kg, ' + (d.hasData ? d.big + ' kcal a day' : 'no meals logged')} quiet={wChange} onPress={() => onGo('progress')} />
+      <Row icon={<TrendingUp size={20} color={c.accent} />} tint="#2F6BEA" title="Progress" line={kg + ' kg, ' + (d.hasData ? d.big + ' kcal a day' : 'no meals logged')} quiet={wChange} onPress={() => onGo('progress')} />
       <Row icon={<Dumbbell size={20} color="#2EE6A8" />} tint="#2EE6A8" title="Plans" line={workoutName ? workoutName : 'No workout plan yet'} quiet={'Week ' + m.week + ' of ' + m.weeks + (dietName ? ', ' + dietName : '')} onPress={() => onGo('plans')} last={!assessed} />
-      {assessed ? <Row icon={<ClipboardList size={20} color="#F2B84B" />} tint="#F2B84B" title="Assessment" line="Assessment 2, 6 of 7 improved" quiet={'Next one is due 26 Nov, with ' + first} onPress={() => onGo('progress')} last /> : null}
+      {assessed ? <Row icon={<ClipboardList size={20} color="#F2B84B" />} tint="#F2B84B" title="Assessment" line="Reassessment 1, 6 of 7 improved" quiet={'Next one is due 26 Nov, with ' + first} onPress={() => onGo('progress')} last /> : null}
       <CardEdge radius={24} />
     </View>
   );

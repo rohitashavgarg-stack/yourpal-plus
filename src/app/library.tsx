@@ -107,7 +107,7 @@ export default function Library() {
           {true ? (
             <Pressable accessibilityRole="button" accessibilityLabel={nf ? 'Filters, ' + nf + ' on' : 'Filters'} onPress={() => setFiltersOpen(true)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: nf ? c.white : c.fill, borderWidth: 1, borderColor: nf ? c.white : c.line, alignItems: 'center', justifyContent: 'center' }}>
               <SlidersHorizontal size={20} color={nf ? c.dark : c.ink} />
-              {nf ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.white }}>{nf}</Text></View> : null}
+              {nf ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 11, lineHeight: 14, color: c.white }}>{nf}</Text></View> : null}
             </Pressable>
           ) : null}
         </View>
@@ -157,7 +157,7 @@ export default function Library() {
               <Txt variant="h2" style={{ fontSize: 16 }}>{l.name}</Txt>
               <Txt variant="sub" style={{ fontSize: 13 }}>{l.muscles}, {l.equipment}{l.detail ? ', ' + l.detail : ''}</Txt>
             </View>
-            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: chosen.includes(l.id) ? c.accent : c.muted, backgroundColor: chosen.includes(l.id) ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: chosen.includes(l.id) ? c.accent : c.muted, backgroundColor: chosen.includes(l.id) ? c.btn : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               {chosen.includes(l.id) ? <Check size={14} color={c.dark} /> : null}
             </View>
           </Pressable>

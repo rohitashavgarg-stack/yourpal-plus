@@ -9,7 +9,7 @@ import { c } from '@/theme/tokens';
  */
 const SKIN = '#F0BE9B';
 const HAIR = '#2A2140';
-const TOP = '#4C82F7';
+const TOP = '#2F6BEA';
 const SHORTS = '#27348B';
 const SHOE = '#F4F6FA';
 

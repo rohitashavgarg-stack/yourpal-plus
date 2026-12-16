@@ -45,7 +45,7 @@ export function RangeSlider({ label, min, max, step = 1, value, onChange, unit }
         <View style={{ height: 4, borderRadius: 2, backgroundColor: c.surface3 }} />
         {w > 0 ? (
           <>
-            <View style={{ position: 'absolute', left: x(value[0]), width: Math.max(0, x(value[1]) - x(value[0])), height: 4, borderRadius: 2, backgroundColor: c.accent }} />
+            <View style={{ position: 'absolute', left: x(value[0]), width: Math.max(0, x(value[1]) - x(value[0])), height: 4, borderRadius: 2, backgroundColor: c.btn }} />
             {([0, 1] as const).map((i) => (
               <View
                 key={i}

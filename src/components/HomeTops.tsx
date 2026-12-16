@@ -39,8 +39,8 @@ export function useHomeData() {
     return { d, n: pt.filter((m) => { const s = dayFacts(m, back).workout; return s === 'done' || s === 'part'; }).length, today: back === 0 };
   });
   // the first steps: first assessments, overdue ones, plans to give, goals to set, diets to approve
-  const toAssess = dash.reassessments.filter((r) => r.kind.startsWith('First'));
-  const overdue = dash.reassessments.filter((r) => !r.kind.startsWith('First') && r.tone === 'warn');
+  const toAssess = dash.reassessments.filter((r) => r.kind === 'Assessment');
+  const overdue = dash.reassessments.filter((r) => r.kind !== 'Assessment' && r.tone === 'warn');
   const needPlan = members.filter((m) => !m.plan);
   const goalRows = dash.pending.filter((x) => x.icon === 'target' && inProg(x.memberId));
   const dietRows = dash.pending.filter((x) => x.icon === 'utensils' && inProg(x.memberId));
@@ -116,11 +116,11 @@ export function detail(k: Key, d: D): { title: string; sub: string; rows: Row[];
     case 'new':
       return { title: 'New members', sub: 'In their first weeks', rows: d.fresh.map((m) => ({ m, line: m.footer, value: m.plan ? 'Has a plan' : 'No plan yet', tone: m.plan ? c.good : c.amber })), empty: 'No new members.' };
     case 'assess':
-      return { title: 'To assess', sub: 'First assessments, none done yet', rows: d.toAssess.map((r) => ({ m: first(r.memberId), line: r.last, value: r.status, tone: r.tone === 'warn' ? c.amber : c.accent })), empty: 'Everyone has been assessed.' };
+      return { title: 'To assess', sub: 'Assessments, none done yet', rows: d.toAssess.map((r) => ({ m: first(r.memberId), line: r.last, value: r.status, tone: r.tone === 'warn' ? c.amber : c.accent })), empty: 'Everyone has been assessed.' };
     case 'overdue':
       return { title: 'Overdue', sub: 'Reassessments past their date', rows: d.overdue.map((r) => ({ m: first(r.memberId), line: r.last, value: r.status, tone: c.amber })), empty: 'Nothing overdue.' };
     case 'assessed':
-      return { title: 'Assessed', sub: 'Members with a first assessment', rows: d.members.filter((m) => !d.toAssess.some((r) => r.memberId === m.id)).map((m) => ({ m, line: m.goal, value: 'Done', tone: c.good })), empty: 'No assessments yet.' };
+      return { title: 'Assessed', sub: 'Members who have been assessed', rows: d.members.filter((m) => !d.toAssess.some((r) => r.memberId === m.id)).map((m) => ({ m, line: m.goal, value: 'Done', tone: c.good })), empty: 'No assessments yet.' };
     case 'plans':
       return { title: 'Plans to give', sub: 'Members with no plan yet', rows: d.needPlan.map((m) => ({ m, line: m.footer, value: 'No plan', tone: c.amber })), empty: 'Every member has a plan.' };
     case 'goals':
@@ -150,13 +150,13 @@ export function HomeTop({ stage }: { stage: string }) {
     cards = (
       <>
         <Card k="assigned" title="Assigned to you" value={String(d.members.length)} sub="By your gym" tone={c.accent} {...props}><Faces members={d.members} ring={c.accent} /></Card>
-        <Card k="assess" title="To assess" value={String(d.toAssess.length)} sub="First assessments" tone={c.amber} warn={d.toAssess.length > 0} {...props}><Faces members={d.toAssess.map((r) => memberById(r.memberId))} ring={c.amber} /></Card>
+        <Card k="assess" title="To assess" value={String(d.toAssess.length)} sub="Assessments" tone={c.amber} warn={d.toAssess.length > 0} {...props}><Faces members={d.toAssess.map((r) => memberById(r.memberId))} ring={c.amber} /></Card>
       </>
     );
   } else if (stage === 'Needs assessment') {
     cards = (
       <>
-        <Card k="assess" title="To assess" value={String(d.toAssess.length)} sub="First assessments" tone={c.accent} warn={d.toAssess.length > 0} {...props}><Faces members={d.toAssess.map((r) => memberById(r.memberId))} ring={c.accent} /></Card>
+        <Card k="assess" title="To assess" value={String(d.toAssess.length)} sub="Assessments" tone={c.accent} warn={d.toAssess.length > 0} {...props}><Faces members={d.toAssess.map((r) => memberById(r.memberId))} ring={c.accent} /></Card>
         <Card k="assessed" title="Assessed" value={assessedN + ' of ' + d.members.length} sub="Members so far" tone={c.good} {...props}><Ticks total={Math.min(20, Math.max(1, d.members.length))} filled={Math.round((Math.min(20, Math.max(1, d.members.length)) * assessedN) / Math.max(1, d.members.length))} color={c.good} /></Card>
       </>
     );

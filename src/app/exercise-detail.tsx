@@ -19,7 +19,7 @@ import { goBack } from '@/ui/nav';
 // One exercise from the library, to read. Opened by pressing and holding it on the Add exercise page. Edit changes the exercise in the library.
 
 const chip = (t: string, tone?: 'accent') => (
-  <View key={t} style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: tone ? 'rgba(76,130,247,0.14)' : c.surface2 }}>
+  <View key={t} style={{ height: 30, borderRadius: 15, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: tone ? 'rgba(47,107,234,0.14)' : c.surface2 }}>
     <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 18, color: tone ? c.accent : c.ink }}>{t}</Text>
   </View>
 );

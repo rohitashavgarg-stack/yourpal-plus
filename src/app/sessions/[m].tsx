@@ -136,7 +136,7 @@ export default function Sessions() {
             <View style={{ flexDirection: 'row', gap: 4 }}>
               {Array.from({ length: ps.total }, (_, i) => {
                 const pendingFrom = ps.markedDone - ps.pendingCount;
-                return <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < pendingFrom ? c.good : i < ps.markedDone ? c.amber : i === ps.markedDone && !justMarked ? c.accent : c.track }} />;
+                return <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < pendingFrom ? c.good : i < ps.markedDone ? c.amber : i === ps.markedDone && !justMarked ? c.btn : c.track }} />;
               })}
             </View>
             <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingTop: 14 }}>

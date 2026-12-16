@@ -252,7 +252,7 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   const photo = photos[name];
   const [bad, setBad] = React.useState(false);
   if (photo && !bad)
-    return <Image accessibilityLabel={name} source={photo} onError={() => setBad(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.avatar }} />;
+    return <Image accessibilityLabel={name} source={photo} onError={() => setBad(true)} style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: c.avatar }} />;
   const ini = name
     .split(' ')
     .map((p) => p[0])
@@ -264,7 +264,7 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: size / 2,
+        borderRadius: Math.round(size * 0.3),
         backgroundColor: c.avatar,
         borderWidth: 1,
         borderColor: c.line,

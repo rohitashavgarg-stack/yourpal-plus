@@ -8,6 +8,7 @@ import { entriesFor, improvedCount, isBetter } from '@/mock/assessments';
 import { Card } from '@/ui/primitives';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 import { PageHeader } from '@/ui/Shell';
+import { assessName } from '@/mock/assessments';
 
 // One assessment in full: how it went, then every test with the value before and the value now. Read only.
 export default function AssessmentDetail() {
@@ -27,7 +28,7 @@ export default function AssessmentDetail() {
           <View style={{ gap: 4 }}>
             <Text style={{ fontFamily: font.geist600, fontSize: 12, letterSpacing: 1.6, color: c.muted }}>{e.at.toUpperCase()}</Text>
             <Text style={{ fontFamily: font.geist400, fontSize: 34, lineHeight: 42, letterSpacing: -1, color: !e.baseline && better > 0 ? c.good : c.ink }}>{e.baseline ? 'Baseline' : better + ' of ' + e.tests.length + ' improved'}</Text>
-            <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{e.baseline ? 'The first measurements. Later assessments are compared with these.' : 'Compared with Assessment ' + (e.n - 1) + '.'}</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{e.baseline ? 'The first measurements. Later ones are compared with these.' : 'Compared with the ' + assessName(e.n - 1).toLowerCase() + '.'}</Text>
           </View>
         </Card>
         <Card pad={0}>
@@ -53,7 +54,7 @@ export default function AssessmentDetail() {
         </Card>
         <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted, textAlign: 'center' }}>Recorded at the gym. Nobody edits it after it is saved.</Text>
       </ScrollView>
-      <PageHeader title={'Assessment ' + e.n} sub={m.name} />
+      <PageHeader title={assessName(e.n)} sub={m.name} />
     </View>
   );
 }

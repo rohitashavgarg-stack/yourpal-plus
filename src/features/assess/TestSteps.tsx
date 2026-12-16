@@ -153,7 +153,7 @@ export function FlexStep({ x, set, name }: P) {
 const LUNGS = [
   { from: 60, t: 'Super lungs', col: '#F5A623' },
   { from: 30, t: 'Strong lungs', col: '#1FB67A' },
-  { from: 10, t: 'Normal lungs', col: '#4C82F7' },
+  { from: 10, t: 'Normal lungs', col: '#2F6BEA' },
 ];
 const lungsFor = (s: number) => LUNGS.find((l) => s >= l.from) ?? null;
 

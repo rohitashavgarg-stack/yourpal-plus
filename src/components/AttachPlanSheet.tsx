@@ -76,7 +76,7 @@ export function AttachPlanSheet({ plan, visible, onClose, onAttached, preselect 
                   <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{m.name}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: has ? c.amber : c.muted }}>{has ? 'Already has ' + m.plan : m.goal}</Text>
                 </View>
-                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: c.chipLine, backgroundColor: on ? c.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: c.chipLine, backgroundColor: on ? c.btn : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {on ? <Check size={14} color={c.dark} strokeWidth={3} /> : null}
                 </View>
               </Pressable>

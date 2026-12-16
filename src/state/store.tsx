@@ -1,4 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { healthFlag } from '@/state/healthFlag';
+import { fmtDay, initialAssignedOn, initialAssignments } from '@/mock/trainers';
 import { members, programs, ptCards, requests, threads, reassessments, atRisk, behind, pending, milestones, floorGroups } from '@/mock/data';
 
 export type SetVariant = 'table' | 'stepper' | 'keypad' | 'quick';
@@ -22,8 +24,19 @@ type Ctx = {
   setPinnedIds: (ids: string[]) => void; // the demo panel sets how many are pinned
   fitnessView: string; // the top card on the member Overview: the Current page or the Fitness score card (demo panel)
   setFitnessView: (k: string) => void;
+  healthData: boolean; // show the data that comes from Health Connect (steps, sleep, resting heart rate); the demo panel can hide it
+  setHealthData: (v: boolean) => void;
+  achievements: boolean; // show the Achievements card on the member Overview (demo panel)
+  setAchievements: (v: boolean) => void;
   memberStage: string; // the stage the member page shows: Auto works it out from the member, the others force one (demo panel)
   setMemberStage: (k: string) => void;
+  memberJourney: string; // how far a new member has got on the member page: 'As the member is' uses their own data, the others force a step (demo panel)
+  setMemberJourney: (k: string) => void;
+  role: 'Trainer' | 'Head trainer'; // the head trainer can assign and reassign clients to the gym's trainers (demo panel)
+  setRole: (r: 'Trainer' | 'Head trainer') => void;
+  assignments: Record<string, string | null>; // member id to trainer id, null when nobody has them yet
+  assignedOn: Record<string, string | null>; // when the client was given to the trainer, like '12 Nov'
+  assign: (memberId: string, trainerId: string | null) => void;
   removed: string[]; // members the trainer took off their own list; the gym owner can assign them again
   removeMember: (id: string) => void;
   pickerKind: 'main' | 'warm' | 'cool';
@@ -76,7 +89,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [journey, setJourney] = useState('Established');
   const [pinned, setPinned] = useState<string[]>(['aarav', 'diya', 'kabir']);
   const [memberStage, setMemberStage] = useState('Auto');
+  const [memberJourney, setMemberJourney] = useState('As the member is');
   const [fitnessView, setFitnessView] = useState('Current');
+  const [healthData, setHealthData] = useState(false);
+  const [achievements, setAchievements] = useState(false);
+  healthFlag.show = healthData;
+  const [role, setRole] = useState<'Trainer' | 'Head trainer'>('Trainer');
+  const [assignments, setAssignments] = useState<Record<string, string | null>>(initialAssignments);
+  const [assignedOn, setAssignedOn] = useState<Record<string, string | null>>(initialAssignedOn);
   const [removed, setRemoved] = useState<string[]>([]);
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
   const [pickerSwitch, setPickerSwitch] = useState(false);
@@ -127,9 +147,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setPinnedIds: setPinned,
       togglePin: (id: string) => setPinned((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
       memberStage,
+      memberJourney,
+      setMemberJourney,
       fitnessView,
       setFitnessView,
+      healthData,
+      achievements,
+      setAchievements,
+      setHealthData,
       setMemberStage,
+      role,
+      setRole,
+      assignments,
+      assignedOn,
+      assign: (memberId: string, trainerId: string | null) => { setAssignments((a) => ({ ...a, [memberId]: trainerId })); setAssignedOn((o) => ({ ...o, [memberId]: trainerId ? fmtDay(new Date()) : null })); },
       removed,
       removeMember: (id: string) => setRemoved((r) => (r.includes(id) ? r : [...r, id])),
       pickerKind,
@@ -159,7 +190,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
       clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, fitnessView, removed, pickerKind, pickerSwitch, memberPlans, draftJob],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, memberJourney, fitnessView, healthData, achievements, role, assignments, assignedOn, removed, pickerKind, pickerSwitch, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }

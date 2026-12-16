@@ -21,7 +21,7 @@ export const BADGE_LOOK: Record<string, Look> = {
 };
 export const BADGE_HINT: Record<string, string> = {
   first: 'Finish the first workout', w4: 'Keep 4 weeks in a row', w12: 'Keep 12 weeks in a row', pr1: 'Lift more than ever before', pr5: 'Set 5 personal records',
-  kg1: 'Move 1 kg toward the goal', half: 'Reach half of the goal', water: 'Hit the water goal 7 days running', steps: 'Hit the step goal 5 days running', assess: 'Complete the first assessment',
+  kg1: 'Move 1 kg toward the goal', half: 'Reach half of the goal', water: 'Hit the water goal 7 days running', steps: 'Hit the step goal 5 days running', assess: 'Complete the assessment',
 };
 
 const HEX = '40,4 71,22 71,58 40,76 9,58 9,22';

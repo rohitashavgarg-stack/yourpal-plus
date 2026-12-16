@@ -48,7 +48,7 @@ export function WeekForGoal({ m, todayI, weekDone, planned }: { m: Member; today
               <View style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
                 <Svg width={SIZE} height={SIZE} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
                   <Ring r={rOut} w={OUT} frac={meals} col={meals >= 0.75 ? c.good : AMBER} track="rgba(46,230,168,0.16)" dash={!l} />
-                  <Ring r={rIn} w={IN} frac={work} col={w === 'done' ? c.accent : AMBER} track="rgba(76,130,247,0.18)" dash={!l} />
+                  <Ring r={rIn} w={IN} frac={work} col={w === 'done' ? c.accent : AMBER} track="rgba(47,107,234,0.18)" dash={!l} />
                 </Svg>
                 {w === 'rest' ? <Moon size={11} color={c.muted} /> : null}
               </View>

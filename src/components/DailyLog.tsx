@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { healthFlag } from '@/state/healthFlag';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Cookie, Droplet, Dumbbell, Footprints, Moon, Pencil, Utensils } from 'lucide-react-native';
@@ -444,7 +445,7 @@ export function ActivityCards({ m, first, onOpen, week, goal }: { m: { id: strin
       <CardEdge radius={24} />
     </Pressable>
   );
-  if (!m.plan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{first + ' has no plan yet, so only water, steps and weight are tracked.'}</Text>;
+  if (!m.plan) return <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted }}>{'No plan yet. Only water, steps and weight show.'}</Text>;
   return (
     <View style={{ gap: 12 }}>
       {card('workout', Dumbbell, 'Workout', wLine, wSub, (week ? week.done : done) + ' of ' + (week ? week.planned : planned) + ' workouts logged this week', (l) => ({ on: l.workout.state === 'done' || l.workout.state === 'part', warn: l.workout.state === 'missed' }))}
@@ -458,14 +459,14 @@ function DaySummaryWater({ log, mid }: { log: DayLog; mid: string }) {
   const tiles = [
     { Icon: Droplet, l: 'Water today', v: log.water + ' of 3 L', f: Number(log.water) / 3, k: 'water' },
     { Icon: Footprints, l: 'Steps today', v: log.steps.toLocaleString('en-IN') + ' of 8,000', f: log.steps / 8000, k: 'steps' },
-  ];
+  ].filter((t) => healthFlag.show || t.k !== 'steps');
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       {tiles.map((t) => (
         <Pressable key={t.l} accessibilityRole="button" accessibilityLabel={t.l + ', ' + t.v + ', open trend'} onPress={() => router.push(('/trend/' + t.k + '?m=' + mid) as never)} style={{ flex: 1, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><t.Icon size={14} color={c.muted} /><Text style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{t.l}</Text></View>
           <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{t.v}</Text>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track }}><View style={{ width: Math.min(100, Math.round(t.f * 100)) + '%', height: 6, borderRadius: 3, backgroundColor: t.f >= 1 ? c.good : c.accent }} /></View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track }}><View style={{ width: Math.min(100, Math.round(t.f * 100)) + '%', height: 6, borderRadius: 3, backgroundColor: t.f >= 1 ? c.good : c.btn }} /></View>
         </Pressable>
       ))}
     </View>

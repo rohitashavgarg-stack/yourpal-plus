@@ -58,7 +58,7 @@ const Tile = ({ Icon, label, value }: { Icon: React.ComponentType<{ size?: numbe
 );
 
 // The check on the done page: the disc grows in, the check draws in after it, and the two rings behind it keep breathing slowly.
-function DoneCircle() {
+export function DoneCircle({ rgb = '47,107,234' }: { rgb?: string }) {
   const disc = useSharedValue(0.4);
   const check = useSharedValue(0);
   const ring = useSharedValue(0);
@@ -73,23 +73,28 @@ function DoneCircle() {
   const mid = useAnimatedStyle(() => ({ opacity: 0.8 + 0.2 * ring.value, transform: [{ scale: 0.97 + 0.06 * ring.value }] }));
   return (
     <View style={{ width: 188, height: 188, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ position: 'absolute', width: 188, height: 188, borderRadius: 94, backgroundColor: 'rgba(76,130,247,0.1)' }, outer]} />
-      <Animated.View style={[{ position: 'absolute', width: 144, height: 144, borderRadius: 72, backgroundColor: 'rgba(76,130,247,0.18)' }, mid]} />
-      <Animated.View style={[{ width: 98, height: 98, borderRadius: 49, backgroundColor: c.btn, alignItems: 'center', justifyContent: 'center', shadowColor: c.btn, shadowOpacity: 0.5, shadowRadius: 22, shadowOffset: { width: 0, height: 8 } }, discS]}>
+      <Animated.View style={[{ position: 'absolute', width: 188, height: 188, borderRadius: 94, backgroundColor: 'rgba(' + rgb + ',0.1)' }, outer]} />
+      <Animated.View style={[{ position: 'absolute', width: 144, height: 144, borderRadius: 72, backgroundColor: 'rgba(' + rgb + ',0.18)' }, mid]} />
+      <Animated.View style={[{ width: 98, height: 98, borderRadius: 49, backgroundColor: 'rgb(' + rgb + ')', alignItems: 'center', justifyContent: 'center', shadowColor: 'rgb(' + rgb + ')', shadowOpacity: 0.5, shadowRadius: 22, shadowOffset: { width: 0, height: 8 } }, discS]}>
         <Animated.View style={checkS}><Check size={50} color="#FFFFFF" strokeWidth={3} /></Animated.View>
       </Animated.View>
     </View>
   );
 }
 
-export function CompletedStep({ a, name, age, female, kind, onAssign, onReview }: { a: Answers; name: string; age: number; female: boolean; kind: 'diet' | 'workout'; onAssign: (kind: 'diet' | 'workout') => void; onReview: () => void }) {
+// what the numbers already say about each plan, so the choice after Submit starts from them; the kind that was just assessed comes first
+export function planChoices(a: Answers, age: number, female: boolean, kind: 'diet' | 'workout') {
   const n = bodyNumbers(a, age, female);
-  // what the numbers already say about each plan, so the next step starts from them; the kind that was just assessed comes first
   const target = Math.round((n.tdee + (/lose/i.test(a.goal) ? -500 : /gain/i.test(a.goal) ? 300 : 0)) / 10) * 10;
   const LEVEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
   const diet = { k: 'diet' as const, title: 'Build a diet plan', sub: 'Starts at about ' + target.toLocaleString() + ' kcal a day for ' + a.goal.toLowerCase() + '.' };
   const workout = { k: 'workout' as const, title: 'Build a workout plan', sub: (a.x.level ? LEVEL[a.x.level as string] + ', ' : '') + (a.x.freq ? (a.x.freq === 7 ? 'every day' : a.x.freq + ' days a week') + ', ' : '') + 'for ' + a.goal.toLowerCase() + '.' };
   const steps = kind === 'diet' ? [diet, workout] : [workout, diet];
+  return steps;
+}
+
+export function CompletedStep({ a, name, age, female, kind, onAssign, onReview }: { a: Answers; name: string; age: number; female: boolean; kind: 'diet' | 'workout'; onAssign: (kind: 'diet' | 'workout') => void; onReview: () => void }) {
+  const n = bodyNumbers(a, age, female);
   const pill = n.cat.tone === 'good' ? { bg: c.goodFill, fg: c.good } : { bg: c.warnFill, fg: c.amber };
   return (
     <Animated.View entering={FadeIn.duration(180)} style={{ gap: 14, paddingTop: 8 }}>
@@ -110,7 +115,7 @@ export function CompletedStep({ a, name, age, female, kind, onAssign, onReview }
           </View>
           <View accessible accessibilityLabel={'BMI ' + n.bmi.toFixed(1) + ', ' + n.cat.label} style={{ height: 8, marginTop: 4 }}>
             <View style={{ flex: 1, flexDirection: 'row', gap: 3 }}>
-              <View style={{ flex: 17.5, borderRadius: 4, backgroundColor: 'rgba(76,130,247,0.55)' }} />
+              <View style={{ flex: 17.5, borderRadius: 4, backgroundColor: 'rgba(47,107,234,0.55)' }} />
               <View style={{ flex: 32.5, borderRadius: 4, backgroundColor: c.good }} />
               <View style={{ flex: 25, borderRadius: 4, backgroundColor: 'rgba(245,180,84,0.6)' }} />
               <View style={{ flex: 25, borderRadius: 4, backgroundColor: 'rgba(255,122,112,0.55)' }} />
@@ -132,27 +137,6 @@ export function CompletedStep({ a, name, age, female, kind, onAssign, onReview }
         <Tile Icon={Percent} label="Body fat" value={a.fatNotSure ? 'Not sure' : a.bodyFat == null ? 'Not entered' : a.bodyFat + '%'} />
         <Tile Icon={Activity} label="Activity level" value={n.activity} />
       </View>
-
-      <View style={{ gap: 10, marginTop: 6 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 12.5, lineHeight: 17, letterSpacing: 1.2, color: c.muted }}>NEXT, BUILD THE PLAN</Text>
-        <Card style={{ padding: 0 }}>
-          {steps.map((r, i) => (
-            <Pressable key={r.k} accessibilityRole="button" accessibilityLabel={r.title + '. ' + r.sub} onPress={() => onAssign(r.k)} style={({ pressed }) => ({ minHeight: 76, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: pressed ? c.surface2 : 'transparent' })}>
-              <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: r.k === 'diet' ? c.warnFill : c.accentFill, alignItems: 'center', justifyContent: 'center' }}>
-                {r.k === 'diet' ? <Utensils size={22} color={c.amber} /> : <Dumbbell size={22} color={c.accent} />}
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{r.title}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.sub}</Text>
-              </View>
-              <ChevronRight size={18} color={c.muted} />
-            </Pressable>
-          ))}
-        </Card>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Review the answers" onPress={onReview} hitSlop={8} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Review the answers</Text>
-      </Pressable>
     </Animated.View>
   );
 }

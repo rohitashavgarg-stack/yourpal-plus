@@ -7,7 +7,7 @@ import { CardEdge } from '@/ui/Glass';
 // The same card is used on the plan page and on the member's activity pages, as the member app draws it.
 type Tone = 'blue' | 'amber' | 'muted';
 const TONE: Record<Tone, { ring: string; fill: string; ink: string }> = {
-  blue: { ring: 'rgba(76,130,247,0.10)', fill: c.accentFill, ink: c.accent },
+  blue: { ring: 'rgba(47,107,234,0.10)', fill: c.accentFill, ink: c.accent },
   amber: { ring: 'rgba(242,179,91,0.10)', fill: c.amberFill, ink: c.amber },
   muted: { ring: 'rgba(255,255,255,0.04)', fill: c.surface2, ink: c.muted },
 };

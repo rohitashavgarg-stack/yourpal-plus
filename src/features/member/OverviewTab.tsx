@@ -66,7 +66,7 @@ export function OverviewTab({ m, story, act, pack, reqs, due, firstTime, onRevie
   const marked = !!done[m.id];
   if (m.pt && pack.next && !marked && !locked) rows.push({ k: 'sess', n: <Task key="sess" icon={<Dumbbell size={19} color={FLAME} />} tint="rgba(242,153,74,0.18)" title={'Session ' + pack.next.no + ', ' + pack.next.focus} sub={pack.next.when} button={<Mini label="Mark done" a11y={'Mark session ' + pack.next.no + ' done'} onPress={() => router.push(('/sessions/' + m.id + '?mark=done'))} />} /> } as never);
   if (!locked) reqs.forEach((r) => rows.push({ k: r.id, n: <Task key={r.id} icon={r.tag === 'Diet plan' ? <Utensils size={19} color={c.accent} /> : <Dumbbell size={19} color={c.accent} />} tint={c.accentFill} title={r.tag + ' change asked'} sub={first + ' asked ' + r.time + ' ago'} button={<Mini kind="grey" label="Review" onPress={() => onReview(r)} />} /> }));
-  if (due && !locked && !fresh) rows.push({ k: 'due', n: <Task key="due" icon={<ClipboardList size={19} color={FLAME} />} tint="rgba(242,153,74,0.18)" title={(firstTime ? 'First assessment due ' : 'Reassessment due ') + due.day + ' ' + due.month} sub={due.status} button={<Mini kind="grey" label={firstTime ? 'Assess' : 'Reassess'} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout'))} />} /> } as never);
+  if (due && !locked && !fresh) rows.push({ k: 'due', n: <Task key="due" icon={<ClipboardList size={19} color={FLAME} />} tint="rgba(242,153,74,0.18)" title={(firstTime ? 'Assessment due ' : 'Reassessment due ') + due.day + ' ' + due.month} sub={due.status} button={<Mini kind="grey" label={firstTime ? 'Assess' : 'Reassess'} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout'))} />} /> } as never);
   const list = rows;
 
   const weekDays = (m.plan && m.plan.includes('3') ? [0, 2, 4] : [0, 1, 3, 4]).slice(0, 4);
@@ -92,10 +92,10 @@ export function OverviewTab({ m, story, act, pack, reqs, due, firstTime, onRevie
         <Box pad={0}>
           <View style={{ padding: 16, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Big value={story.steps.filter((x) => x.done).length + ' of 4'} size={28} />
+              <Big value={story.steps.filter((x) => x.done).length + ' of ' + story.steps.length} size={28} />
               <Tag text="Getting started" tone="blue" />
             </View>
-            <Segs n={4} done={story.steps.filter((x) => x.done).length} color={c.accent} />
+            <Segs n={story.steps.length} done={story.steps.filter((x) => x.done).length} color={c.accent} />
           </View>
           <Rule />
           {story.steps.map((x, i) => {
@@ -103,8 +103,7 @@ export function OverviewTab({ m, story, act, pack, reqs, due, firstTime, onRevie
             const isNext = i === nextIdx;
             const go = () => {
               if (i === 0) router.push(('/assess?m=' + m.id + '&kind=workout') as never);
-              else if (i === 1) showToast('Goal editor is next');
-              else router.push(('/plan/new?kind=' + (i === 2 ? 'workout' : 'diet') + '&m=' + m.id) as never);
+              else router.push(('/plan/new?kind=' + (i === 1 ? 'workout' : 'diet') + '&m=' + m.id) as never);
             };
             return (
               <React.Fragment key={x.k}>

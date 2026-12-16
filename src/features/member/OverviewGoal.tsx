@@ -17,7 +17,7 @@ function Tag({ text, tone }: { text: string; tone: 'warn' | 'good' | 'blue' | 'g
 
 // The goal on the Overview, laid out as the New version does it: the goal name as the title with the status beside it, the bar with a tick where the member should be today,
 // one line on why, the next step, then this week's days. A new member gets the four steps to get started; a paused or expired membership gets one quiet card.
-export function OverviewGoal({ m, story, onSetGoal, auto }: { m: Member; story: Story; onSetGoal: () => void; auto: boolean }) {
+export function OverviewGoal({ m, story, onSetGoal, auto, onAssign }: { m: Member; story: Story; onSetGoal: () => void; auto: boolean; onAssign?: (kind: 'workout' | 'diet') => void }) {
   const first = m.name.split(' ')[0];
   const st = story.stage;
   const s = story.streak;
@@ -34,28 +34,37 @@ export function OverviewGoal({ m, story, onSetGoal, auto }: { m: Member; story: 
   );
 
   if (st === 'start') {
-    const doneN = story.steps.filter((x) => x.done).length;
+    // the first steps, one card each, on a path: the open step is lit and has the button, the later ones wait
     const nextIdx = story.steps.findIndex((y) => !y.done);
+    const last = story.steps.length - 1;
     return (
-      <View style={{ ...card, padding: 0, gap: 0 }}>
-        <View style={{ padding: 16, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <T>{doneN + ' of 4 steps done'}</T>
-            <Tag text="Getting started" tone="blue" />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 4 }}>{story.steps.map((x) => <View key={x.k} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.done ? c.accent : c.surface3 }} />)}</View>
-        </View>
+      <View>
         {story.steps.map((x, i) => {
-          const go = () => { if (i === 0) router.push(('/assess?m=' + m.id + '&kind=workout') as never); else if (i === 1) onSetGoal(); else router.push(('/plan/new?kind=' + (i === 2 ? 'workout' : 'diet') + '&m=' + m.id) as never); };
+          const go = () => { if (i === 0) router.push(('/assess?m=' + m.id + '&kind=workout') as never); else if (onAssign) onAssign(i === 1 ? 'workout' : 'diet'); else router.push(('/plan/new?kind=' + (i === 1 ? 'workout' : 'diet') + '&m=' + m.id) as never); };
+          // once the assessment is done both plans are open at the same time, in either order
+          const active = i === nextIdx; // the circle: active is the next step, the rest are incoming
+          const now = !x.done && (i === nextIdx || (i > 0 && story.steps[0].done));
           return (
-            <View key={x.k} style={{ minHeight: 60, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
-              <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? c.goodFill : 'transparent', borderWidth: x.done ? 0 : 1.5, borderColor: c.chipLine }}>{x.done ? <Check size={14} color={c.good} /> : null}</View>
-              <Text style={{ flex: 1, fontFamily: x.done ? font.geist400 : font.geist600, fontSize: 15, lineHeight: 21, color: x.done ? c.muted : c.ink }}>{x.k}</Text>
-              {i === nextIdx ? <Mini label="Start" onPress={go} /> : null}
+            <View key={x.k} style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ width: 28, alignItems: 'center' }}>
+                <View style={{ width: 2, height: 20, backgroundColor: i === 0 ? 'transparent' : c.surface3 }} />
+                <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? c.btn : 'transparent', borderWidth: x.done ? 0 : 2, borderColor: active ? c.btn : c.chipLine }}>
+                  {x.done ? <Check size={16} color={c.white} strokeWidth={3} /> : active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} /> : null}
+                </View>
+                <View style={{ width: 2, flex: 1, backgroundColor: i === last ? 'transparent' : c.surface3 }} />
+              </View>
+              <View style={{ flex: 1, minHeight: 64, marginBottom: i === last ? 0 : 8, borderRadius: 20, backgroundColor: now || x.done ? c.card : 'transparent', borderWidth: now || x.done ? 0 : 1, borderColor: c.line, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: now ? font.geist600 : font.geist500, fontSize: 15, lineHeight: 21, color: x.done || now ? c.ink : c.muted }}>{x.k}</Text>
+                  {x.done ? <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{i === 0 ? 'Done. Goal: ' + m.goal : 'Given'}</Text> : null}
+                  {!x.done && !(i > 0 && story.steps[0].done) ? <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{i === 0 ? 'About 30 min, sets the goal' : i === 1 ? 'Opens after the assessment' : 'Opens after the workout plan'}</Text> : null}
+                </View>
+                {now ? <Mini label={i === 0 ? 'Start' : 'Add'} onPress={go} /> : null}
+                {now || x.done ? <CardEdge radius={20} /> : null}
+              </View>
             </View>
           );
         })}
-        <CardEdge radius={24} />
       </View>
     );
   }

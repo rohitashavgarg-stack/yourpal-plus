@@ -50,7 +50,7 @@ export function MemberListCard({ m }: { m: Member }) {
         accessibilityLabel={m.name + ', ' + m.goalLine + ', ' + line}
         style={{ paddingHorizontal: 16 }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: m.pt ? 20 : 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 16, paddingBottom: m.pt ? 20 : 16 }}>
           <View>
             <Avatar name={m.name} size={64} />
             {m.pt ? (
@@ -60,13 +60,15 @@ export function MemberListCard({ m }: { m: Member }) {
             ) : null}
           </View>
           <View style={{ flex: 1, gap: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 44 }}>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
-              {pinned ? <Pin size={13} color={c.accent} fill={c.accent} /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingRight: 40 }}>
+              <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
+                {pinned ? <Pin size={13} color={c.accent} fill={c.accent} /> : null}
+              </View>
               {act.checkedIn ? (
-                <View accessible accessibilityLabel={'Checked in at ' + act.checkInTime} style={{ height: 22, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 11, paddingHorizontal: 8, backgroundColor: c.goodFill }}>
+                <View accessible accessibilityLabel={'In the gym'} style={{ height: 22, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 11, paddingHorizontal: 8, backgroundColor: c.goodFill }}>
                   <Check size={12} color={c.good} strokeWidth={3} />
-                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 16, color: c.good }}>{act.checkInTime}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 11.5, lineHeight: 16, color: c.good }}>In</Text>
                 </View>
               ) : null}
             </View>
@@ -79,20 +81,15 @@ export function MemberListCard({ m }: { m: Member }) {
               <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted }}>{m.age} yr</Text>
             </View>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: c.muted, flexShrink: 1 }}>{goalParts[0]}{goalParts[1] ? <Text style={{ fontFamily: font.geist500, color: c.ink }}>{goalParts[1]}</Text> : null}</Text>
-              <View style={{ width: 1, height: 14, backgroundColor: c.line }} />
-              <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.good }}>{Math.round(m.goalDone * 100)}%</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>done</Text>
-              {ptLeft ? (
-                <>
-                  <View style={{ width: 1, height: 14, backgroundColor: c.line }} />
-                  <View accessible accessibilityLabel={line} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                    <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{m.left}</Text>
-                    <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>PT sessions</Text>
-                  </View>
-                </>
-              ) : null}
+            <View accessible accessibilityLabel={m.goal + ', ' + Math.round(m.goalDone * 100) + ' percent done' + (m.weeks ? ', week ' + m.week + ' of ' + m.weeks : '')} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{m.goal}</Text>
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: c.good }}>{Math.round(m.goalDone * 100)}%</Text>
+              </View>
+              <View style={{ height: 4, borderRadius: 2, backgroundColor: c.surface3, overflow: 'hidden' }}>
+                <View style={{ width: Math.round(m.goalDone * 100) + '%', height: 4, borderRadius: 2, backgroundColor: c.btn }} />
+              </View>
+              {m.weeks ? <Text style={{ fontFamily: font.geist400, fontSize: 12, lineHeight: 18, color: c.muted }}>{'Week ' + m.week + ' of ' + m.weeks}</Text> : null}
             </View>
           </View>
         </View>
@@ -340,7 +337,7 @@ export function CategoryTiles({ items }: { items: BentoItem[] }) {
 // The gym floor seen from above, as a floor plan: the rubber floor with a tile grid, treadmills in a row, yoga mats, a lifting platform with a loaded barbell,
 // a dumbbell rack and a few members as dots. The middle is left quiet (and softly darkened) so the text on top stays readable.
 const W = '#FFFFFF';
-const BLUE = '#4C82F7';
+const BLUE = '#2F6BEA';
 const line = { stroke: W, strokeOpacity: 0.3, strokeWidth: 1, strokeLinejoin: 'round' as const };
 
 function floorScene(id: string) {
@@ -487,7 +484,7 @@ export function FloorBanner({ tag = '', text = '', sub, onPress, bleed = 0, extr
   // with no tag and no text the banner is the picture alone, and `extra` makes it taller
   const label = !tag && !text ? null : (
     <View style={{ alignItems: 'center', gap: 8 }}>
-      <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 12, backgroundColor: 'rgba(76,130,247,0.9)', justifyContent: 'center' }}>
+      <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 12, backgroundColor: 'rgba(47,107,234,0.9)', justifyContent: 'center' }}>
         <Text style={{ fontFamily: font.geist500, fontSize: 12, lineHeight: 16, color: c.white }}>{tag}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

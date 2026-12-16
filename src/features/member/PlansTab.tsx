@@ -71,7 +71,7 @@ export function PlansTab({ m, story, reqs, onReview }: { m: Member; story: Story
             </Pressable>
             <View style={{ gap: 6 }}>
               <Big value={'Week ' + m.week} unit={'of ' + m.weeks} size={28} />
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: c.track }}><View style={{ width: Math.round((m.week / m.weeks) * 100) + '%', height: 8, borderRadius: 4, backgroundColor: c.accent }} /></View>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: c.track }}><View style={{ width: Math.round((m.week / m.weeks) * 100) + '%', height: 8, borderRadius: 4, backgroundColor: c.btn }} /></View>
             </View>
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Small color={c.ink}>This week</Small><Small>{Math.min(story.streak.weekDone, days) + ' of ' + days + ' workouts'}</Small></View>

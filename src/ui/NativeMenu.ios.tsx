@@ -20,6 +20,8 @@ function symbol(label: string): string | undefined {
   if (/unread/.test(l)) return 'envelope.badge';
   if (/disable chat/.test(l)) return 'xmark.bubble';
   if (/enable chat/.test(l)) return 'bubble.left';
+  if (/take a photo|camera/.test(l)) return 'camera';
+  if (/library/.test(l)) return 'photo.on.rectangle';
   if (/delete|remove/.test(l)) return 'trash';
   if (/unpin/.test(l)) return 'pin.slash';
   if (/pin/.test(l)) return 'pin';

@@ -66,7 +66,7 @@ export default function MusclesPage() {
                   <View style={{ flexDirection: 'row', gap: 4 }}>
                     {Array.from({ length: N }, (_, j) => (
                       <View key={j} style={{ flex: 1, height: 22, borderRadius: 6, backgroundColor: c.surface3, overflow: 'hidden' }}>
-                        <View style={{ width: Math.round(Math.max(0, Math.min(1, filled - j)) * 100) + '%', height: '100%', backgroundColor: c.accent }} />
+                        <View style={{ width: Math.round(Math.max(0, Math.min(1, filled - j)) * 100) + '%', height: '100%', backgroundColor: c.btn }} />
                       </View>
                     ))}
                   </View>
