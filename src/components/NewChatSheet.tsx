@@ -27,11 +27,12 @@ export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: 
   // only members with no chat yet: the ones you already talk to are in the chat list
   const fresh = members.filter((m) => !threads.some((x) => x.memberId === m.id));
   const list = n ? fresh.filter((m) => m.name.toLowerCase().includes(n)) : fresh;
+  const tall = list.length > 7; // a long list opens full height; a short one opens only as tall as its rows
   const close = () => { setQ(''); setSearching(false); onClose(); };
   return (
-    <Sheet visible={visible} onClose={close} full>
-      <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: HEAD + 28, paddingBottom: 24 }}>
+    <Sheet visible={visible} onClose={close} full={tall}>
+      <View style={tall ? { flex: 1 } : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={tall ? { flex: 1 } : undefined} contentContainerStyle={{ paddingTop: HEAD, paddingBottom: 24 }}>
         {list.map((m) => {
           return (
             <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={'Start a chat with ' + m.name} onPress={() => { close(); router.push(('/thread/' + m.id) as never); }} style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -48,8 +49,8 @@ export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: 
         {list.length ? null : <Text style={{ textAlign: 'center', paddingVertical: 30, fontFamily: font.geist400, fontSize: 15, lineHeight: 22, color: c.muted }}>{n ? 'No members found.' : 'You have a chat with every member.'}</Text>}
       </ScrollView>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-        <ProgressiveBlur height={HEAD + 36} />
-        <LinearGradient pointerEvents="none" colors={['#14161AF2', '#14161AD9', '#14161A00']} locations={[0, 0.62, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: HEAD + 24 }} />
+        <ProgressiveBlur height={HEAD} />
+        <LinearGradient pointerEvents="none" colors={['#14161AF2', '#14161AD9', '#14161A00']} locations={[0, 0.62, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: HEAD }} />
         {searching ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10 }}>
