@@ -18,38 +18,34 @@ const Round = ({ label, onPress, children }: { label: string; onPress: () => voi
 );
 
 // "Start Chat": a bottom sheet with a round close button, a centred title and a round search button. Search turns the title into a search field.
-// Below it, the trainer's members as flat rows: a photo, the name (with a time pill when a chat is open) and a quiet line.
+// Below it, the trainer's members as flat rows: a photo, the name (only those with no chat yet) and a quiet line.
 export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { members, threads } = useRepo();
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
   const n = q.trim().toLowerCase();
-  const list = n ? members.filter((m) => m.name.toLowerCase().includes(n)) : members;
+  // only members with no chat yet: the ones you already talk to are in the chat list
+  const fresh = members.filter((m) => !threads.some((x) => x.memberId === m.id));
+  const list = n ? fresh.filter((m) => m.name.toLowerCase().includes(n)) : fresh;
   const close = () => { setQ(''); setSearching(false); onClose(); };
   return (
     <Sheet visible={visible} onClose={close} full>
       <View style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: HEAD, paddingBottom: 24 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: HEAD + 28, paddingBottom: 24 }}>
         {list.map((m) => {
-          const t = threads.find((x) => x.memberId === m.id);
           return (
-            <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={(t ? 'Open chat with ' : 'Start a chat with ') + m.name} onPress={() => { close(); router.push(('/thread/' + m.id) as never); }} style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={'Start a chat with ' + m.name} onPress={() => { close(); router.push(('/thread/' + m.id) as never); }} style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Avatar name={m.name} size={44} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 17, lineHeight: 24, color: c.ink, flexShrink: 1 }}>{m.name}</Text>
-                  {t ? (
-                    <View style={{ height: 20, borderRadius: 10, paddingHorizontal: 8, backgroundColor: c.surface2, justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: font.geist500, fontSize: 11.5, lineHeight: 16, color: c.muted }}>{t.time}</Text>
-                    </View>
-                  ) : null}
                 </View>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{m.goal}</Text>
               </View>
             </Pressable>
           );
         })}
-        {list.length ? null : <Text style={{ textAlign: 'center', paddingVertical: 30, fontFamily: font.geist400, fontSize: 15, color: c.muted }}>No members found.</Text>}
+        {list.length ? null : <Text style={{ textAlign: 'center', paddingVertical: 30, fontFamily: font.geist400, fontSize: 15, lineHeight: 22, color: c.muted }}>{n ? 'No members found.' : 'You have a chat with every member.'}</Text>}
       </ScrollView>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
         <ProgressiveBlur height={HEAD + 36} />
