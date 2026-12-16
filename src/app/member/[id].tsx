@@ -290,7 +290,8 @@ function MemberPageCurrent() {
   const headTint = usePictureTint(m.name, m.id);
   const headStory = storyFor(m, STAGE_OF_PANEL[memberStage] ?? null);
   const onScroll = (y: number) => { setScrolled(y > 280); setStuck(y > tabsY.current - (top + 8 + 56 + 12) + 4); };
-  const pick = (k: string) => { setTab(k); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  // the page stays where it is when the tab changes; it does not jump back to the top
+  const pick = (k: string) => { setTab(k); };
   const show = (k: string) => (tab === k ? undefined : { display: 'none' as const });
 
   // the alert cards built for the Overview; Progress shows the reassessment one and Plans the change requests (filled in as the Overview part renders, which comes first)
@@ -357,7 +358,7 @@ function MemberPageCurrent() {
         </View>
 
         <View onLayout={(e) => (tabsY.current = e.nativeEvent.layout.y)} style={{ opacity: stuck ? 0 : 1, marginTop: 20 }}>
-          <TabPills items={sections} active={tab} onPick={pick} badges={{ plans: { count: reqs.length } }} />
+          <TabPills items={sections} active={tab} onPick={pick} />
         </View>
 
         <View style={show('overview')}>
@@ -873,7 +874,7 @@ function MemberPageCurrent() {
       {stuck ? (
         <View style={{ position: 'absolute', left: 0, right: 0, top: top + 8 + 56 + 12, zIndex: 30 }}>
           <View style={{ paddingHorizontal: 16 }}>
-            <TabPills items={sections} active={tab} onPick={pick} badges={{ plans: { count: reqs.length } }} />
+            <TabPills items={sections} active={tab} onPick={pick} />
           </View>
         </View>
       ) : null}
