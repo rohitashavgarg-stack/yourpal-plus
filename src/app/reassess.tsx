@@ -17,6 +17,7 @@ import { CardEdge } from '@/ui/Glass';
 import { goBack } from '@/ui/nav';
 import { BigNumber, NumField, Pills } from '@/features/assess/parts';
 import { DEFAULT_MEASURES, PARTS, PartPicture, type Measures } from '@/features/assess/MeasureStep';
+import { StrengthStep } from '@/features/assess/TestSteps';
 import { SleepClock, fmt, durationText, sleepMinutes } from '@/features/assess/SleepClock';
 
 // The reassessment of a member who has been assessed before, in three steps: what has changed since last time (each card shows the last recorded value under it),
@@ -271,12 +272,7 @@ export default function Reassess() {
           <NoteField value={medical} onChangeText={setMedical} placeholder="Medical conditions, for example high blood pressure" accessibilityLabel="Medical conditions" />
         </View>
       );
-      case 'strength': return (
-        <View style={{ gap: 12 }}>
-          <NumField label="Bench press, 5 reps" unit="kg" value={bench} onChange={setBench} lo={5} hi={300} decimal />
-          <NumField label="Leg press, 5 reps" unit="kg" value={leg} onChange={setLeg} lo={5} hi={600} decimal />
-        </View>
-      );
+      case 'strength': return <StrengthStep bare name={first} x={{ leg, bench }} set={(k: string, v: any) => (k === 'leg' ? setLeg(v) : setBench(v))} />;
       default: return null;
     }
   };
