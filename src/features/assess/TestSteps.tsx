@@ -86,14 +86,14 @@ export function CardioStep({ x, set }: P) {
 }
 
 /** Strength: switch between the two lifts, set the weight for 5 reps on a ruler. */
-export function StrengthStep({ x, set, name }: P) {
+export function StrengthStep({ x, set, bare }: P & { bare?: boolean }) {
   const skip = !!x.strengthSkip;
   const [lift, setLift] = useState<'leg' | 'bench'>('leg');
   const cfg = { leg: { title: 'Leg press', def: 80, max: 400 }, bench: { title: 'Bench press', def: 40, max: 200 } }[lift];
   const val = x[lift] ?? cfg.def;
   return (
     <View style={{ gap: 24 }}>
-      <Heading title="Strength test" sub="Heaviest weight for 5 clean reps." />
+      {bare ? null : <Heading title="Strength test" sub="Heaviest weight for 5 clean reps." />}
       {skip ? null : (
         <>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 10 }}>
@@ -111,7 +111,7 @@ export function StrengthStep({ x, set, name }: P) {
             <BigNumber title={cfg.title} big={String(val)} unit="kg" hint={'Between 5 and ' + cfg.max + ' kg'} onCommit={(t) => { const n = parseInt(t, 10); if (!isFinite(n) || n < 5 || n > cfg.max) return false; set(lift, n); return true; }} />
           </View>
           <Ruler key={lift} accessibilityLabel={cfg.title + ' in kilograms'} value={val} onChange={(v) => set(lift, Math.round(v / 2.5) * 2.5)} min={5} max={cfg.max} step={2.5} decimals={1} majorEvery={10} markEvery={5} label={(v) => String(Math.round(v))} />
-          <Text style={{ textAlign: 'center', fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Drag the ruler in 2.5 kg steps, or tap the number to type.</Text>
+          {bare ? null : <Text style={{ textAlign: 'center', fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>Drag the ruler in 2.5 kg steps, or tap the number to type.</Text>}
         </>
       )}
     </View>
