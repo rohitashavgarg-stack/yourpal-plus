@@ -32,7 +32,7 @@ export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: 
   return (
     <Sheet visible={visible} onClose={close} full={tall}>
       <View style={tall ? { flex: 1 } : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={tall ? { flex: 1 } : undefined} contentContainerStyle={{ paddingTop: HEAD, paddingBottom: 24 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={tall ? { flex: 1 } : undefined} contentContainerStyle={{ paddingTop: HEAD - 18, paddingBottom: 24 }}>
         {list.map((m) => {
           return (
             <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={'Start a chat with ' + m.name} onPress={() => { close(); router.push(('/thread/' + m.id) as never); }} style={{ minHeight: 64, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -49,8 +49,8 @@ export function NewChatSheet({ visible, onClose }: { visible: boolean; onClose: 
         {list.length ? null : <Text style={{ textAlign: 'center', paddingVertical: 30, fontFamily: font.geist400, fontSize: 15, lineHeight: 22, color: c.muted }}>{n ? 'No members found.' : 'You have a chat with every member.'}</Text>}
       </ScrollView>
       <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-        <ProgressiveBlur height={HEAD} />
-        <LinearGradient pointerEvents="none" colors={['#14161AF2', '#14161AD9', '#14161A00']} locations={[0, 0.62, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: HEAD }} />
+        <ProgressiveBlur height={HEAD - 12} />
+        <LinearGradient pointerEvents="none" colors={['#14161AF2', '#14161AD9', '#14161A00']} locations={[0, 0.62, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: HEAD - 12 }} />
         {searching ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: c.surface2, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 10 }}>
