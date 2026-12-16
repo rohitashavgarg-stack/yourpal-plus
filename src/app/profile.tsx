@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,11 +10,9 @@ import { Txt } from '@/ui/primitives';
 import { PageHeader } from '@/ui/Shell';
 import { ProfileAvatar } from '@/ui/ProfileAvatar';
 import { Logo } from '@/ui/Logo';
-import { fullName, initialsOf, phoneLine, useTrainer } from '@/mock/trainerProfile';
-import { ManageAccountSheet } from '@/components/ManageAccountSheet';
 import { CardEdge, SoftGlow } from '@/ui/Glass';
 
-const ROLE = 'Trainer';
+const TRAINER = { name: 'Vikram Rathore', initials: 'VR', role: 'Trainer', phone: '+91 98765 43210', email: 'vikram@sarvika.fit' };
 
 function Tile({ n, label }: { n: string; label: string }) {
   return (
@@ -50,8 +48,6 @@ function H({ children }: { children: string }) {
 export default function Profile() {
   const ins = useSafeAreaInsets();
   const { programId, setProgram, showToast } = useStore();
-  const me = useTrainer();
-  const [manage, setManage] = useState(false);
   const pt = members.filter((m) => m.pt).length;
   const gym = programs.find((p) => p.id === programId) ?? programs[0];
   return (
@@ -61,9 +57,9 @@ export default function Profile() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 88, paddingHorizontal: 16, paddingBottom: 60 }}>
         <View style={{ alignItems: 'center', gap: 4 }}>
-          <ProfileAvatar initials={initialsOf(me)} size={96} online />
-          <Text accessibilityRole="header" style={{ marginTop: 12, fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{fullName(me)}</Text>
-          <Txt variant="sub">{ROLE + ' at ' + gym.gym}</Txt>
+          <ProfileAvatar initials={TRAINER.initials} size={96} online />
+          <Text accessibilityRole="header" style={{ marginTop: 12, fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{TRAINER.name}</Text>
+          <Txt variant="sub">{TRAINER.role + ' at ' + gym.gym}</Txt>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}>
@@ -95,16 +91,16 @@ export default function Profile() {
 
         <H>Contact</H>
         <View style={{ borderRadius: 28, backgroundColor: c.card, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' }}>
-          <Row first Icon={Phone} label="Phone" value={phoneLine(me)} />
-          <Row Icon={Mail} label="Email" value={me.email} />
+          <Row first Icon={Phone} label="Phone" value={TRAINER.phone} />
+          <Row Icon={Mail} label="Email" value={TRAINER.email} />
           <CardEdge radius={28} />
         </View>
 
         <H>Account</H>
         <View style={{ borderRadius: 28, backgroundColor: c.card, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' }}>
-          <Row first Icon={UserPen} label="Edit profile" onPress={() => router.push('/edit-profile')} />
-          <Row Icon={KeyRound} label="Change password" onPress={() => router.push('/change-password')} />
-          <Row Icon={Settings2} label="Manage account" onPress={() => setManage(true)} />
+          <Row first Icon={UserPen} label="Edit profile" onPress={() => showToast('Edit profile is next')} />
+          <Row Icon={KeyRound} label="Change password" onPress={() => showToast('Change password is next')} />
+          <Row Icon={Settings2} label="Manage account" onPress={() => showToast('Manage account is next')} />
           <CardEdge radius={28} />
         </View>
 
@@ -145,7 +141,6 @@ export default function Profile() {
         </View>
       </ScrollView>
       <PageHeader title="Profile" />
-      <ManageAccountSheet visible={manage} onClose={() => setManage(false)} />
     </View>
   );
 }
