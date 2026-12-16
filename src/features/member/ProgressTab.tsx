@@ -117,7 +117,7 @@ export function ProgressTab({ m, story, act, due, firstTime, added, onAddPhoto }
               <Big value={due.status.replace(/^In /, '').replace(/^Overdue /, '')} size={30} />
               <Small color={due.tone === 'warn' ? c.amber : c.muted}>{(due.status.startsWith('Overdue') ? 'Overdue, was due ' : 'Due ') + due.day + ' ' + due.month}</Small>
             </View>
-            <Mini label={firstTime ? 'Assess' : 'Reassess'} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} />
+            <Mini label={firstTime ? 'Assess' : 'Reassess'} onPress={() => router.push((firstTime ? '/assess?m=' + m.id + '&kind=workout' : '/reassess?m=' + m.id) as never)} />
           </View>
         ) : (
           <Small>{assessed ? 'No assessment is due.' : 'No assessment yet.'}</Small>

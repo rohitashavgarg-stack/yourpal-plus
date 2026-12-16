@@ -39,6 +39,8 @@ type Ctx = {
   assign: (memberId: string, trainerId: string | null) => void;
   removed: string[]; // members the trainer took off their own list; the gym owner can assign them again
   removeMember: (id: string) => void;
+  reassessed: string[]; // members whose reassessment was saved, so their due card is gone
+  markReassessed: (id: string) => void;
   pickerKind: 'main' | 'warm' | 'cool';
   setPickerKind: (k: 'main' | 'warm' | 'cool') => void;
   /** the library shows its Main / Warm-up / Cool-down switch (when adding to a workout day) */
@@ -98,6 +100,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [assignments, setAssignments] = useState<Record<string, string | null>>(initialAssignments);
   const [assignedOn, setAssignedOn] = useState<Record<string, string | null>>(initialAssignedOn);
   const [removed, setRemoved] = useState<string[]>([]);
+  const [reassessed, setReassessed] = useState<string[]>([]);
   const [pickerKind, setPickerKind] = useState<'main' | 'warm' | 'cool'>('main');
   const [pickerSwitch, setPickerSwitch] = useState(false);
 
@@ -162,6 +165,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       assignedOn,
       assign: (memberId: string, trainerId: string | null) => { setAssignments((a) => ({ ...a, [memberId]: trainerId })); setAssignedOn((o) => ({ ...o, [memberId]: trainerId ? fmtDay(new Date()) : null })); },
       removed,
+      reassessed,
+      markReassessed: (id: string) => setReassessed((r) => (r.includes(id) ? r : [...r, id])),
       removeMember: (id: string) => setRemoved((r) => (r.includes(id) ? r : [...r, id])),
       pickerKind,
       setPickerKind,
@@ -190,7 +195,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
       clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, memberJourney, fitnessView, healthData, achievements, role, assignments, assignedOn, removed, pickerKind, pickerSwitch, memberPlans, draftJob],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, memberJourney, fitnessView, healthData, achievements, role, assignments, assignedOn, removed, reassessed, pickerKind, pickerSwitch, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }
@@ -203,7 +208,7 @@ export const useStore = () => {
 
 // Repository layer: everything reads through here, filtered by program.
 export function useRepo() {
-  const { programId, empty, removed } = useStore();
+  const { programId, empty, removed, reassessed } = useStore();
   return useMemo(() => {
     const inProg = (memberId: string) =>
       !removed.includes(memberId) && (programId === 'all' || members.find((m) => m.id === memberId)?.program === programId);
@@ -213,7 +218,7 @@ export function useRepo() {
       today: ptCards.filter((p) => !p.carried && inProg(p.memberId)),
       replies: threads.filter((t) => t.unread > 0 && inProg(t.memberId)),
       requests: requests.filter((r) => inProg(r.memberId)),
-      reassessments: reassessments.filter((r) => inProg(r.memberId)),
+      reassessments: reassessments.filter((r) => inProg(r.memberId) && !reassessed.includes(r.memberId)),
       atRisk: atRisk.filter((r) => inProg(r.memberId)),
       goalsBehind: behind.filter((r) => inProg(r.memberId)),
       pending,
@@ -229,7 +234,13 @@ export function useRepo() {
         dash.reassessments.length + dash.goalsBehind.length + dash.milestones.length +
         dash.floor.length === 0);
     return { members: mine, dash, isEmpty, inProg, threads: threads.filter((t) => inProg(t.memberId)) };
-  }, [programId, empty, removed]);
+  }, [programId, empty, removed, reassessed]);
+}
+
+/** The reassessment still due for a member, or nothing once it has been saved. */
+export function useDue(memberId: string) {
+  const { reassessed } = useStore();
+  return reassessed.includes(memberId) ? undefined : reassessments.find((x) => x.memberId === memberId);
 }
 
 export const memberById = (id: string) => members.find((m) => m.id === id)!;

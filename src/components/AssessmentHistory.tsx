@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight, ClipboardCheck } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { memberById, useStore } from '@/state/store';
+import { memberById, useDue, useStore } from '@/state/store';
 import { reassessments } from '@/mock/data';
 import { assessName } from '@/mock/assessments';
 import { entriesFor, improvedCount, Entry } from '@/mock/assessments';
@@ -54,7 +54,7 @@ export function AssessmentHistoryBody({ id }: { id: string }) {
   const m = memberById(id);
   const { showToast } = useStore();
   const entries = entriesFor(m.weightKg, m.age % 4);
-  const due = reassessments.find((x) => x.memberId === m.id);
+  const due = useDue(m.id);
   const overdue = !!due && due.tone === 'warn';
   return (
     <View style={{ gap: 12 }}>
@@ -73,7 +73,7 @@ export function AssessmentHistoryBody({ id }: { id: string }) {
               <Text style={{ fontFamily: font.geist600, fontSize: 13, color: c.ink }}>{due ? due.day + ' ' + due.month : '27 Nov'}</Text>
             </View>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} style={{ height: 48, borderRadius: 24, backgroundColor: overdue ? '#F2994A' : c.btn, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Reassess" onPress={() => router.push(('/reassess?m=' + m.id) as never)} style={{ height: 48, borderRadius: 24, backgroundColor: overdue ? '#F2994A' : c.btn, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.geist600, fontSize: 15, color: overdue ? '#1A1208' : c.white }}>Reassess {m.name.split(' ')[0]}</Text>
           </Pressable>
         </View>
