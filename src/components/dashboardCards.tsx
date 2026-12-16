@@ -356,11 +356,11 @@ export function WatchCard({ ids }: { ids: string[] }) {
   );
 }
 
-export function GroupCard({ g, to = '/members', tint, action, full, bare, lines }: { full?: boolean; bare?: boolean; lines?: boolean; g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
+export function GroupCard({ g, to = '/members', tint, action, full, bare, lines, untitled }: { full?: boolean; bare?: boolean; untitled?: boolean; lines?: boolean; g: { title: string; sub: string; rows: { memberId: string; line: string; status: string; tone: 'warn' | 'good' }[] }; to?: string; tint?: string; action?: string }) {
   // The District "offers" card: a coloured title with a chevron, one line under it, then rows of a 64 px tile, the name, a quiet line and a coloured tag line.
   return (
     <View style={bare ? { width: '100%' } : { width: full ? '100%' : 320, borderRadius: 24, backgroundColor: c.card, overflow: 'hidden', padding: 16 }}>
-      {bare ? null : (
+      {bare || untitled ? null : (
         <>
           <Pressable accessibilityRole="button" accessibilityLabel={g.title} onPress={() => router.navigate(to as never)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontFamily: font.geist600, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: tint ?? c.accent }}>{g.title}</Text>
@@ -369,7 +369,7 @@ export function GroupCard({ g, to = '/members', tint, action, full, bare, lines 
           <Txt variant="sub" style={{ fontSize: 15, lineHeight: 21, color: c.ink, marginBottom: 8 }}>{g.sub}</Txt>
         </>
       )}
-      <View style={{ gap: lines ? 0 : bare ? 12 : 16, marginTop: bare ? 0 : 8 }}>
+      <View style={{ gap: lines ? 0 : bare ? 12 : 16, marginTop: bare || untitled ? 0 : 8 }}>
         {g.rows.slice(0, 4).map((r, i, arr) => {
           const m = memberById(r.memberId);
           return (

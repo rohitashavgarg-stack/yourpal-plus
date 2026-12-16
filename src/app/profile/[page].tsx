@@ -285,25 +285,54 @@ function DeleteAccount({ onDirty, onSave }: { onDirty: (d: boolean) => void; onS
 
 // read-only view of the profile; the Edit button opens the form
 function DetailsPage() {
+  const { programId } = useStore();
+  const gymName = programs.find((p) => p.id === programId)?.gym ?? 'Antimatter';
   const k = COUNTRIES.find((x) => x.name === START.country) ?? INDIA;
   const age = ageOf(START.dob);
+  const card = { borderRadius: 28, backgroundColor: c.card, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' } as const;
   return (
     <View>
-      <H>Personal</H>
-      <Group>
-        <InfoRow first label="Name" value={START.name} />
-        <InfoRow label="Phone" value={k.code + ' ' + START.phone} />
+      <View style={{ alignItems: 'center', paddingTop: 4 }}>
+        <ProfileAvatar initials={TRAINER.initials} size={96} squircle />
+        <Text accessibilityRole="header" style={{ marginTop: 14, fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{START.name}</Text>
+        <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{'Trainer at ' + gymName}</Text>
+      </View>
+
+      <H>Contact</H>
+      <View style={card}>
+        <InfoRow first label="Phone" value={k.code + ' ' + START.phone} />
         <InfoRow label="Email" value={START.email} />
-        <InfoRow label="Gender" value={START.gender} />
+        <CardEdge radius={28} />
+      </View>
+
+      <H>Personal</H>
+      <View style={card}>
+        <InfoRow first label="Gender" value={START.gender} />
         <InfoRow label="Date of birth" value={START.dob + (age !== null ? ', ' + age + ' years' : '')} />
-      </Group>
+        <CardEdge radius={28} />
+      </View>
+
       <H>Professional</H>
-      <Group>
+      <View style={card}>
         <InfoRow first label="Experience" value={START.years + ' years'} />
-        <InfoRow label="Languages" value={START.langs.split(',').join(', ')} />
-        <InfoRow label="Qualifications" value={START.qual} />
-      </Group>
-      <H>Bio</H>
+        <View style={{ paddingVertical: 14, gap: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+          <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 22, color: c.muted }}>Languages</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {START.langs.split(',').map((l) => (
+              <View key={l} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: c.surface2, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.ink }}>{l}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={{ paddingVertical: 14, gap: 4, borderTopWidth: 1, borderTopColor: c.line }}>
+          <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 22, color: c.muted }}>Qualifications</Text>
+          <Text style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 22, color: c.ink }}>{START.qual}</Text>
+        </View>
+        <CardEdge radius={28} />
+      </View>
+
+      <H>About you</H>
       <View style={{ borderRadius: 28, backgroundColor: c.card, padding: 18, overflow: 'hidden' }}>
         <Body>{START.about}</Body>
         <CardEdge radius={28} />

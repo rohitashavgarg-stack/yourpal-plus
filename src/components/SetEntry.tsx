@@ -19,7 +19,7 @@ type P = { ex: Exercise; onChange: (sets: SetRow[]) => void };
 const head = { fontFamily: font.geist600, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: c.muted, textAlign: 'center' as const };
 const valText = { fontFamily: font.outfit600, fontSize: 17, lineHeight: 24, color: c.ink, textAlign: 'center' as const };
 
-function RoundBtn({ onPress, children, label, hold }: { onPress: () => void; children: React.ReactNode; label: string; hold?: boolean }) {
+function RoundBtn({ onPress, children, label, hold, plain }: { onPress: () => void; children: React.ReactNode; label: string; hold?: boolean; plain?: boolean }) {
   const t = useRef<ReturnType<typeof setInterval> | null>(null);
   const stop = () => {
     if (t.current) clearInterval(t.current);
@@ -32,40 +32,41 @@ function RoundBtn({ onPress, children, label, hold }: { onPress: () => void; chi
       onPress={() => { haptic.pick(); onPress(); }}
       onLongPress={hold ? () => { stop(); t.current = setInterval(() => { haptic.pick(); onPress(); }, 120); } : undefined}
       onPressOut={stop}
-      hitSlop={6} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#3A4252', alignItems: 'center', justifyContent: 'center' }}
+      hitSlop={plain ? 8 : 6} style={{ width: plain ? 26 : 32, height: 32, borderRadius: 16, backgroundColor: plain ? 'transparent' : '#3A4252', alignItems: 'center', justifyContent: 'center' }}
     >
       {children}
     </Pressable>
   );
 }
 
-function Stepper({ value, onChange, step, lo, hi, unit, label, roomy, stretch, tight }: { value: number; onChange: (n: number) => void; step: number; lo: number; hi: number; unit?: string; label: string; roomy?: boolean; stretch?: boolean; tight?: boolean }) {
+const CARD = { borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 2, paddingVertical: 6 } as const;
+function Stepper({ value, onChange, step, lo, hi, unit, label, roomy, stretch, tight, card }: { card?: boolean; value: number; onChange: (n: number) => void; step: number; lo: number; hi: number; unit?: string; label: string; roomy?: boolean; stretch?: boolean; tight?: boolean }) {
   const set = (d: number) => onChange(clamp(Math.round((value + d) / step) * step, lo, hi));
   // stretch: the buttons sit at the two ends of the row and the value is centred between them (a set with only one number)
   if (stretch)
     return (
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
+      <View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }, card ? CARD : null]}>
+        <RoundBtn plain={card} label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
         <Text numberOfLines={1} style={[valText, { flex: 1 }]}>{value}{unit ?? ''}</Text>
-        <RoundBtn label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
+        <RoundBtn plain={card} label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
       </View>
     );
   // roomy: the stepper has a fixed width and the plus button stays in its place; a longer value grows towards the minus button
   if (roomy)
     return (
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        <View style={{ width: tight ? 122 : 138, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-          <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
-          <Text numberOfLines={1} style={[valText, { minWidth: tight ? 46 : 62, flexShrink: 0 }]}>{value}{unit ?? ''}</Text>
-          <RoundBtn label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
+      <View style={{ flex: 1, alignItems: card ? 'stretch' : 'center' }}>
+        <View style={card ? { ...CARD, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' } : { width: tight ? 122 : 138, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+          <RoundBtn plain={card} label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
+          <Text numberOfLines={1} style={[valText, card ? { flex: 1 } : { minWidth: tight ? 46 : 62, flexShrink: 0 }]}>{value}{unit ?? ''}</Text>
+          <RoundBtn plain={card} label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
         </View>
       </View>
     );
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-      <RoundBtn label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
+    <View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }, card ? CARD : null]}>
+      <RoundBtn plain={card} label={`Less ${label}`} onPress={() => set(-step)} hold><Minus size={16} color={c.ink} /></RoundBtn>
       <Text style={[valText, { minWidth: 50 }]}>{value}{unit ?? ''}</Text>
-      <RoundBtn label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
+      <RoundBtn plain={card} label={`More ${label}`} onPress={() => set(step)} hold><Plus size={16} color={c.ink} /></RoundBtn>
     </View>
   );
 }
@@ -158,15 +159,15 @@ export function Stepped({ ex, onChange, hideRest, km }: P & { hideRest?: boolean
             </Pressable>
           )}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: 8, paddingRight: 8, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.035)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: 8, paddingRight: 4, gap: 4 }}>
             <Text style={[valText, { width: 36, color: c.muted }]}>{i + 1}</Text>
-            {ex.type === 'Weighted' ? <Stepper roomy tight={ex.sets.length > 1} label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
-            <Stepper roomy={ex.type === 'Weighted' || kmOn} tight={ex.sets.length > 1} stretch={ex.type !== 'Weighted' && !kmOn} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
-            {kmOn ? <Stepper roomy tight={ex.sets.length > 1} label="distance" value={s.w} onChange={(n) => upd(i, 'w', n)} step={0.5} lo={0} hi={100} unit=" km" /> : null}
+            {ex.type === 'Weighted' ? <Stepper card roomy tight={ex.sets.length > 1} label="weight" value={s.w} onChange={(n) => upd(i, 'w', n)} step={2.5} lo={0} hi={500} /> : null}
+            <Stepper card roomy={ex.type === 'Weighted' || kmOn} tight={ex.sets.length > 1} stretch={ex.type !== 'Weighted' && !kmOn} label={ex.type === 'Timed' ? 'time' : 'reps'} value={s.r} onChange={(n) => upd(i, 'r', n)} step={ex.type === 'Timed' ? 5 : 1} lo={lo} hi={hi} unit={ex.type === 'Timed' ? 's' : ''} />
+            {kmOn ? <Stepper card roomy tight={ex.sets.length > 1} label="distance" value={s.w} onChange={(n) => upd(i, 'w', n)} step={0.5} lo={0} hi={100} unit=" km" /> : null}
             {/* remove this set: a button on its row, so no swipe is needed. A plan keeps at least one set. */}
             {ex.sets.length > 1 ? (
               <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${i + 1}`} onPress={() => onChange(ex.sets.filter((_, j) => j !== i))} hitSlop={4} style={{ width: 38, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}><Trash2 size={15} color={c.muted} /></View>
+                <Trash2 size={18} color={c.muted} />
               </Pressable>
             ) : null}
           </View>

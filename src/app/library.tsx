@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { Check, ChevronRight, Plus, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { library } from '@/mock/data';
 import { EQUIPMENT, EXERCISES, MUSCLES, TYPES } from '@/mock/exercises';
@@ -16,6 +16,7 @@ import { BottomAction, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 import { GlassBackdrop, GlassBox, LiquidSurface } from '@/ui/Glass';
 import { dismissKeyboardOnOutsideTouch } from '@/ui/keyboard';
+import { Sheet, SheetTitle } from '@/ui/Overlays';
 
 // The exercise library as a full page (a cross page: it comes up from the bottom and the cross closes it).
 // Warm-ups and cool-downs carry the same facts as any exercise (muscle, equipment, type, how it is counted), so they filter the same way.
@@ -44,6 +45,15 @@ export default function Library() {
   const noun = pickerSwitch || cat === 'all' ? 'exercise' : cat === 'warm' ? 'warm-up' : cat === 'cool' ? 'cool-down' : 'exercise';
   const main = cat === 'main' || cat === 'all'; // All shows every kind; the filters and the rest of the page stay as they are
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [whereOpen, setWhereOpen] = useState(false);
+  // exercises with no warm-up or cool-down tag: when they are picked from All, ask which part of the workout they belong to
+  const untagged = chosen.filter((id) => !library.some((l) => l.id === id && (l.kind === 'warm' || l.kind === 'cool')));
+  const commit = (to?: 'main' | 'warm' | 'cool') => {
+    closeSheet();
+    const dest = to ? Object.fromEntries(untagged.map((id) => [id, to])) as Record<string, 'main' | 'warm' | 'cool'> : undefined;
+    if (pickerCb.current) pickerCb.current(chosen, undefined, undefined, dest);
+    else showToast(`Added ${chosen.length} exercise${chosen.length > 1 ? 's' : ''}`);
+  };
   const [, bump] = useState(0);
   // an exercise made on the Create exercise page comes back picked
   useFocusEffect(useCallback(() => {
@@ -83,7 +93,7 @@ export default function Library() {
   const rest = showRecent ? list.filter((l) => !RECENT.includes(l.name)) : list;
   return (
     <View onStartShouldSetResponderCapture={dismissKeyboardOnOutsideTouch} style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 12, paddingHorizontal: 16, paddingBottom: 160, gap: 12 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: Math.max(ins.top, 0) + 8 + 56 + 28, paddingHorizontal: 16, paddingBottom: 160, gap: 12 }}>
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <GlassBox radius={26} tint="rgba(255,255,255,0.1)" style={{ flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
@@ -96,7 +106,7 @@ export default function Library() {
               accessibilityLabel="Search exercises"
               returnKeyType="search"
               onSubmitEditing={() => Keyboard.dismiss()}
-              style={{ flex: 1, color: c.ink, fontFamily: font.geist400, fontSize: 15 }}
+              style={{ flex: 1, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 15, lineHeight: 22 }}
             />
             {q ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => { setQ(''); }} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', zIndex: 2 }}>
@@ -157,8 +167,8 @@ export default function Library() {
               <Txt variant="h2" style={{ fontSize: 16 }}>{l.name}</Txt>
               <Txt variant="sub" style={{ fontSize: 13 }}>{l.muscles}, {l.equipment}{l.detail ? ', ' + l.detail : ''}</Txt>
             </View>
-            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: chosen.includes(l.id) ? c.accent : c.muted, backgroundColor: chosen.includes(l.id) ? c.btn : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              {chosen.includes(l.id) ? <Check size={14} color={c.dark} /> : null}
+            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: chosen.includes(l.id) ? c.btn : c.muted, backgroundColor: chosen.includes(l.id) ? c.btn : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              {chosen.includes(l.id) ? <Check size={14} color={c.white} strokeWidth={3} /> : null}
             </View>
           </Pressable>
         ))}
@@ -187,15 +197,22 @@ export default function Library() {
         <Button
           label={chosen.length ? `Add ${chosen.length} ${noun}${chosen.length > 1 ? 's' : ''}` : 'Pick a ' + noun}
           disabled={!chosen.length}
-          onPress={() => {
-            closeSheet();
-            if (pickerCb.current) pickerCb.current(chosen);
-            else showToast(`Added ${chosen.length} exercise${chosen.length > 1 ? 's' : ''}`);
-          }}
+          onPress={() => { if (pickerSwitch && cat === 'all' && untagged.length) setWhereOpen(true); else commit(); }}
         />
         </View>
       </View>
       </BottomAction>
+      <Sheet visible={whereOpen} onClose={() => setWhereOpen(false)}>
+        <SheetTitle title="Where should they go?" sub={untagged.length + (untagged.length === 1 ? ' exercise has' : ' exercises have') + ' no warm-up or cool-down tag'} onClose={() => setWhereOpen(false)} />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+          {([['warm', 'Warm-up'], ['main', 'Main workout'], ['cool', 'Cool-down']] as const).map(([k, l]) => (
+            <Pressable key={k} accessibilityRole="button" accessibilityLabel={'Add to ' + l} onPress={() => { setWhereOpen(false); commit(k); }} style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+              <Text style={{ flex: 1, fontFamily: font.geist500, fontSize: 16, lineHeight: 22, color: c.ink }}>{l}</Text>
+              <ChevronRight size={18} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
       <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter exercises" sub={list.length + (list.length === 1 ? ' exercise matches' : ' exercises match')} onClear={() => setFl({})} applyLabel={'Show ' + list.length + (list.length === 1 ? ' exercise' : ' exercises')}
         groups={groups.map((g) => ({ key: g.key, title: g.key, active: fl[g.key] ? 1 : 0, node: <ChoiceList value={fl[g.key] ?? 'Any'} onPick={(o) => setFl((x) => ({ ...x, [g.key]: o === 'Any' ? undefined : o }))} options={['Any', ...g.options].map((o) => ({ k: o, label: o }))} /> }))} />
     </View>

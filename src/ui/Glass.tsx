@@ -106,14 +106,13 @@ export function GlassBackdrop({ radius, tint, frost, uikit }: { radius: number; 
 // Liquid glass for popups and menus: a strong blur of what is behind, a light tint, a soft highlight that fades down from the top edge, and a bright rim along the top that thins out
 // round the sides, so the surface reads as a thick pane of glass. Real iOS liquid glass where the phone has it. Put it as the first child of a rounded, clipped container.
 export function LiquidSurface({ radius, dark = 0.3, uikit }: { radius: number; dark?: number; uikit?: boolean }) {
-  // iOS 26: just the real liquid glass, lightly darkened. The fake highlight and rim below are for the phones and the web that have no liquid glass.
+  // iOS 26: the real liquid glass. Everywhere else (web, Android, older iPhones) it is plain glassmorphism: a frosted blur of what is behind and a light tint,
+  // with no highlight and no stroke, so liquid glass stays an iOS-only look.
   if (nativeGlass) return uikit ? <UikitGlass radius={radius} /> : <GlassLayer radius={radius} />;
   return (
     <>
-      <GlassBackdrop radius={radius} frost={90} tint="rgba(255,255,255,0.06)" />
-      {dark ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(18,22,30,' + dark + ')' }} /> : null}
-      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '48%' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderTopColor: 'rgba(255,255,255,0.42)' }} />
+      <GlassBackdrop radius={radius} frost={90} tint="rgba(255,255,255,0.08)" />
+      {dark ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius, backgroundColor: 'rgba(18,22,30,' + dark + ')' }} /> : null}
     </>
   );
 }

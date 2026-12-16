@@ -207,7 +207,16 @@ export default function Dashboard() {
       {isRet && dash.floor.length ? (
         <View {...mark('watch')}>
           <Block title="Members to watch" sub="Gone quiet, packs ending, no PT pack">
-            {dash.floor.length === 1 ? <GroupCard bare g={dash.floor[0]} /> : <Rail snap={320}>{dash.floor.map((g) => <GroupCard key={g.id} g={g} tint={g.title === 'Gone quiet' ? c.amber : g.title === 'Checked in, no PT' ? c.good : c.accent} />)}</Rail>}
+            {(() => {
+              // Each reason keeps its heading. A member listed under two reasons shows once, and a reason with a single member joins one shared card ("Also worth a look") so no card is nearly empty.
+              const seen = new Set<string>();
+              const groups = dash.floor.map((g) => ({ ...g, rows: g.rows.filter((r) => (seen.has(r.memberId) ? false : (seen.add(r.memberId), true))) })).filter((g) => g.rows.length > 0);
+              const solid = groups.filter((g) => g.rows.length > 1);
+              const loose = groups.filter((g) => g.rows.length === 1).flatMap((g) => g.rows);
+              const cards: { id: string; title: string; sub: string; rows: typeof loose; tint: string }[] = solid.map((g) => ({ id: g.id, title: g.title, sub: g.rows.length + ' members', rows: g.rows, tint: g.title === 'Gone quiet' ? c.amber : g.title === 'Checked in, no PT' ? c.good : c.accent }));
+              if (loose.length) cards.push({ id: 'loose', title: 'Also worth a look', sub: loose.length + (loose.length === 1 ? ' member' : ' members'), rows: loose, tint: c.accent });
+              return cards.length === 1 ? <GroupCard bare g={cards[0]} /> : <Rail snap={320}>{cards.map((g) => <GroupCard key={g.id} g={g} tint={g.tint} />)}</Rail>;
+            })()}
           </Block>
         </View>
       ) : null}

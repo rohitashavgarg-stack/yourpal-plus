@@ -14,7 +14,7 @@ type Ctx = {
   showToast: (m: string) => void;
   sheet: null | 'program' | 'draft' | 'picker';
   openSheet: (s: 'program' | 'draft' | 'picker') => void;
-  pickerCb: React.MutableRefObject<((ids: string[], extra?: string, por?: Record<string, number>) => void) | null>;
+  pickerCb: React.MutableRefObject<((ids: string[], extra?: string, por?: Record<string, number>, dest?: Record<string, 'main' | 'warm' | 'cool'>) => void) | null>;
   planKind: string;
   setPlanKind: (k: string) => void;
   journey: string; // where the trainer is on the road from a first day to an established roster; Home shows what comes next (demo panel)
@@ -86,7 +86,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [empty, setEmpty] = useState(false);
   const [memberPlans, setMemberPlans] = useState<Record<string, MemberPlanCopy>>({});
   const [draftJob, setDraftJob] = useState<DraftJob | null>(null);
-  const pickerCb = React.useRef<((ids: string[], extra?: string, por?: Record<string, number>) => void) | null>(null);
+  const pickerCb = React.useRef<((ids: string[], extra?: string, por?: Record<string, number>, dest?: Record<string, 'main' | 'warm' | 'cool'>) => void) | null>(null);
   const [planKind, setPlanKind] = useState('Workout plans');
   const [journey, setJourney] = useState('Established');
   const [pinned, setPinned] = useState<string[]>(['aarav', 'diya', 'kabir']);

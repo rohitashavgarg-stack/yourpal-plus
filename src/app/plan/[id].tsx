@@ -76,8 +76,8 @@ const parseLight = (detail: string): Pick<Light, 'sets' | 'amt' | 'unit' | 'note
 const lightLine = (l: Pick<Light, 'sets' | 'amt' | 'unit' | 'note'>) => (l.sets > 1 ? l.sets + ' x ' : '') + l.amt + ' ' + l.unit + (l.note ? ' ' + l.note : '');
 const mk = (x: { name: string; detail: string }): Light => { const p = parseLight(x.detail); return { ...x, ...p, detail: lightLine(p), id: 'l' + Math.random().toString(36).slice(2, 7) }; };
 const fromLib = (id: string): { name: string; detail: string } => {
-  const l = library.find((x) => x.id === id)!;
-  return { name: l.name, detail: l.detail ?? '' };
+  const l = library.find((x) => x.id === id) ?? EXERCISES.find((x) => x.id === id)!;
+  return { name: l.name, detail: ('detail' in l ? l.detail : undefined) ?? '' };
 };
 
 const toExercise = (libId: string): Exercise => {
@@ -402,8 +402,8 @@ export default function PlanEditor() {
   const dayTitle = diet ? (meals.length ? dn(day) + ', ' + dayKcal.toLocaleString() + ' kcal' : dn(day) + ', nothing planned') : hasSecond ? dn(day) + ', 2 workouts' : exs.length ? dn(day) + (label ? ', ' + label + ' day' : '') : dn(day) + ', rest day';
 
   // the library hands back one list: warm-up and cool-down picks go to their own lists for this day, the rest are main exercises
-  const addPicked = (ids: string[]) => {
-    const kindOf = (id: string) => library.find((l) => l.id === id)?.kind;
+  const addPicked = (ids: string[], dest?: Record<string, 'main' | 'warm' | 'cool'>) => {
+    const kindOf = (id: string) => dest?.[id] ?? library.find((l) => l.id === id)?.kind;
     const warmIds = ids.filter((id) => kindOf(id) === 'warm');
     const coolIds = ids.filter((id) => kindOf(id) === 'cool');
     const mainIds = ids.filter((id) => kindOf(id) !== 'warm' && kindOf(id) !== 'cool');
@@ -415,7 +415,7 @@ export default function PlanEditor() {
     if (locked) return lockedMsg();
     setPickerKind('main');
     setPickerSwitch(true);
-    pickerCb.current = (ids) => { addPicked(ids); pickerCb.current = null; };
+    pickerCb.current = (ids, _x, _p, dest) => { addPicked(ids, dest); pickerCb.current = null; };
     router.push('/library' as never);
   };
   const copyFrom = () => {
@@ -477,7 +477,7 @@ export default function PlanEditor() {
     if (locked) return lockedMsg();
     setPickerKind(kind);
     setPickerSwitch(true);
-    pickerCb.current = (ids) => { addPicked(ids); pickerCb.current = null; };
+    pickerCb.current = (ids, _x, _p, dest) => { addPicked(ids, dest); pickerCb.current = null; };
     router.push('/library' as never);
   };
   const removeLight = (kind: 'warm' | 'cool', id: string) => {

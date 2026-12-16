@@ -154,7 +154,7 @@ export function AppHeader() {
         {unread ? <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" /> : null}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} onPress={() => router.push('/profile' as never)}>
-        <ProfileAvatar initials="VR" size={44} online />
+        <ProfileAvatar initials="VR" size={44} />
       </Pressable>
     </View>
   );

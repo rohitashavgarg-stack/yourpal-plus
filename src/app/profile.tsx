@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Check, IdCard, UsersRound, ChevronRight, ChevronsUpDown, CodeXml, CircleHelp, FileText, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, ShieldCheck, Trash2, UserPen } from 'lucide-react-native';
+import { ArrowRight, Bell, Check, IdCard, ChevronRight, ChevronsUpDown, CodeXml, CircleHelp, FileText, KeyRound, LifeBuoy, LogOut, Mail, MapPin, Phone, ShieldCheck, Trash2, UserPen } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { members, programs } from '@/mock/data';
 import { useStore } from '@/state/store';
@@ -33,7 +33,7 @@ function Row({ Icon, label, value, onPress, first, warn }: { Icon: React.Compone
 
 // a section label in small capitals, as in the member app's profile
 function H({ children }: { children: string }) {
-  return <Text accessibilityRole="header" style={{ marginTop: 28, marginBottom: 8, paddingHorizontal: 4, fontFamily: font.geist500, fontSize: 13, lineHeight: 17, color: c.muted }}>{children.toUpperCase()}</Text>;
+  return <Text accessibilityRole="header" style={{ marginTop: 24, marginBottom: 8, paddingHorizontal: 4, fontFamily: font.geist500, fontSize: 13, lineHeight: 17, color: c.muted }}>{children.toUpperCase()}</Text>;
 }
 
 // The trainer's own page: who they are, how much they look after, their gyms, contact details and settings.
@@ -73,7 +73,7 @@ export default function Profile() {
         </View>
 
         <H>Your gym</H>
-        <Pressable accessibilityRole="button" accessibilityLabel={'Gym, ' + gym.gym + ', ' + gym.branch + ', change'} onPress={() => setGyms(true)} style={({ pressed }) => ({ marginTop: 12, minHeight: 112, borderRadius: 32, backgroundColor: c.white, paddingLeft: 20, paddingRight: 24, paddingVertical: 20, flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Gym, ' + gym.gym + ', ' + gym.branch + ', change'} onPress={() => setGyms(true)} style={({ pressed }) => ({ marginTop: 0, minHeight: 112, borderRadius: 32, backgroundColor: c.white, paddingLeft: 20, paddingRight: 24, paddingVertical: 20, flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.9 : 1 })}>
           <View style={{ width: 72, height: 72, borderRadius: 22, padding: 4, backgroundColor: '#EEF1F7', borderWidth: 1, borderColor: 'rgba(14,17,22,0.08)' }}>
             <View style={{ flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: c.dark, alignItems: 'center', justifyContent: 'center' }}>
               {gym.logo ? <Image source={gym.logo} accessibilityIgnoresInvertColors resizeMode="cover" style={{ width: 64, height: 64 }} /> : (
@@ -91,10 +91,21 @@ export default function Profile() {
           <ChevronsUpDown size={24} color={c.dark} />
         </Pressable>
 
+        {role === 'Head trainer' ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Manage clients, assign clients to trainers" onPress={() => router.push('/manage-clients' as never)} style={({ pressed }) => ({ marginTop: 12, marginBottom: 0, minHeight: 104, borderRadius: 32, backgroundColor: c.bg, paddingLeft: 24, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
+            <LinearGradient pointerEvents="none" colors={['#1A3FA6', '#142B6E', c.bg]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 26, lineHeight: 34, letterSpacing: -0.8, color: c.white }}>Manage clients</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.65)' }}>Assign clients to trainers</Text>
+            </View>
+            <View style={{ width: 52, height: 36, borderRadius: 18, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={18} color={c.dark} /></View>
+            <CardEdge radius={32} from="#FFFFFF" to="#FFFFFF" fromOpacity={0.28} toOpacity={0.08} width={1} />
+          </Pressable>
+        ) : null}
+
         <H>Account</H>
         <View style={{ borderRadius: 28, backgroundColor: c.card, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' }}>
-          {role === 'Head trainer' ? <Row first Icon={UsersRound} label="Manage clients" value="Assign clients to trainers" onPress={() => router.push('/manage-clients' as never)} /> : null}
-          <Row first={role !== 'Head trainer'} Icon={IdCard} label="Your details" onPress={() => router.push('/profile/details' as never)} />
+          <Row first Icon={IdCard} label="Your details" onPress={() => router.push('/profile/details' as never)} />
           <Row Icon={KeyRound} label="Change password" onPress={() => router.push('/profile/password' as never)} />
           <Row Icon={Bell} label="Notifications" onPress={() => router.push('/profile/notifications' as never)} />
           <Row warn Icon={Trash2} label="Delete account" onPress={() => router.push('/profile/delete' as never)} />
