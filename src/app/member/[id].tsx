@@ -7,8 +7,8 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeftRight, Cake, Calendar, ChevronDown, Camera, Check, ChevronRight, ClipboardList, Droplet, Dumbbell, Footprints, Moon, UtensilsCrossed, Lock, MapPin, Mars, MessageSquare, Phone, PersonStanding, Scale, Sparkles, Pencil, Library, UserPlus, Utensils, Venus } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
-import { memberById, memberPlanKey, useStore } from '@/state/store';
-import { floorGroups, plans, reassessments, requests, sessions, threads, trends } from '@/mock/data';
+import { memberById, memberPlanKey, useDue, useStore } from '@/state/store';
+import { floorGroups, plans, requests, sessions, threads, trends } from '@/mock/data';
 import { improvedCount, isBetter, testsFor } from '@/mock/assessments';
 import { activityFor, genderOf } from '@/mock/activity';
 import { ActivityCards, dayLogFor } from '@/components/DailyLog';
@@ -257,7 +257,7 @@ function MemberPageCurrent() {
   const packTotal = ps.total;
   const markedList = ps.marked;
   const assessed = pt || !!m.plan; // members with a pack or a plan have been assessed
-  const due = reassessments.find((x) => x.memberId === m.id);
+  const due = useDue(m.id);
   const firstTime = !!due && /^First/.test(due.kind); // never assessed: it is the first assessment, not a reassessment
   // the plan changes this member has asked for (a workout one, a diet one, or both), and the plans the trainer can switch them to
   const reqs = requests.filter((x) => x.memberId === m.id);
@@ -372,7 +372,7 @@ function MemberPageCurrent() {
                 <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 15.5, lineHeight: 21, color: c.ink }}>{firstTime ? 'First assessment' : 'Reassessment'}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: font.geist500, fontSize: 12.5, lineHeight: 18, color: due.tone === 'warn' ? c.amber : c.muted }}>{'Due ' + due.day + ' ' + due.month + ', ' + due.status.charAt(0).toLowerCase() + due.status.slice(1)}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={firstTime ? 'Start assessment' : 'Reassess'} onPress={() => router.push(('/assess?m=' + m.id + '&kind=workout') as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={firstTime ? 'Start assessment' : 'Reassess'} onPress={() => router.push(((firstTime ? '/assess?m=' + m.id + '&kind=workout' : '/reassess?m=' + m.id)) as never)} style={{ height: 38, borderRadius: 19, paddingHorizontal: 16, backgroundColor: '#F2994A', justifyContent: 'center' }}>
                 <Text style={{ fontFamily: font.geist600, fontSize: 13.5, color: '#1A1208' }}>{firstTime ? 'Assess' : 'Reassess'}</Text>
               </Pressable>
             </>

@@ -10,7 +10,7 @@ export type Measures = Record<MeasureKey, number | null>;
 export const DEFAULT_MEASURES: Measures = { chest: null, waist: null, hips: null, arm: null, thigh: null, calf: null };
 
 // Where each part is on the figure, as fractions of its width and height (the centre of the part to show), and its limits.
-const PARTS: { key: MeasureKey; label: string; cx: number; cy: number; lo: number; hi: number; band: [number, number] }[] = [
+export const PARTS: { key: MeasureKey; label: string; cx: number; cy: number; lo: number; hi: number; band: [number, number] }[] = [
   { key: 'chest', label: 'Chest', cx: 0.5, cy: 0.255, lo: 60, hi: 160, band: [0.355, 0.645] },
   { key: 'waist', label: 'Waist', cx: 0.5, cy: 0.37, lo: 50, hi: 160, band: [0.385, 0.615] },
   { key: 'hips', label: 'Hips', cx: 0.5, cy: 0.445, lo: 60, hi: 170, band: [0.355, 0.645] },
@@ -22,21 +22,21 @@ const PARTS: { key: MeasureKey; label: string; cx: number; cy: number; lo: numbe
 const BOX = 52, FW = Math.round(BOX * 2.5), FH = Math.round((FW * 988) / 600);
 
 /** A square crop of the body centred on the part, with a blue band where the tape goes. */
-function PartPicture({ p }: { p: (typeof PARTS)[number] }) {
+export function PartPicture({ p, plain }: { p: (typeof PARTS)[number]; plain?: boolean }) {
   const left = BOX / 2 - p.cx * FW, top = BOX / 2 - p.cy * FH;
   const bx = p.band[0] * FW + left, bw = (p.band[1] - p.band[0]) * FW;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: BOX, height: BOX, borderRadius: 14, overflow: 'hidden', backgroundColor: c.surface2 }}>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: BOX, height: BOX, borderRadius: 14, overflow: 'hidden', backgroundColor: plain ? 'transparent' : c.surface2 }}>
       <Image source={require('../../../assets/body-front.png')} resizeMode="contain" style={{ position: 'absolute', left, top, width: FW, height: FH }} />
       <View style={{ position: 'absolute', left: bx, top: BOX / 2 - 5, width: bw, height: 10, borderRadius: 5, backgroundColor: 'rgba(76,130,247,0.55)', borderWidth: 2, borderColor: c.accent }} />
     </View>
   );
 }
 
-export function MeasureStep({ values, onChange }: { values: Measures; onChange: (v: Measures) => void }) {
+export function MeasureStep({ values, onChange, bare }: { values: Measures; onChange: (v: Measures) => void; bare?: boolean }) {
   return (
     <View style={{ gap: 14 }}>
-      <Heading title="Body measurements" sub="Use a tape, in cm. Skip any." />
+      {bare ? null : <Heading title="Body measurements" sub="Use a tape, in cm. Skip any." />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {PARTS.map((p) => (
           <View key={p.key} style={{ width: '48%', flexGrow: 1, gap: 8, borderRadius: 22, padding: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>

@@ -8,6 +8,7 @@ import { memberById, useStore } from '@/state/store';
 import { CardEdge, GlassBox, SoftGlow, hasLiquidGlass } from '@/ui/Glass';
 import { Avatar, PinButton, Button, Card, Hairline, LinkRow, MemberTile, Pill, ProgressBar, Ring, Sparkline, Txt } from '@/ui/primitives';
 import type { PtCard, Request, Thread } from '@/mock/data';
+import { reassessments } from '@/mock/data';
 import { Hero3D, HeroKind, Hue } from '@/components/SectionBanner';
 
 export function SearchRow({ placeholder = 'Find a member', filter = true, value, onChangeText, action }: { placeholder?: string; filter?: boolean; value?: string; onChangeText?: (t: string) => void; action?: { label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void } }) {
@@ -390,7 +391,7 @@ export function GroupCard({ g, to = '/members', tint, action, full, bare, lines 
                 </View>
               </Pressable>
               {action ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={action + ', ' + m.name} onPress={() => router.push((to === '/list/reassess' ? '/assess?m=' + m.id + '&kind=workout' : '/member/' + m.id) as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={action + ', ' + m.name} onPress={() => router.push((to === '/list/reassess' ? (reassessments.some((x) => x.memberId === m.id && /^First/.test(x.kind)) ? '/assess?m=' + m.id + '&kind=workout' : '/reassess?m=' + m.id) : '/member/' + m.id) as never)} hitSlop={4} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: c.greyFill, justifyContent: 'center' }}>
                   <Text style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: c.white }}>{action}</Text>
                 </Pressable>
               ) : null}
