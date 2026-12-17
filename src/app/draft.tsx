@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarDays, Check, ChevronDown, ChevronUp, Dumbbell, Ban, Gauge, Repeat, UserRound, Flame, HeartPulse, PersonStanding, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
+import { Apple, Droplets, Heart, Leaf, Salad, Scale, Accessibility, Activity, Bandage, Medal, Shield, CalendarDays, Check, ChevronDown, ChevronUp, Dumbbell, Ban, Gauge, Repeat, UserRound, Flame, HeartPulse, PersonStanding, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberPlanKey, useRepo, useStore } from '@/state/store';
 import { plans as libraryPlans, threads } from '@/mock/data';
@@ -17,7 +17,7 @@ import { CardEdge } from '@/ui/Glass';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { StopSlider } from '@/components/StopSlider';
-import { ACTIVITY, ActivityLevel, ALLERGENS, CONDITIONS, Chips, DietHealth, FoodPreference, Head, Label, NumberUnit, Stepper, TrainingDays, UNIT_DAYS, toggle } from '@/components/PlanFormParts';
+import { ACTIVITY, ALLERGENS, CONDITIONS, Chips, DietHealth, FoodPreference, Head, Label, NumberUnit, Stepper, TrainingDays, UNIT_DAYS, toggle } from '@/components/PlanFormParts';
 import { GenderChips } from '@/components/GenderChips';
 import { goBack } from '@/ui/nav';
 
@@ -48,19 +48,31 @@ const WORKOUT_GOALS = [
   { k: 'Strength', Icon: Trophy },
   { k: 'Flexibility', Icon: PersonStanding },
   { k: 'Agility', Icon: Zap },
+  { k: 'Endurance', Icon: Activity },
+  { k: 'Core strength', Icon: Shield },
+  { k: 'Posture', Icon: Accessibility },
+  { k: 'Sports performance', Icon: Medal },
+  { k: 'Injury recovery', Icon: Bandage },
   { k: 'General fitness', Icon: HeartPulse },
 ];
 const DIET_GOALS = [
   { k: 'Weight loss', Icon: Flame },
   { k: 'Muscle gain', Icon: Dumbbell },
   { k: 'Weight gain', Icon: TrendingUp },
+  { k: 'Weight maintenance', Icon: Scale },
   { k: 'Disease management', Icon: Stethoscope },
+  { k: 'Diabetes care', Icon: Droplets },
+  { k: 'Heart health', Icon: Heart },
+  { k: 'Gut health', Icon: Salad },
+  { k: 'Hormonal balance', Icon: Leaf },
+  { k: 'Sports nutrition', Icon: Medal },
+  { k: 'Healthy eating', Icon: Apple },
   { k: 'General fitness', Icon: HeartPulse },
 ];
 const goalOf = (g: string, diet: boolean) =>
   diet
-    ? /gain.*kg|weight gain/i.test(g) && !/muscle/i.test(g) ? 'Weight gain' : /muscle|build/i.test(g) ? 'Muscle gain' : /lose|weight loss|fat/i.test(g) ? 'Weight loss' : /disease|diabet|condition/i.test(g) ? 'Disease management' : 'General fitness'
-    : /lose|weight loss|fat/i.test(g) ? 'Weight loss' : /muscle|gain|build muscle/i.test(g) ? 'Muscle gain' : /lean|tone/i.test(g) ? 'Lean body' : /strength|strong/i.test(g) ? 'Strength' : /flex/i.test(g) ? 'Flexibility' : /agil/i.test(g) ? 'Agility' : 'General fitness';
+    ? /gain.*kg|weight gain/i.test(g) && !/muscle/i.test(g) ? 'Weight gain' : /muscle|build/i.test(g) ? 'Muscle gain' : /lose|weight loss|fat/i.test(g) ? 'Weight loss' : /diabet|sugar/i.test(g) ? 'Diabetes care' : /disease|condition/i.test(g) ? 'Disease management' : /heart|cholest|blood pressure/i.test(g) ? 'Heart health' : /gut|digest/i.test(g) ? 'Gut health' : /hormon|pcos|thyroid/i.test(g) ? 'Hormonal balance' : /sport|athlet/i.test(g) ? 'Sports nutrition' : /maintain/i.test(g) ? 'Weight maintenance' : /healthy|clean/i.test(g) ? 'Healthy eating' : 'General fitness'
+    : /lose|weight loss|fat/i.test(g) ? 'Weight loss' : /muscle|gain|build muscle/i.test(g) ? 'Muscle gain' : /lean|tone/i.test(g) ? 'Lean body' : /strength|strong/i.test(g) ? 'Strength' : /flex/i.test(g) ? 'Flexibility' : /agil/i.test(g) ? 'Agility' : /endur|stamina|cardio/i.test(g) ? 'Endurance' : /core|abs/i.test(g) ? 'Core strength' : /postur/i.test(g) ? 'Posture' : /sport|athlet/i.test(g) ? 'Sports performance' : /injur|rehab|recover/i.test(g) ? 'Injury recovery' : 'General fitness';
 const ageRange = (a: number) => (a <= 25 ? '18-25' : a <= 30 ? '25-30' : a <= 45 ? '30-45' : a <= 60 ? '45-60' : '60+');
 const sentence = (list: string[]) => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
@@ -76,7 +88,7 @@ export default function Draft() {
   const diet = kindParam === 'diet';
   const wk = !diet;
   // six short screens, one idea each, so no screen is a long form
-  const steps = (wk ? ['goal', 'about', 'schedule', 'level', 'health'] : ['goal', 'about', 'calories', 'food', 'health']) as readonly ('goal' | 'who' | 'about' | 'schedule' | 'level' | 'calories' | 'food' | 'health')[];
+  const steps = (wk ? ['goal', 'about', 'schedule', 'level', 'health'] : ['goal', 'about', 'food', 'health']) as readonly ('goal' | 'who' | 'about' | 'schedule' | 'level' | 'calories' | 'food' | 'health')[];
   const [stage, setStage] = useState<'steps' | 'working' | 'ready'>('steps');
   const [i, setI] = useState(0);
   const [memberId, setMemberId] = useState<string | null>((memberParam as string) ?? null);
@@ -86,6 +98,7 @@ export default function Draft() {
   // the answers
   const [goal, setGoal] = useState('');
   const [goalTouched, setGoalTouched] = useState(false);
+  const [planName, setPlanName] = useState(''); // optional: the AI names the plan when this is left empty
   const [gender, setGender] = useState('Male');
   const [ageR, setAgeR] = useState('25-30');
   const [heightCm, setHeightCm] = useState('');
@@ -224,7 +237,7 @@ export default function Draft() {
       conditions.length ? 'Built around ' + sentence(conditions.map((x) => x.toLowerCase())) + '.' : 'Foods are picked from your food library.',
     ];
     return {
-      name: (goal || 'Custom plan') + (wk ? ', ' + daysCount + ' days' : ', ' + durDays + ' days') + (first ? ' for ' + first : ''),
+      name: planName.trim() || (goal || 'Custom plan') + (wk ? ', ' + daysCount + ' days' : ', ' + durDays + ' days') + (first ? ' for ' + first : ''),
       days: chosen.map((d, k) => ({ day: DAY_NAMES[d], f: (focusByDays[n] ?? focusByDays[4])[k % (focusByDays[n] ?? focusByDays[4]).length], count: per })),
       reasons: wk ? reasons : dreasons,
     };
@@ -291,7 +304,7 @@ export default function Draft() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Glow k={stage === 'ready' || stage === 'working' ? 'pink' : 'plans'} rightOnly={stage === 'ready' || stage === 'working'} />
+      <Glow k="pink" rightOnly={stage === 'ready' || stage === 'working'} />
 
       {stage === 'steps' ? (
         <ScrollView key={cur} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top + 24, paddingHorizontal: 16, paddingBottom: 200, gap: 28 }}>
@@ -299,13 +312,18 @@ export default function Draft() {
             {/* 1 the goal, on its own so it is quick and feels like a real choice */}
             {cur === 'goal' ? (
               <>
-                <Head kicker={wk ? 'Draft a workout plan' : 'Draft a diet plan'} title="What is the goal?" sub="Pick the one that matters most. The AI builds everything else around it." />
+                <Head tint={c.aiText} kickerIcon={<Sparkles size={15} color={c.aiText} />} kicker={wk ? 'Create your AI workout plan' : 'Create your AI diet plan'} title="Name it, set the goal" sub="You can change these any time." />
+                <View style={{ gap: 10 }}>
+                  <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted }}>Plan name</Text>
+                  <Field solid value={planName} onChangeText={setPlanName} placeholder={(goal || (wk ? 'Weight loss' : 'Weight loss')) + (wk ? ', ' + lenN + ' ' + lenUnit.toLowerCase() : ', ' + lenN + ' ' + lenUnit.toLowerCase())} accessibilityLabel="Plan name" maxLength={60} />
+                </View>
+                <Text style={{ fontFamily: font.geist500, fontSize: 13, color: c.muted, marginBottom: -18 }}>Goal</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                   {GOALS.map((g) => {
                     const on = goal === g.k;
                     return (
                       <Pressable key={g.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={g.k} onPress={() => { setGoalTouched(true); setGoal(g.k); }} style={{ height: 48, borderRadius: 24, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                        <g.Icon size={18} color={on ? c.dark : c.accent} />
+                        <g.Icon size={18} color={on ? c.dark : c.muted} />
                         <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.dark : c.ink }}>{g.k}</Text>
                       </Pressable>
                     );
@@ -317,7 +335,7 @@ export default function Draft() {
             {/* 3 about them: gender, age, height and weight */}
             {cur === 'about' ? (
               <>
-                <Head title={first ? 'About ' + first : 'A little about them'} sub={member ? 'Filled in from ' + first + '’s profile. Change anything that is off.' : 'Used to size the plan. Skip what you do not know.'} />
+                <Head title="Who is it for?" sub="Describe the people this plan suits. Skip what you do not know." />
                 <View>
                   <Label>Gender</Label>
                   <GenderChips items={['Male', 'Female', 'Other']} value={gender} onChange={setGender} />
@@ -326,19 +344,21 @@ export default function Draft() {
                   <Label>Age range</Label>
                   <Chips items={AGES.map((a) => a + ' yrs')} on={[ageR + ' yrs']} onPick={(v) => setAgeR(v.replace(' yrs', ''))} />
                 </View>
-                <View>
-                  <Label value={heightCm && heightMax ? heightCm + ' to ' + heightMax + ' cm' : undefined}>Height range</Label>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <View style={{ flex: 1 }}>
-                      <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Field solid value={heightMax} onChangeText={(v) => setHeightMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                {!wk ? (
+                  <View>
+                    <Label tint={c.aiText} value={heightCm && heightMax ? heightCm + ' to ' + heightMax + ' cm' : undefined}>Height range</Label>
+                    <View style={{ flexDirection: 'row', gap: 12 }}>
+                      <View style={{ flex: 1 }}>
+                        <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Field solid value={heightMax} onChangeText={(v) => setHeightMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                      </View>
                     </View>
                   </View>
-                </View>
+                ) : null}
                 <View>
-                  <Label value={weightKg && weightMax ? weightKg + ' to ' + weightMax + ' kg' : undefined}>Weight range</Label>
+                  <Label tint={c.aiText} value={weightKg && weightMax ? weightKg + ' to ' + weightMax + ' kg' : undefined}>Weight range</Label>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={{ flex: 1 }}>
                       <Field solid value={weightKg} onChangeText={(v) => setWeightKg(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 60" accessibilityLabel="Weight from, in kilograms" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>kg</Text>} />
@@ -354,13 +374,9 @@ export default function Draft() {
             {/* 4 workout: the schedule (same fields, same order as Create by hand) */}
             {cur === 'schedule' ? (
               <>
-                <Head title="Plan the schedule" sub={first ? 'Suggested for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
+                <Head title="Plan the schedule" sub="Everything has a sensible default." />
                 <NumberUnit label="Repetition cycle" hint={'The workout repeats every ' + cycle + (cycle === 1 ? ' day' : ' days') + '.'} value={cycleN} onChange={setCycleN} unit={cycleUnit} onUnit={setCycleUnit} options={['Days', 'Weeks']} placeholder="7" z={40} />
                 <TrainingDays value={PATTERN[daysCount] ? daysCount : 4} options={[2, 3, 4, 5, 6]} onChange={setCount} valueText={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'} />
-                <View>
-                  <Label>Sessions</Label>
-                  <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
-                </View>
                 <NumberUnit label="Plan duration" hint={'Set in cycles of ' + cycle + (cycle === 1 ? ' day' : ' days') + '.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="8" z={30} />
               </>
             ) : null}
@@ -368,12 +384,11 @@ export default function Draft() {
             {/* 5 workout: how hard, and what to train with */}
             {cur === 'level' ? (
               <>
-                <Head title="How hard should it be?" sub="This sets the sets, the weights and how fast they go up." />
+                <Head title="How hard should it be?" sub="This sets how the plan starts and what it leans toward." />
                 <View>
-                  <Label value={level} hint="How hard the plan should start.">Workout level</Label>
+                  <Label tint={c.aiText} value={level}>Workout level</Label>
                   <StopSlider name="Workout level" stops={LEVELS} value={levelIdx} onChange={setLevelIdx} />
                 </View>
-                <ActivityLevel value={actIdx} onChange={setActIdx} />
                 <View>
                   <Label hint="Optional. Pick any that fit.">Focus</Label>
                   <Chips items={FOCUS} on={focus} onPick={(v) => setFocus((x) => toggle(x, v))} />
@@ -381,39 +396,31 @@ export default function Draft() {
               </>
             ) : null}
 
-            {/* 4 diet: how much to eat */}
-            {cur === 'calories' ? (
+            {/* 5 diet: meals, how long, and what they like to eat */}
+            {cur === 'food' ? (
               <>
-                <Head title="Set the calories" sub={first ? 'Worked out for ' + first + '. Change what you like.' : 'Everything has a sensible default.'} />
+                <Head title="What do they like to eat?" sub="You can change these any time." />
                 <View style={{ gap: 14 }}>
                   <View>
                     <Label hint={member ? 'From ' + first + '’s weight, goal and activity.' : undefined}>Calories a day</Label>
                     <Stepper label="Target" value={kcal.toLocaleString('en-IN')} unit="kcal" canMinus={kcal > 1000} canPlus={kcal < 4500} onMinus={() => { setKcalTouched(true); setKcal((x) => x - 50); }} onPlus={() => { setKcalTouched(true); setKcal((x) => x + 50); }} />
                   </View>
                 </View>
-              </>
-            ) : null}
-
-            {/* 5 diet: meals, how long, and what they like to eat */}
-            {cur === 'food' ? (
-              <>
-                <Head title="What do they like to eat?" sub="The AI picks foods from your food library that match." />
                 <View style={{ gap: 12 }}>
-                  <Stepper label="Meals a day" value={String(meals)} canMinus={meals > 3} canPlus={meals < 6} onMinus={() => setMeals((x) => x - 1)} onPlus={() => setMeals((x) => x + 1)} />
+                  <View>
+                    <Label>Meals a day</Label>
+                    <Stepper label="Meals" value={String(meals)} canMinus={meals > 3} canPlus={meals < 6} onMinus={() => setMeals((x) => x - 1)} onPlus={() => setMeals((x) => x + 1)} />
+                  </View>
                   <NumberUnit label="Plan duration" value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="30" z={30} />
                 </View>
                 <FoodPreference value={foodPref} onChange={setFoodPref} />
-                <View>
-                  <Label>Cuisine</Label>
-                  <Chips items={CUISINES} on={cuisines} onPick={(v) => setCuisines((x) => (x.length === 1 && x[0] === v ? x : toggle(x, v)))} />
-                </View>
               </>
             ) : null}
 
             {/* 6 health: can be skipped */}
             {cur === 'health' ? (
               <>
-                <Head title={wk ? 'Injuries and health' : 'Allergies and health'} sub={wk && limits.length && member ? first + ' mentioned their ' + sentence(limits.map((l) => l.toLowerCase())) + ' in chat. The AI works around it. You can skip this.' : 'The AI works around these. You can skip this.'} />
+                <Head title={wk ? 'Injuries and health' : 'Allergies and health'} sub="Optional. Skip what you do not know." />
                 {wk ? (
                   <>
                     <View>
@@ -446,15 +453,15 @@ export default function Draft() {
           <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{first ? 'Drafting ' + first + '’s plan' : 'Drafting your plan'}</Text>
           <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>This takes a few seconds. You can keep working while it runs.</Text>
           <View style={{ alignSelf: 'stretch', gap: 6, flexDirection: 'row' }}>
-            {work.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k < n ? c.btn : c.track }} />)}
+            {work.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k < n ? c.ai : c.track }} />)}
           </View>
           <View style={{ alignSelf: 'stretch', gap: 14, marginTop: 8 }}>
             {work.map((s, k) => {
               const state = k < n ? 'done' : k === n ? 'now' : 'wait';
               return (
                 <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: state === 'done' ? 0 : 2, borderColor: state === 'wait' ? c.line : c.accent, backgroundColor: state === 'done' ? c.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    {state === 'done' ? <Check size={14} color={c.dark} strokeWidth={3} /> : state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.btn }} /> : null}
+                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: state === 'done' ? 0 : 2, borderColor: state === 'wait' ? c.line : c.ai, backgroundColor: state === 'done' ? c.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                    {state === 'done' ? <Check size={14} color={c.dark} strokeWidth={3} /> : state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ai }} /> : null}
                   </View>
                   <Text style={{ fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: state === 'wait' ? c.muted : c.ink }}>{s}</Text>
                 </View>
@@ -500,7 +507,7 @@ export default function Draft() {
                     {rows.map((r) => (
                       <View key={r.k} accessible accessibilityLabel={r.k + ', ' + r.v} style={{ flexBasis: '48%', flexGrow: 1, minHeight: 92, borderRadius: 20, backgroundColor: c.card, padding: 14, gap: 8, overflow: 'hidden' }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <r.Icon size={16} color={c.accent} />
+                          <r.Icon size={16} color={c.muted} />
                           <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.k}</Text>
                         </View>
                         <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 22, color: c.ink }}>{r.v}</Text>
@@ -515,11 +522,11 @@ export default function Draft() {
         </Animated.View>
       ) : null}
 
-      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'AI plan'} sub={first ? (editing ? 'Editing for ' : 'For ') + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={leave} extra={stage === 'steps' ? 12 : 0} right={stage === 'steps' && cur === 'health' ? <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={next} style={{ height: 44, minWidth: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: font.geist600, fontSize: 16, color: c.accent }}>Skip</Text></Pressable> : undefined} />
+      <PageHeader title={stage === 'steps' ? 'Step ' + (i + 1) + ' of ' + steps.length : stage === 'working' ? 'Drafting' : 'AI plan'} sub={first ? (editing ? 'Editing for ' : 'For ') + first : wk ? 'Workout plan' : 'Diet plan'} close onBack={leave} extra={stage === 'steps' ? 12 : 0} />
 
       {stage === 'steps' ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 16, right: 16, top: Math.max(ins.top, 0) + 8 + 56 + 4, zIndex: 25, flexDirection: 'row', gap: 4 }}>
-          {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.btn : c.track }} />)}
+          {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? c.ai : c.track }} />)}
         </View>
       ) : null}
 

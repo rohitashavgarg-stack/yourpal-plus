@@ -18,6 +18,8 @@ export const c = {
   muted: '#9AA3B2',
   accent: '#8FB2FF', // accentText: blue for text and icons
   btn: '#2F6BEA', // the member app's blue: every filled button, bar, switch and the active tab
+  ai: '#EC4899', // pink: everything the AI draft flow fills in, in place of the blue
+  aiText: '#F58EC2', // the same pink for text and icons
   amber: '#F2B35B',
   good: '#3CCB9A',
   red: '#FF7A70',

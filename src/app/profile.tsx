@@ -32,6 +32,16 @@ function Row({ Icon, label, value, onPress, first, warn }: { Icon: React.Compone
 }
 
 // a section label in small capitals, as in the member app's profile
+function Tile({ n, label }: { n: string; label: string }) {
+  return (
+    <View style={{ flex: 1, minHeight: 84, borderRadius: 20, backgroundColor: c.card, padding: 14, justifyContent: 'space-between', overflow: 'hidden' }}>
+      <Text style={{ fontFamily: font.geist600, fontSize: 28, lineHeight: 36, letterSpacing: -0.8, color: c.ink }}>{n}</Text>
+      <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{label}</Text>
+      <CardEdge radius={20} />
+    </View>
+  );
+}
+
 function H({ children }: { children: string }) {
   return <Text accessibilityRole="header" style={{ marginTop: 24, marginBottom: 8, paddingHorizontal: 4, fontFamily: font.geist500, fontSize: 13, lineHeight: 17, color: c.muted }}>{children.toUpperCase()}</Text>;
 }
@@ -53,24 +63,28 @@ export default function Profile() {
           <ProfileAvatar initials={TRAINER.initials} size={72} squircle />
           <Text accessibilityRole="header" style={{ marginTop: 12, fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{TRAINER.name}</Text>
           <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted }}>{(role === 'Head trainer' ? 'Head trainer' : TRAINER.role) + ' at ' + gym.gym}</Text>
-          <View accessible accessibilityLabel={members.length + ' members, ' + pt + ' with PT'} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ flexDirection: 'row' }}>
-              {members.slice(0, 3).map((m, i) => (
-                <View key={m.id} style={{ marginLeft: i ? -12 : 0, borderRadius: 20, borderWidth: 2, borderColor: c.bg }}>
-                  <Avatar name={m.name} size={34} />
-                </View>
-              ))}
-            </View>
-            <View>
-              <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.ink }}>{members.length + ' members'}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{pt + ' with PT'}</Text>
-            </View>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push('/profile/edit' as never)} style={({ pressed }) => ({ marginTop: 16, alignSelf: 'stretch', height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.surface2 : 'transparent' })}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push('/profile/edit' as never)} style={({ pressed }) => ({ marginTop: 20, alignSelf: 'stretch', height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.surface2 : 'transparent' })}>
             <UserPen size={18} color={c.ink} />
             <Text style={{ fontFamily: font.geist500, fontSize: 15, lineHeight: 22, color: c.ink }}>Edit profile</Text>
           </Pressable>
         </View>
+
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
+          <Tile n={String(members.length)} label="Members" />
+          <Tile n={String(pt)} label="PT members" />
+        </View>
+
+        {role === 'Head trainer' ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Manage clients, assign clients to trainers" onPress={() => router.push('/manage-clients' as never)} style={({ pressed }) => ({ marginTop: 12, marginBottom: 4, minHeight: 104, borderRadius: 32, backgroundColor: c.bg, paddingLeft: 24, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
+            <LinearGradient pointerEvents="none" colors={['#1A3FA6', '#142B6E', c.bg]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: font.geist600, fontSize: 26, lineHeight: 34, letterSpacing: -0.8, color: c.white }}>Manage clients</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.65)' }}>Assign clients to trainers</Text>
+            </View>
+            <View style={{ width: 52, height: 36, borderRadius: 18, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={18} color={c.dark} /></View>
+            <CardEdge radius={32} from="#5B8CFF" to="#FFFFFF" fromOpacity={0.75} toOpacity={0.06} width={1.25} />
+          </Pressable>
+        ) : null}
 
         <H>Your gym</H>
         <Pressable accessibilityRole="button" accessibilityLabel={'Gym, ' + gym.gym + ', ' + gym.branch + ', change'} onPress={() => setGyms(true)} style={({ pressed }) => ({ marginTop: 0, minHeight: 112, borderRadius: 32, backgroundColor: c.white, paddingLeft: 20, paddingRight: 24, paddingVertical: 20, flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.9 : 1 })}>
@@ -90,18 +104,6 @@ export default function Profile() {
           </View>
           <ChevronsUpDown size={24} color={c.dark} />
         </Pressable>
-
-        {role === 'Head trainer' ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Manage clients, assign clients to trainers" onPress={() => router.push('/manage-clients' as never)} style={({ pressed }) => ({ marginTop: 12, marginBottom: 0, minHeight: 104, borderRadius: 32, backgroundColor: c.bg, paddingLeft: 24, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden', opacity: pressed ? 0.85 : 1 })}>
-            <LinearGradient pointerEvents="none" colors={['#1A3FA6', '#142B6E', c.bg]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: font.geist600, fontSize: 26, lineHeight: 34, letterSpacing: -0.8, color: c.white }}>Manage clients</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.65)' }}>Assign clients to trainers</Text>
-            </View>
-            <View style={{ width: 52, height: 36, borderRadius: 18, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={18} color={c.dark} /></View>
-            <CardEdge radius={32} from="#FFFFFF" to="#FFFFFF" fromOpacity={0.28} toOpacity={0.08} width={1} />
-          </Pressable>
-        ) : null}
 
         <H>Account</H>
         <View style={{ borderRadius: 28, backgroundColor: c.card, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' }}>

@@ -10,22 +10,27 @@ import { ContextMenu } from '@/ui/ContextMenu';
 // The parts the two plan forms share: Draft with AI (app/draft.tsx) and Create by hand (app/new-plan.tsx).
 // A field that both forms have is drawn by the same component, so it looks and behaves the same in both.
 
-export function Label({ children, value, hint }: { children: string; value?: string; hint?: string }) {
+export function Label({ children, value, hint, tint }: { children: string; value?: string; hint?: string; tint?: string }) {
   return (
     <View style={{ marginBottom: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink }}>{children}</Text>
-        {value ? <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.accent }}>{value}</Text> : null}
+        {value ? <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: tint ?? c.accent }}>{value}</Text> : null}
       </View>
       {hint ? <Text style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{hint}</Text> : null}
     </View>
   );
 }
 
-export function Head({ kicker, title, sub }: { kicker?: string; title: string; sub?: string }) {
+export function Head({ kicker, title, sub, tint, kickerIcon }: { kicker?: string; title: string; sub?: string; tint?: string; kickerIcon?: React.ReactNode }) {
   return (
     <View style={{ gap: 6 }}>
-      {kicker ? <Text style={{ fontFamily: font.geist500, fontSize: 13.5, lineHeight: 19, color: c.accent }}>{kicker}</Text> : null}
+      {kicker ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {kickerIcon}
+          <Text style={{ fontFamily: font.geist500, fontSize: 13.5, lineHeight: 19, color: tint ?? c.accent }}>{kicker}</Text>
+        </View>
+      ) : null}
       <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink }}>{title}</Text>
       {sub ? <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>{sub}</Text> : null}
     </View>

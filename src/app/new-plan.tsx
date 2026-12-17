@@ -10,15 +10,15 @@ import { Segmented } from '@/ui/Segmented';
 import { StopSlider } from '@/components/StopSlider';
 import { GenderChips } from '@/components/GenderChips';
 import { GOAL_ICON } from '@/ui/goalIcons';
-import { ActivityLevel, DietHealth, FoodPreference, Head, Label, NumberUnit, TrainingDays, UNIT_DAYS } from '@/components/PlanFormParts';
+import { DietHealth, FoodPreference, Head, Label, NumberUnit, TrainingDays, UNIT_DAYS } from '@/components/PlanFormParts';
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
 import { plans as libraryPlans } from '@/mock/data';
 import { memberById, memberPlanKey, useStore } from '@/state/store';
 
-const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'General fitness'];
-const GOALS_DIET = ['Weight loss', 'Muscle gain', 'Weight gain', 'Disease management', 'General fitness'];
+const GOALS_WORKOUT = ['Weight loss', 'Muscle gain', 'Lean body', 'Strength', 'Flexibility', 'Agility', 'Endurance', 'Core strength', 'Posture', 'Sports performance', 'Injury recovery', 'General fitness'];
+const GOALS_DIET = ['Weight loss', 'Muscle gain', 'Weight gain', 'Weight maintenance', 'Disease management', 'Diabetes care', 'Heart health', 'Gut health', 'Hormonal balance', 'Sports nutrition', 'Healthy eating', 'General fitness'];
 const PREFS = ['HIIT', 'Strength and conditioning', 'Flexibility', 'Agility', 'Upper body'];
 
 export default function NewPlan() {
@@ -102,6 +102,7 @@ export default function NewPlan() {
     }
     router.replace(('/plan/new?kind=' + (diet ? 'diet' : 'workout') + '&name=' + encodeURIComponent(n) + '&goal=' + encodeURIComponent(goal) + '&level=' + encodeURIComponent(level) + '&weeks=' + encodeURIComponent(diet ? weeksN + ' weeks' : cycles + (cycleDays === 7 ? ' weeks' : ' cycles')) + (diet ? '' : '&cycle=' + cycleDays) + '&for=' + encodeURIComponent([gender, ageR + ' yrs', hMin && hMax ? hMin + ' to ' + hMax + ' cm' : '', wMin && wMax ? wMin + ' to ' + wMax + ' kg' : ''].filter(Boolean).join(', ')) + (diet ? '&food=' + encodeURIComponent(foodPref.join(',')) : '&days=' + days + '&sessions=' + (twice ? 2 : 1) + '&mins=' + mins + '&prefs=' + encodeURIComponent(prefs.join(',')))) as never);
   };
+  const healthEmpty = cur === 'health' && !allergens.length && !conditions.length && !conditionText.trim();
   const next = () => (last ? start() : setI(i + 1));
   const back = () => (i > 0 ? setI(i - 1) : leave());
   const top = Math.max(ins.top, 0) + 8 + 56 + 8;
@@ -125,7 +126,7 @@ export default function NewPlan() {
                     const on = goal === g;
                     return (
                       <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setGoal(g); if (!touched) setName(g + ', ' + weeks); }} style={{ height: 48, borderRadius: 24, paddingLeft: 12, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.white : c.surface, borderWidth: 1, borderColor: on ? c.white : c.line }}>
-                        {(() => { const I = GOAL_ICON[g]; return I ? <I size={18} color={on ? c.dark : c.accent} /> : null; })()}
+                        {(() => { const I = GOAL_ICON[g]; return I ? <I size={18} color={on ? c.dark : c.muted} /> : null; })()}
                         <Text style={{ fontFamily: font.geist500, fontSize: 14.5, lineHeight: 20, color: on ? c.dark : c.ink }}>{g}</Text>
                       </Pressable>
                     );
@@ -155,13 +156,15 @@ export default function NewPlan() {
                   })}
                 </ScrollView>
               </View>
-              <View>
-                <Label value={hMin && hMax ? hMin + ' to ' + hMax + ' cm' : undefined}>Height range</Label>
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <View style={{ flex: 1 }}><Field solid value={hMin} onChangeText={(v) => setHMin(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
-                  <View style={{ flex: 1 }}><Field solid value={hMax} onChangeText={(v) => setHMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+              {diet ? (
+                <View>
+                  <Label value={hMin && hMax ? hMin + ' to ' + hMax + ' cm' : undefined}>Height range</Label>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flex: 1 }}><Field solid value={hMin} onChangeText={(v) => setHMin(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+                    <View style={{ flex: 1 }}><Field solid value={hMax} onChangeText={(v) => setHMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+                  </View>
                 </View>
-              </View>
+              ) : null}
               <View>
                 <Label value={wMin && wMax ? wMin + ' to ' + wMax + ' kg' : undefined}>Weight range</Label>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -179,7 +182,6 @@ export default function NewPlan() {
                 <Label value={level}>Workout level</Label>
                 <StopSlider name="Workout level" stops={['Beginner', 'Intermediate', 'Advanced']} value={['Beginner', 'Intermediate', 'Advanced'].indexOf(level)} onChange={(i) => setLevel(['Beginner', 'Intermediate', 'Advanced'][i])} />
               </View>
-              <ActivityLevel value={actIdx} onChange={setActIdx} />
               <View>
                 <Label hint="Optional. Pick any that fit.">Focus</Label>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
@@ -233,7 +235,7 @@ export default function NewPlan() {
       <BottomAction>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {i > 0 ? <Button label="Back" kind="dark" height={56} flex onPress={back} /> : null}
-          <Button label={last ? (editing ? 'Save changes' : 'Start building') : 'Next'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.5 : 1 }} disabled={!canNext} onPress={next} />
+          <Button label={last ? (editing ? 'Save changes' : healthEmpty ? 'Skip and start building' : 'Start building') : 'Next'} kind="white" height={56} flex style={{ flex: i > 0 ? 1.5 : 1 }} disabled={!canNext} onPress={next} />
         </View>
       </BottomAction>
     </View>
