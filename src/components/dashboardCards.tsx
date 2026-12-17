@@ -1,5 +1,5 @@
 import React from 'react';
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { X as XIcon, Check, ChevronRight, ClipboardList, Dumbbell, Flame, SlidersHorizontal, Search, Target, Trophy, Utensils, ArrowRight, Pin } from 'lucide-react-native';
@@ -11,20 +11,35 @@ import type { PtCard, Request, Thread } from '@/mock/data';
 import { reassessments } from '@/mock/data';
 import { Hero3D, HeroKind, Hue } from '@/components/SectionBanner';
 
-export function SearchRow({ placeholder = 'Find a member', filter = true, value, onChangeText, action }: { placeholder?: string; filter?: boolean; value?: string; onChangeText?: (t: string) => void; action?: { label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void } }) {
+export function SearchRow({ placeholder = 'Find a member', filter = true, value, onChangeText, action, onSearching }: { placeholder?: string; onSearching?: (on: boolean) => void; filter?: boolean; value?: string; onChangeText?: (t: string) => void; action?: { label: string; icon: React.ComponentType<{ size?: number; color?: string }>; onPress: () => void } }) {
   // A glass field: a blur and a neutral tint, so a glow behind the page never colours it.
+  // While searching, a round glass cross sits outside the field (as in other apps): it clears the text, closes the keyboard and ends the search. The small cross inside only clears the text.
+  const [searching, setSearching] = React.useState(false);
+  // The small cross must only clear the text. If pressing it makes the field lose focus (the keyboard would close), give the focus straight back in the same moment, so the keyboard never goes away.
+  const input = React.useRef<React.ComponentRef<typeof TextInput>>(null);
+  const clearing = React.useRef(false);
+  const end = () => { onChangeText?.(''); Keyboard.dismiss(); setSearching(false); };
+  const open = searching || !!value;
+  React.useEffect(() => { onSearching?.(open); }, [open, onSearching]);
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
       <GlassBox radius={26} tint="rgba(26,31,40,0.62)" style={{ flex: 1, height: 52, borderWidth: hasLiquidGlass ? 0 : 1, borderColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
         <View style={{ zIndex: 2 }}><Search size={20} color={c.muted} /></View>
-        <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B4BBC8" accessibilityLabel={placeholder} style={{ flex: 1, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, letterSpacing: 0, outlineStyle: 'none' } as never} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} />
-        {value ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => { onChangeText?.(''); }} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', zIndex: 2 }}>
+        <TextInput ref={input} onBlur={() => { if (clearing.current) input.current?.focus(); }} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#B4BBC8" accessibilityLabel={placeholder} style={{ flex: 1, minWidth: 0, zIndex: 2, color: c.ink, fontFamily: font.geist400, fontSize: 16, lineHeight: 22, letterSpacing: 0, outlineStyle: 'none' } as never} onFocus={() => setSearching(true)} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} />
+        {/* Always mounted, only hidden when empty: if it unmounted mid-tap, the scroll view would treat the tap as unhandled and close the keyboard. */}
+        <View pointerEvents={value ? 'auto' : 'none'} style={{ opacity: value ? 1 : 0 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear search" accessibilityElementsHidden={!value} importantForAccessibility={value ? 'yes' : 'no-hide-descendants'} hitSlop={8} onPressIn={() => { clearing.current = true; }} onPressOut={() => { setTimeout(() => { clearing.current = false; }, 150); }} {...(Platform.OS === 'web' ? ({ onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() } as object) : {})} onPress={() => { onChangeText?.(''); }} style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)', zIndex: 2 }}>
             <XIcon size={15} color={c.ink} strokeWidth={2.5} />
           </Pressable>
-        ) : null}
+        </View>
       </GlassBox>
-      {action ? (
+      {open ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Close search" onPress={end}>
+          <GlassBox radius={26} tint="rgba(26,31,40,0.62)" style={{ width: 52, height: 52, borderWidth: hasLiquidGlass ? 0 : 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ zIndex: 2 }}><XIcon size={22} color={c.ink} strokeWidth={2.2} /></View>
+          </GlassBox>
+        </Pressable>
+      ) : action ? (
         <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, backgroundColor: c.white, opacity: pressed ? 0.85 : 1, alignItems: 'center', justifyContent: 'center' })}>
           <action.icon size={22} color={c.dark} />
         </Pressable>
@@ -179,7 +194,6 @@ export function DateCard({ r, full }: { full?: boolean; r: { memberId: string; d
   const m = memberById(r.memberId);
   const warn = r.tone === 'warn';
   const col = warn ? c.amber : c.accent;
-  const ember = '#FF7A2F';
   return (
     <Pressable
       onPress={() => router.push('/member/' + m.id)}
@@ -193,11 +207,11 @@ export function DateCard({ r, full }: { full?: boolean; r: { memberId: string; d
           <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: c.ink }}>{m.name}</Text>
           <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 19, color: c.muted }}>{r.kind}</Text>
         </View>
-        {/* The date tile has a thin ember edge. No glow. */}
+        {/* The date tile has a thin blue edge. No glow. */}
         <View style={{ width: 60, height: 64, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 52, height: 58, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: warn ? 'rgba(255,122,47,0.55)' : 'rgba(255,122,47,0.3)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 52, height: 58, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: warn ? 'rgba(47,107,234,0.6)' : 'rgba(47,107,234,0.35)', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontFamily: font.geist400, fontSize: 26, lineHeight: 30, letterSpacing: -0.8, color: c.ink }}>{r.day}</Text>
-            <Txt variant="caps" style={{ fontSize: 10.5, lineHeight: 13, letterSpacing: 1.4, color: ember }}>{r.month}</Txt>
+            <Txt variant="caps" style={{ fontSize: 10.5, lineHeight: 13, letterSpacing: 1.4, color: c.accent }}>{r.month}</Txt>
           </View>
         </View>
       </View>

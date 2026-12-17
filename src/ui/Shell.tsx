@@ -75,22 +75,40 @@ export function GlassBtn({ children, onPress, label, size = 44, width }: { child
         borderRadius: r,
         alignItems: 'center',
         justifyContent: 'center',
-        // real iOS glass lights its own edge; a drop shadow under it would be a second effect
-        ...(hasLiquidGlass ? null : { shadowColor: c.shadow, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 }),
         transform: [{ scale: pressed ? 0.94 : 1 }],
       })}
     >
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r, overflow: 'hidden' }}>
-        <GlassBackdrop radius={r} tint="rgba(255,255,255,0.1)" />
+        <GlassBackdrop radius={r} frost={80} tint="rgba(255,255,255,0.1)" />
       </View>
       {hasLiquidGlass ? null : (
         <>
           <LinearGradient pointerEvents="none" colors={[c.glassFrom, c.glassTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: r }} />
-          <CardEdge radius={r} />
+          <CardEdge radius={r} fromOpacity={0.24} toOpacity={0.04} width={1} />
         </>
       )}
       <View style={{ zIndex: 2 }}>{children}</View>
     </Pressable>
+  );
+}
+
+// The small round glass chevron beside the programme name: the same glass as every GlassBtn, only smaller, and drawn inside a larger press target.
+function GlassChevron() {
+  return (
+    <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 13, overflow: 'hidden' }}>
+        <GlassBackdrop radius={13} frost={80} tint="rgba(255,255,255,0.1)" />
+      </View>
+      {hasLiquidGlass ? null : (
+        <>
+          <LinearGradient pointerEvents="none" colors={[c.glassFrom, c.glassTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 13 }} />
+          <CardEdge radius={13} fromOpacity={0.24} toOpacity={0.04} width={1} />
+        </>
+      )}
+      <View style={{ zIndex: 2 }}>
+        <ChevronDown size={16} color={c.ink} strokeWidth={2.4} />
+      </View>
+    </View>
   );
 }
 
@@ -137,16 +155,44 @@ export function AppHeader() {
           {p ? p.gym : 'All programs'}
         </Text>
         {many ? (
-          <View style={{ width: 26, height: 26, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <GlassBackdrop radius={13} />
-            <View style={{ zIndex: 2 }}>
-              <ChevronDown size={16} color={c.ink} strokeWidth={2.4} />
-            </View>
-          </View>
+          <GlassChevron />
         ) : null}
       </Pressable>
       {/* the space between the name and the bell never closes up: a long name is cut short before the chevron reaches the bell */}
       <View style={{ flexGrow: 1, minWidth: 28 }} />
+      <View style={{ width: 44, height: 44 }}>
+        <GlassBtn label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} size={44} onPress={() => router.push('/notifications' as never)}>
+          <Bell size={19} color={c.ink} />
+        </GlassBtn>
+        {unread ? <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" /> : null}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} onPress={() => router.push('/profile' as never)}>
+        <ProfileAvatar initials="VR" size={44} />
+      </Pressable>
+    </View>
+  );
+}
+
+// The header of a page that opens from the bar: a back button where the programme switcher was, the title, and the gym's name small under it.
+export function BackHeader({ title, sub }: { title: string; sub?: string }) {
+  const { openSheet } = useStore();
+  const many = programs.length > 1;
+  const { unread } = useNotifs();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 52 }}>
+      <GlassBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.navigate('/dashboard' as never))}>
+        <ArrowLeft size={20} color={c.ink} />
+      </GlassBtn>
+      <View style={{ flexShrink: 1 }}>
+        <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: fontSizes.xl, lineHeight: 26, letterSpacing: -0.4, color: c.ink }}>{title}</Text>
+        {sub ? (
+          <Pressable disabled={!many} onPress={() => openSheet('program')} accessibilityRole="button" accessibilityLabel={'Switch program, current: ' + sub} hitSlop={8} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.geist400, fontSize: 15, lineHeight: 21, color: c.muted }}>{sub}</Text>
+            {many ? <ChevronDown size={18} color={c.muted} strokeWidth={2.4} /> : null}
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={{ flex: 1 }} />
       <View style={{ width: 44, height: 44 }}>
         <GlassBtn label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} size={44} onPress={() => router.push('/notifications' as never)}>
           <Bell size={19} color={c.ink} />
@@ -179,6 +225,7 @@ export function ScreenShell({
   pinAfter = 150,
   hero,
   backdrop,
+  backHeader,
 }: {
   glowKey?: GlowKey;
   title: string;
@@ -192,6 +239,8 @@ export function ScreenShell({
   hero?: { art: React.ReactNode; sub?: string };
   /** A picture behind the whole page (under the content, not in the header). */
   backdrop?: React.ReactNode;
+  /** Replaces the programme switcher with a back button, the title and a small line under it. */
+  backHeader?: { title: string; sub?: string };
 }) {
   const ins = useSafeAreaInsets();
   const y = useSharedValue(0);
@@ -222,7 +271,7 @@ export function ScreenShell({
         <ProgressiveBlur soft height={top + 56 + (pinned ? 68 : 0) + 28} solid={top + 56 + (pinned ? 68 : 0)} />
       </Animated.View>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top, paddingHorizontal: 16, height: top + 56, justifyContent: 'center', zIndex: 3 }}>
-        <AppHeader />
+        {backHeader ? <BackHeader title={backHeader.title} sub={backHeader.sub} /> : <AppHeader />}
       </View>
       {pinned ? (
         <View style={{ position: 'absolute', top: top + 56, left: 0, right: 0, zIndex: 3, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
@@ -233,7 +282,7 @@ export function ScreenShell({
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="always"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}

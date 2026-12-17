@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Check } from 'lucide-react-native';
+import { ArrowRight, Check } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Avatar, Button, Card, Rail, Txt } from '@/ui/primitives';
@@ -18,6 +19,7 @@ import { weekDots } from '@/features/dashboard/pulse';
 import { HomeTop } from '@/components/HomeTops';
 import { Glow } from '@/features/member/TrendCards';
 import type { Member } from '@/mock/data';
+import { members as allMembers } from '@/mock/data';
 
 // Home. The day first: four numbers, the sessions to mark and what is waiting on the trainer. Then the PT members as numbers with a trend (the same rows the member Progress
 // page uses), who showed up this week, the members to watch, and the sections that were already here: assessments, replies, new members, milestones and goals behind.
@@ -79,6 +81,46 @@ function ShowedUp({ pt }: { pt: Member[] }) {
         <CardEdge radius={24} />
       </Card>
     </Block>
+  );
+}
+
+// Who is in the gym now: the floor drawn from a corner, a small label, one line and an arrow. It runs to the screen edges with no card, and opens the members.
+function FloorBanner() {
+  const [w, setW] = useState(0);
+  const here = allMembers.filter((x) => x.checkedIn);
+  if (!here.length) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={here.length + (here.length === 1 ? ' member is' : ' members are') + ' in the gym now, see who'}
+      onPress={() => router.push('/list/floor' as never)}
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      style={{ marginHorizontal: -16, marginTop: 0, height: 180, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+    >
+      {w > 0 ? (
+        <>
+          <Image accessibilityIgnoresInvertColors accessibilityLabel="The gym from above at night" source={require('../../../assets/gym-night.webp')} resizeMode="cover" style={{ position: 'absolute', top: 0, left: Math.max(w - 537, w / 2 - 381), width: 537, height: 180 }} />
+          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.1)', 'rgba(0,0,0,0.4)']} locations={[0, 0.5, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 180 }} />
+          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0)']} locations={[0, 0.5, 1]} style={{ position: 'absolute', top: 30, left: 0, right: 0, height: 120 }} />
+          <LinearGradient pointerEvents="none" colors={[c.bg, c.bg + '00']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 36 }} />
+          <LinearGradient pointerEvents="none" colors={[c.bg + '00', c.bg]} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 36 }} />
+          <LinearGradient pointerEvents="none" colors={[c.bg, c.bg + '00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 48 }} />
+          <LinearGradient pointerEvents="none" colors={[c.bg + '00', c.bg]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: 48 }} />
+        </>
+      ) : null}
+      <View style={{ height: 32, borderRadius: 16, paddingHorizontal: 14, backgroundColor: c.btn, justifyContent: 'center' }}>
+        <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.white }}>In the gym now</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ fontFamily: font.geist500, fontSize: 24, lineHeight: 32, letterSpacing: -0.6, color: c.ink }}>{here.length + (here.length === 1 ? ' member on your floor' : ' members on your floor')}</Text>
+        <ArrowRight size={22} color={c.ink} />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {here.slice(0, 5).map((x, k) => (
+          <View key={x.id} style={{ marginLeft: k ? -10 : 0, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: c.bg, overflow: 'hidden', backgroundColor: c.bg }}><Avatar name={x.name} size={28} /></View>
+        ))}
+      </View>
+    </Pressable>
   );
 }
 
@@ -197,6 +239,8 @@ export default function Dashboard() {
         </View>
       ) : (!isEmpty || stage !== 'Established') ? <HomeTop stage={stage} /> : null}
 
+
+      {isToday && stage !== 'Members assigned' ? <View {...mark('floor')}><FloorBanner /></View> : null}
 
       {early ? assessBlock : null}
 

@@ -22,6 +22,8 @@ type Ctx = {
   pinned: string[]; // the members the trainer pinned: they show at the top of Members, and only they
   togglePin: (id: string) => void;
   setPinnedIds: (ids: string[]) => void; // the demo panel sets how many are pinned
+  navVersion: string; // 'Current' or 'New': the bottom bar with search, and Plans as its own page (demo panel)
+  setNavVersion: (k: string) => void;
   fitnessView: string; // the top card on the member Overview: the Current page or the Fitness score card (demo panel)
   setFitnessView: (k: string) => void;
   healthData: boolean; // show the data that comes from Health Connect (steps, sleep, resting heart rate); the demo panel can hide it
@@ -92,7 +94,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [pinned, setPinned] = useState<string[]>(['aarav', 'diya', 'kabir']);
   const [memberStage, setMemberStage] = useState('Auto');
   const [memberJourney, setMemberJourney] = useState('As the member is');
-  const [fitnessView, setFitnessView] = useState('Current');
+  const [fitnessView, setFitnessView] = useState('New');
+  const [navVersion, setNavVersion] = useState('New');
   const [healthData, setHealthData] = useState(false);
   const [achievements, setAchievements] = useState(false);
   healthFlag.show = healthData;
@@ -154,6 +157,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setMemberJourney,
       fitnessView,
       setFitnessView,
+      navVersion,
+      setNavVersion,
       healthData,
       achievements,
       setAchievements,
@@ -195,7 +200,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       startDraftJob: (j) => setDraftJob({ ...j, status: 'working' }),
       clearDraftJob: () => setDraftJob(null),
     }),
-    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, memberJourney, fitnessView, healthData, achievements, role, assignments, assignedOn, removed, reassessed, pickerKind, pickerSwitch, memberPlans, draftJob],
+    [programId, setProgram, variant, toast, showToast, sheet, done, outcome, signedIn, empty, planKind, journey, pinned, memberStage, memberJourney, fitnessView, navVersion, healthData, achievements, role, assignments, assignedOn, removed, reassessed, pickerKind, pickerSwitch, memberPlans, draftJob],
   );
   return <S.Provider value={value}>{children}</S.Provider>;
 }

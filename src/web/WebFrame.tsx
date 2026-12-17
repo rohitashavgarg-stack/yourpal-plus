@@ -45,7 +45,7 @@ function StatusBarMock() {
 
 // The demo controls: what the app shows (gym, empty or busy), how sets are entered, and a list of screens to jump to. Outside the phone on a wide screen.
 function SidePanel({ height }: { height: number }) {
-  const { role, setRole, programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, memberStage, setMemberStage, memberJourney, setMemberJourney, fitnessView, setFitnessView, healthData, setHealthData, achievements, setAchievements, pinned, setPinnedIds, showToast, signIn } = useStore();
+  const { role, setRole, programId, setProgram, empty, setEmpty, planKind, setPlanKind, journey, setJourney, memberStage, setMemberStage, memberJourney, setMemberJourney, fitnessView, setFitnessView, navVersion, setNavVersion, healthData, setHealthData, achievements, setAchievements, pinned, setPinnedIds, showToast, signIn } = useStore();
   const [who, setWho] = useState('Trainer');
   useEffect(() => { if (memberJourney !== 'As the member is') setWho('Member'); }, [memberJourney]); // a new member opens with the member journey showing
   const go = (path: string) => router.navigate(path as never);
@@ -61,6 +61,10 @@ function SidePanel({ height }: { height: number }) {
           <Choice label="Gym" options={programs.map((p) => p.gym.split(' ')[0])} value={prog.split(' ')[0]} onPick={(g) => setProgram(programs.find((p) => p.gym.split(' ')[0] === g)!.id)} />
           <Choice label="Role" options={['Trainer', 'Head trainer']} value={role} onPick={(v) => setRole(v as 'Trainer' | 'Head trainer')} />
           <Choice label="Home" options={['Busy day', 'All caught up']} value={empty ? 'All caught up' : 'Busy day'} onPick={(v) => setEmpty(v === 'All caught up')} />
+        </PanelCard>
+        <PanelCard icon={Layers} title="Version">
+          <Choice label="Navigation" options={['Current', 'New']} value={navVersion} onPick={setNavVersion} />
+          <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: P.muted }}>{navVersion === 'New' ? 'Search sits beside the bar. Plans opens as its own page with Workout and Diet at the bottom.' : 'Four tabs. Plans splits the bar into Workout and Diet.'}</Text>
         </PanelCard>
         <PanelCard icon={CalendarCheck} title="Journey">
           <Choice label="Whose journey" options={['Trainer', 'Member']} value={who} onPick={setWho} />

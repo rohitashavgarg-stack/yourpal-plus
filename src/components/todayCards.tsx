@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { c, font } from '@/theme/tokens';
@@ -76,7 +76,7 @@ export function TodayCard({ cards }: { cards: PtCard[] }) {
 }
 
 export type TodoRow = { id: string; title: string; sub: string; what: string; memberId: string; route: string; action: string; type: 'plan' | 'goal' | 'request' | 'assessment'; age?: number; late?: boolean; label?: string; detail?: string };
-const TYPE_LABEL: Record<TodoRow['type'], string> = { assessment: 'Assessments', plan: 'Plans', goal: 'Goals', request: 'Requests' };
+const TYPE_LABEL: Record<TodoRow['type'], string> = { assessment: 'Assessments', plan: 'Plans', goal: 'Goals', request: 'Plans' }; // a change request is plan work too: one chip, Plans, holds both
 const CHIP_ICON = { all: ListChecks, assessment: ClipboardCheck, plan: ClipboardList, goal: Target, request: ArrowLeftRight } as const;
 
 // The control under the To do list: a white pill with the number of jobs still hidden, centred in the card's last row. It is a button like the rest of the app, so it is easy to see.
@@ -93,6 +93,35 @@ function MoreRow({ open, count, hidden, onPress }: { open: boolean; count: numbe
   );
 }
 
+// The tabs above the list: one grey track as wide as the card, the white thumb slides to the tab you pick.
+function TodoTabs({ tabs, value, onChange }: { tabs: { k: 'all' | TodoRow['type']; label: string; n: number }[]; value: 'all' | TodoRow['type']; onChange: (k: 'all' | TodoRow['type']) => void }) {
+  // each tab is as wide as its word; the white thumb follows the chosen tab's own left edge and width
+  const [box, setBox] = useState<Record<string, { x: number; w: number }>>({});
+  const cur = box[value];
+  const tx = useSharedValue(0);
+  const tw = useSharedValue(0);
+  React.useEffect(() => {
+    if (!cur) return;
+    if (tw.value === 0) { tx.value = cur.x; tw.value = cur.w; return; }
+    tx.value = withTiming(cur.x, { duration: 200, easing: Easing.out(Easing.cubic) });
+    tw.value = withTiming(cur.w, { duration: 200, easing: Easing.out(Easing.cubic) });
+  }, [cur, tx, tw]);
+  const thumb = useAnimatedStyle(() => ({ left: tx.value, width: tw.value }));
+  return (
+    <View accessibilityRole="tablist" style={{ height: 44, borderRadius: 22, padding: 4, flexDirection: 'row', backgroundColor: c.greyFill }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, height: 36, borderRadius: 18, backgroundColor: c.white }, thumb]} />
+      {tabs.map((x) => {
+        const on = value === x.k;
+        return (
+          <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={x.label + ', ' + x.n} onPress={() => onChange(x.k)} onLayout={(e) => { const { x: lx, width } = e.nativeEvent.layout; setBox((p) => (p[x.k]?.x === lx && p[x.k]?.w === width ? p : { ...p, [x.k]: { x: lx, w: width } })); }} style={{ flexGrow: 1, flexBasis: 'auto', height: 36, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' }}>
+            <Text numberOfLines={1} style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, color: on ? c.dark : c.ink }}>{x.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 // The icon and colour that say what kind of job a row is (the first thing a trainer scans for).
 function typeLook(r: TodoRow) {
   if (r.type === 'assessment') return { Icon: ClipboardCheck, color: c.amber };
@@ -105,8 +134,10 @@ function typeLook(r: TodoRow) {
 // bare: no box of its own, for a list that already sits in a card; the rows are told apart by the lines between them
 export function TodoList({ rows, bare }: { rows: TodoRow[]; bare?: boolean }) {
   const [f, setF] = useState<'all' | TodoRow['type']>('all');
-  const types = (['assessment', 'plan', 'goal', 'request'] as const).filter((t) => rows.some((r) => r.type === t));
-  const shown = rows.filter((r) => f === 'all' || r.type === f);
+  const types = (['assessment', 'plan'] as const).filter((t) => rows.some((r) => (t === 'plan' ? r.type === 'plan' || r.type === 'request' : r.type === t)));
+  const inChip = (r: TodoRow, k: 'all' | TodoRow['type']) => k === 'all' || r.type === k || (k === 'plan' && r.type === 'request');
+  let shown = rows.filter((r) => inChip(r, f));
+  if (f === 'plan') shown = [...shown].sort((a, b) => (b.age ?? 0) - (a.age ?? 0)); // inside Plans the longest wait comes first
   // In the All view a member with several open jobs is one row (a new member's checklist); a filtered view keeps one row per job.
   const [all, setAll] = useState(false);
   // the height of the list animates between its short and full size: the content is measured, and the box around it follows
@@ -123,27 +154,14 @@ export function TodoList({ rows, bare }: { rows: TodoRow[]; bare?: boolean }) {
     if (f === 'all' && same.length > 1) { if (!seen[r.memberId]) { seen[r.memberId] = true; items.push({ kind: 'member', memberId: r.memberId, rows: same }); } } else items.push({ kind: 'job', row: r });
   }
   // The All view is the short list: requests are one row and only the first few jobs show. View all opens the whole list in place.
-  const short = f === 'all' && !all;
+  const short = !all;
   const Wrap: React.ElementType = bare ? View : Card;
   const wrapProps = bare ? {} : { pad: 0 };
-  const canExpand = f === 'all' && items.length > 5;
+  const canExpand = items.length > 5;
   if (short) items = items.slice(0, 5);
   return (
     <View style={{ gap: 12 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: bare ? -16 : 0 }} contentContainerStyle={{ gap: bare ? 4 : 6, paddingHorizontal: bare ? 16 : 0 }}>
-        {[{ k: 'all' as const, label: 'All ' + rows.length }, ...types.map((t) => ({ k: t, label: TYPE_LABEL[t] + ' ' + rows.filter((r) => r.type === t).length }))].map((x) => {
-          const on = f === x.k;
-          return (
-            <Pressable key={x.k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 36, paddingHorizontal: 11, borderRadius: 18, backgroundColor: on ? c.white : c.surface2, justifyContent: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                {x.k === 'all' || bare ? null : React.createElement(CHIP_ICON[x.k], { size: 14, color: on ? c.dark : c.muted })}
-                <Text style={{ fontFamily: font.geist500, fontSize: 13, lineHeight: 19, color: on ? c.dark : c.ink }}>{x.label}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      {bare ? <View accessibilityElementsHidden style={{ height: 0, borderTopWidth: 1.5, borderStyle: 'dotted', borderColor: c.chipLine }} /> : null}
+      <TodoTabs tabs={[{ k: 'all' as const, label: 'All', n: rows.length }, ...types.map((t) => ({ k: t as 'all' | TodoRow['type'], label: TYPE_LABEL[t], n: rows.filter((r) => inChip(r, t)).length }))]} value={f} onChange={(k) => { setF(k); setAll(false); }} />
       <Animated.View style={[{ overflow: 'hidden', borderRadius: 24 }, grow]}>
       <View style={{ flexShrink: 0 }} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (!all) shortH.current = h; boxH.value = boxH.value < 0 ? h : withTiming(h, { duration: 320, easing: Easing.out(Easing.cubic) }); }}>
       <Wrap {...wrapProps}>
@@ -238,7 +256,7 @@ export function TodoList({ rows, bare }: { rows: TodoRow[]; bare?: boolean }) {
       </Wrap>
       </View>
       </Animated.View>
-      {canExpand ? <MoreRow open={all} count={rows.length} hidden={Math.max(0, rows.length - items.reduce((n, it) => n + (it.kind === 'job' ? 1 : it.rows.length), 0))} onPress={() => { if (!all) setAll(true); else { boxH.value = withTiming(shortH.current, { duration: 280, easing: Easing.out(Easing.cubic) }); setTimeout(() => setAll(false), 290); } }} /> : null}
+      {canExpand ? <MoreRow open={all} count={shown.length} hidden={Math.max(0, shown.length - items.reduce((n, it) => n + (it.kind === 'job' ? 1 : it.rows.length), 0))} onPress={() => { if (!all) setAll(true); else { boxH.value = withTiming(shortH.current, { duration: 280, easing: Easing.out(Easing.cubic) }); setTimeout(() => setAll(false), 290); } }} /> : null}
     </View>
   );
 }

@@ -5,7 +5,8 @@ import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisV
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
-import { plans as allPlans, PlanTileT } from '@/mock/data';
+import { plans as allPlans, PlanTileT, programs } from '@/mock/data';
+import { PlansBottomBar } from '@/components/PlansBottomBar';
 import { useStore } from '@/state/store';
 import { Button, CapDivider, Pill, Txt } from '@/ui/primitives';
 import { Sheet, SheetTitle } from '@/ui/Overlays';
@@ -272,7 +273,12 @@ function ConfirmDelete({ p, onClose, onDelete }: { p: PlanTileT; onClose: () => 
 }
 
 export default function Plans() {
-  const { openSheet, planKind: kind, setPlanKind: setKind, showToast } = useStore();
+  return <PlansScreen />;
+}
+
+// `page` is the new version: Plans opens as its own page, with a back button on top and only Workout and Diet at the bottom.
+export function PlansScreen({ page }: { page?: boolean }) {
+  const { openSheet, planKind: kind, setPlanKind: setKind, showToast, programId } = useStore();
   const ins = useSafeAreaInsets();
   // the plans on screen: a copy of the list, so duplicating and deleting show up straight away
   const [list, setList] = useState<PlanTileT[]>(allPlans);
@@ -298,6 +304,7 @@ export default function Plans() {
   };
   const diet = kind === 'Diet plans';
   const [q, setQ] = useState('');
+  const [searching, setSearching] = useState(false); // while searching, the AI banner steps aside so the search bar moves to the top
   const [f, setF] = useState('all');
   const [fl, setFl] = useState<PlanFilters>(NO_FILTERS);
   const [sort, setSort] = useState<PlanSort>('default');
@@ -306,7 +313,7 @@ export default function Plans() {
   const aiTitle = diet ? 'Create diet plan with AI' : 'Create workout with AI';
   const goAi = () => router.push(('/draft?kind=' + (diet ? 'diet' : 'workout')) as never);
   // the + above the nav bar is drawn by the tab layout; this screen only says what it does
-  React.useEffect(() => { setPlanFab({ aiLabel: 'Create with AI', handLabel: 'Create by yourself', onAi: goAi, onHand: goHand }); return () => setPlanFab(null); }); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { setPlanFab({ kind: diet ? 'diet' : 'workout', aiLabel: 'Create with AI', handLabel: 'Create by yourself', onAi: goAi, onHand: goHand }); return () => setPlanFab(null); }); // eslint-disable-line react-hooks/exhaustive-deps
   const goHand = () => router.push(('/new-plan?kind=' + (diet ? 'diet' : 'workout')) as never);
   const nFilters = [fl.goal !== 'Any', fl.level !== 'Any', fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
   const [attached, setAttached] = useState<Record<string, string[]>>({});
@@ -379,10 +386,10 @@ export default function Plans() {
   );
   return (
     <>
-    <ScreenShell title="Plans" sticky={chips} pinAfter={200}>
+    <ScreenShell title="Plans" sticky={chips} pinAfter={200} backHeader={page ? { title: 'Plans', sub: programs.find((x) => x.id === programId)?.gym } : undefined}>
       <View style={{ gap: 12 }}>
         <PinkGlow up={insets.top + 8 + 56 + 12} />
-        <Pressable accessibilityRole="button" accessibilityLabel={aiTitle} onPress={goAi} style={({ pressed }) => ({ paddingVertical: 8, opacity: pressed ? 0.9 : 1 })}>
+        {searching ? null : <Pressable accessibilityRole="button" accessibilityLabel={aiTitle} onPress={goAi} style={({ pressed }) => ({ paddingVertical: 8, opacity: pressed ? 0.9 : 1 })}>
           <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0 }}><Sparkle3D size={80} /></View>
           <View style={{ gap: 14 }}>
             <View style={{ gap: 4, paddingRight: 70 }}>
@@ -394,8 +401,8 @@ export default function Plans() {
               <ArrowRight size={15} color={c.dark} />
             </View>
           </View>
-        </Pressable>
-        <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} />
+        </Pressable>}
+        <SearchRow placeholder={diet ? 'Search diet plans' : 'Search workout plans'} filter={false} value={q} onChangeText={setQ} onSearching={setSearching} />
         {/* the filters that are on show first, each with a cross to switch it off; then the quick filters that are still off */}
         <InPageBar>{chips}</InPageBar>
       </View>
@@ -405,6 +412,7 @@ export default function Plans() {
         {main.length ? main.map(card) : <Txt variant="sub" style={{ textAlign: 'center', paddingVertical: 30 }}>No plans match.</Txt>}
       </Animated.View>
     </ScreenShell>
+    {page ? <PlansBottomBar /> : null}
     <FilterSheet visible={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter plans" sub="Show plans that suit this person." onClear={() => { setFl(NO_FILTERS); setF('all'); setSort('default'); }} applyLabel={'Show ' + main.length + (main.length === 1 ? ' plan' : ' plans')}
       groups={[
         { key: 'show', title: 'Show', active: f !== 'all' ? 1 : 0, node: <ChoiceList value={f} onPick={setF} options={FILTERS.map((x) => ({ k: x.k, label: x.label }))} /> },

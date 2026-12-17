@@ -68,7 +68,7 @@ export default function Notifications() {
   const shown = items.filter((n) => FILTER_KINDS[filter].includes(n.kind));
   const fresh = shown.filter((n) => n.unread);
   const earlier = shown.filter((n) => !n.unread);
-  const top = Math.max(ins.top, 0) + 8 + 56 + 12;
+  const top = Math.max(ins.top, 0) + 8 + 56 + 28;
   const open = (n: Notif) => { markRead(n.id); router.push(n.route as never); };
   const heading = (t: string, count?: number) => (
     <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 13, lineHeight: 19, letterSpacing: 0.6, color: c.muted, paddingHorizontal: 6, marginTop: 8 }}>{t.toUpperCase() + (count !== undefined ? '  ' + count : '')}</Text>
@@ -79,7 +79,7 @@ export default function Notifications() {
       <Glow k="plans" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: top, paddingBottom: Math.max(ins.bottom, 12) + 40, gap: 6 }}>
         <Animated.View entering={FadeIn.duration(180)} style={{ gap: 6 }}>
-          <ChipRow items={FILTERS} active={filter} onPick={(k) => setFilter(k as NotifFilter)} style={{ marginBottom: 6 }} />
+          <ChipRow items={FILTERS} active={filter} onPick={(k) => setFilter(k as NotifFilter)} style={{ marginHorizontal: 0, marginBottom: 6 }} />
           <View style={{ paddingHorizontal: 16, gap: 6 }}>
             {fresh.length ? <>{heading('New', fresh.length)}{fresh.map((n) => <Row key={n.id} n={n} onOpen={() => open(n)} />)}</> : null}
             {earlier.length ? <>{heading('Earlier')}{earlier.map((n) => <Row key={n.id} n={n} onOpen={() => open(n)} />)}</> : null}

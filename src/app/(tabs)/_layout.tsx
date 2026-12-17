@@ -14,6 +14,7 @@ import { NavHideProvider, useNavHidden } from '@/ui/navHide';
 import { PlanFab } from '@/components/PlanFab';
 import { usePlanFab } from '@/components/planFabStore';
 import { useRepo, useStore } from '@/state/store';
+import { NewNavBar } from '@/components/NewNavBar';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const ICONS: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; color?: string }>> = {
@@ -258,11 +259,16 @@ function PillBar({ state }: { state: { index: number; routes: { key: string; nam
   );
 }
 
+function Bar({ state }: { state: { index: number; routes: { key: string; name: string }[] } }) {
+  const { navVersion } = useStore();
+  return navVersion === 'New' ? <NewNavBar active={state.routes[state.index].name} /> : <PillBar state={state} />;
+}
+
 export default function TabsLayout() {
   return (
     <NavHideProvider>
       {/* lazy: false loads all four tabs up front, so changing tab shows a screen that is already built */}
-      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, animation: 'fade', lazy: false }} tabBar={(p) => <PillBar state={p.state as never} />}>
+      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.bg }, animation: 'fade', lazy: false }} tabBar={(p) => <Bar state={p.state as never} />}>
         {ORDER.map((n) => (
           <Tabs.Screen key={n} name={n} options={{ title: LABELS[n] }} />
         ))}

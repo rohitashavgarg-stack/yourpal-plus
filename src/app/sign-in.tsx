@@ -39,16 +39,16 @@ function LoginButton({ label, onPress, disabled, ghost, icon }: { label: string;
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        backgroundColor: solid ? c.white : 'transparent',
-        overflow: !solid && hasLiquidGlass ? 'visible' : 'hidden',
+        backgroundColor: solid ? c.white : disabled && !ghost ? c.muted : 'transparent', // disabled: a plain solid fill, no glass and not see-through
+        overflow: !solid && !disabled && hasLiquidGlass ? 'visible' : 'hidden',
         borderWidth: 1,
-        borderColor: solid ? c.white : ghost && !hasLiquidGlass ? 'rgba(255,255,255,0.34)' : 'transparent',
+        borderColor: solid ? c.white : disabled && !ghost ? c.muted : ghost && !hasLiquidGlass ? 'rgba(255,255,255,0.34)' : 'transparent',
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      {solid ? null : <GlassBackdrop radius={28} frost={90} tint={ghost ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.3)'} />}
+      {solid || (disabled && !ghost) ? null : <GlassBackdrop radius={28} frost={90} tint={ghost ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.3)'} />}
       {icon}
-      <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: solid ? '#0B0B4A' : disabled ? 'rgba(11,11,74,0.55)' : c.white }}>{label}</Text>
+      <Text style={{ fontFamily: font.geist600, fontSize: 16, lineHeight: 22, color: solid ? '#0B0B4A' : disabled && !ghost ? c.bg : c.white }}>{label}</Text>
     </Pressable>
   );
 }
