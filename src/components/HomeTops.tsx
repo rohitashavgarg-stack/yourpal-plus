@@ -14,7 +14,7 @@ import { storyFor } from '@/mock/memberStory';
 // The top of Home: a swipeable row of number cards, one for each thing the trainer should look at now. Each card has a picture of its own, the way the member app's trackers do
 // (a bottle for water, a ruler for weight), and every card opens a page that lists the members behind the number. Which cards show depends on where the trainer is on the road
 // from a first day to an established roster (the Trainer journey in the demo panel).
-export const JOURNEY = ['Members assigned', 'Needs assessment', 'Needs plans', 'Running sessions', 'Established'];
+export const JOURNEY = ['No members yet', 'Members assigned', 'Needs assessment', 'Needs plans', 'Running sessions', 'Established'];
 const TICK_OFF = '#2C323E';
 const word = (d: number) => (d > 0 ? 'up ' + d : d < 0 ? 'down ' + Math.abs(d) : 'no change');
 

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, ClipboardList, Dumbbell, MessageSquare, Mic, Search, SearchX, Users, Utensils, X } from 'lucide-react-native';
+import { ArrowLeft, ClipboardList, Dumbbell, MessageSquare, Mic, Search, Users, Utensils, X } from 'lucide-react-native';
 import { c, font, fontSizes } from '@/theme/tokens';
 import { members, plans } from '@/mock/data';
 import { useNotifs } from '@/mock/notifications';
@@ -104,6 +104,30 @@ function Row({ h, t, onOpen }: { h: Hit; t: string; onOpen: () => void }) {
         <Text numberOfLines={1} style={{ fontFamily: font.geist400, fontSize: 13, lineHeight: 18, color: h.tone === 'warn' ? c.amber : c.muted }}>{h.sub}</Text>
       </View>
     </Pressable>
+  );
+}
+
+// The picture for a search with no results: a short list of empty rows and a magnifying glass looking over it, with nothing found in the lens.
+function NoResultsArt() {
+  const line = '#3A4250';
+  const row = (y: number, w1: number, w2: number) => (
+    <>
+      <Rect x={20} y={y} width={156} height={30} rx={12} fill={c.bg} stroke={line} strokeWidth={1.5} strokeDasharray="4 5" />
+      <Circle cx={37} cy={y + 15} r={8} fill={c.card} stroke={line} strokeWidth={1.5} />
+      <Rect x={53} y={y + 8} width={w1} height={5} rx={2.5} fill={line} />
+      <Rect x={53} y={y + 17} width={w2} height={5} rx={2.5} fill={c.card} />
+    </>
+  );
+  return (
+    <Svg width={200} height={150} viewBox="0 0 200 150" accessible={false} importantForAccessibility="no-hide-descendants">
+      <Circle cx={100} cy={78} r={68} fill={c.btn} opacity={0.07} />
+      {row(14, 70, 44)}
+      {row(52, 56, 70)}
+      {row(90, 80, 36)}
+      <Circle cx={142} cy={88} r={30} fill={c.bg} fillOpacity={0.88} stroke={c.accent} strokeWidth={4} />
+      <Line x1={164} y1={110} x2={184} y2={130} stroke={c.accent} strokeWidth={6} strokeLinecap="round" />
+      <Line x1={131} y1={88} x2={153} y2={88} stroke={c.accent} strokeWidth={3.5} strokeLinecap="round" />
+    </Svg>
   );
 }
 
@@ -300,7 +324,7 @@ export default function SearchPage() {
           </>
         ) : !found.length ? (
           <View accessible accessibilityLabel="No results" style={{ alignItems: 'center', gap: 10, paddingTop: 64, paddingHorizontal: 24 }}>
-            <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}><SearchX size={30} color={c.muted} /></View>
+            <NoResultsArt />
             <Text style={{ fontFamily: font.geist400, fontSize: 24, lineHeight: 32, letterSpacing: -0.8, color: c.ink, textAlign: 'center' }}>{'No results for "' + q.trim() + '"'}</Text>
             <Text style={{ fontFamily: font.geist400, fontSize: fontSizes.md, lineHeight: 23, color: c.muted, textAlign: 'center' }}>Try a member's name, a goal, a plan or a message.</Text>
           </View>

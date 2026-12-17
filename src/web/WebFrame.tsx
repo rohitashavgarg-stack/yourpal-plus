@@ -69,6 +69,7 @@ function SidePanel({ height }: { height: number }) {
         <PanelCard icon={CalendarCheck} title="Journey">
           <Choice label="Whose journey" options={['Trainer', 'Member']} value={who} onPick={setWho} />
           {who === 'Trainer' ? <Timeline label="Where the trainer is" value={journey} onPick={setJourney} steps={[
+            { k: 'No members yet', sub: 'Nothing assigned, Home is empty' },
             { k: 'Members assigned', sub: 'Your gym assigns the first members' },
             { k: 'Needs assessment', sub: 'Who to assess first' },
             { k: 'Needs plans', sub: 'Plans, goals and diets to give' },

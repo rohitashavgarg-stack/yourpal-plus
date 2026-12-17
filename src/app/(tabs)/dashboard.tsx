@@ -3,7 +3,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ArrowRight, Check } from 'lucide-react-native';
+import { ArrowRight, Check, Users } from 'lucide-react-native';
 import { c, font } from '@/theme/tokens';
 import { memberById, useRepo, useStore } from '@/state/store';
 import { Avatar, Button, Card, Rail, Txt } from '@/ui/primitives';
@@ -19,7 +19,7 @@ import { weekDots } from '@/features/dashboard/pulse';
 import { HomeTop } from '@/components/HomeTops';
 import { Glow } from '@/features/member/TrendCards';
 import type { Member } from '@/mock/data';
-import { members as allMembers } from '@/mock/data';
+import { members as allMembers, programs } from '@/mock/data';
 
 // Home. The day first: four numbers, the sessions to mark and what is waiting on the trainer. Then the PT members as numbers with a trend (the same rows the member Progress
 // page uses), who showed up this week, the members to watch, and the sections that were already here: assessments, replies, new members, milestones and goals behind.
@@ -126,7 +126,7 @@ function FloorBanner() {
 
 export default function Dashboard() {
   const { dash, isEmpty, members, inProg } = useRepo();
-  const { done, journey } = useStore();
+  const { done, journey, programId, showToast } = useStore();
   const stage = journey; // First day, Needs assessment, Needs plans, Running sessions or Established
   const fresh = members.filter((x) => x.footer.startsWith('Joined')).map((x) => x.id);
   const scroll = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -139,7 +139,8 @@ export default function Dashboard() {
   const pt = members.filter((m) => m.pt);
   const toAssessN = dash.reassessments.filter((r) => r.kind === 'Assessment').length;
   const needPlanN = members.filter((m) => !m.plan).length;
-  const stageSub = stage === 'Members assigned' ? members.length + ' members were assigned to you' : stage === 'Needs assessment' ? toAssessN + (toAssessN === 1 ? ' member needs' : ' members need') + ' an assessment' : stage === 'Needs plans' ? needPlanN + (needPlanN === 1 ? ' member is' : ' members are') + ' waiting for a plan' : null;
+  const none = stage === 'No members yet'; // a trainer whose gym has not assigned anyone yet: Home has nothing to show
+  const stageSub = none ? 'No members assigned yet' : stage === 'Members assigned' ? members.length + ' members were assigned to you' : stage === 'Needs assessment' ? toAssessN + (toAssessN === 1 ? ' member needs' : ' members need') + ' an assessment' : stage === 'Needs plans' ? needPlanN + (needPlanN === 1 ? ' member is' : ' members are') + ' waiting for a plan' : null;
   const sub = stageSub ? stageSub : isEmpty ? 'You are all caught up' : sessions.length + (sessions.length === 1 ? ' session today' : ' sessions today') + (toMark ? ', ' + toMark + ' need marking' : ', all marked');
 
   // the second greeting line is short enough to stay on one line at the title size
@@ -218,6 +219,28 @@ export default function Dashboard() {
       <Rail snap={158}>{dash.milestones.slice(0, 6).map((m) => <MilestoneCard key={m.id} m={m as never} />)}{dash.milestones.length > 6 ? <SeeAllCard label="Milestones" count={dash.milestones.length} width={158} onPress={() => router.push('/list/milestones' as never)} /> : null}</Rail>
     </SectionBand>
   ) : null;
+
+  if (none) {
+    return (
+      <ScreenShell title="Home" sub={sub} scrollRef={scroll} backdrop={<TopLeftGlow />}>
+        <View style={{ minHeight: 520, alignItems: 'center', justifyContent: 'center', gap: 32, paddingHorizontal: 8 }}>
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <Image accessibilityLabel="Your profile photo" source={require('../../../assets/person-1.jpg')} resizeMode="cover" style={{ width: 88, height: 88, borderRadius: 44, marginBottom: 16, backgroundColor: c.surface2 }} />
+            <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 32, lineHeight: 42, letterSpacing: -1.2, color: c.muted, textAlign: 'center' }}>Welcome to</Text>
+            <Text style={{ fontFamily: font.geist400, fontSize: 32, lineHeight: 42, letterSpacing: -1.2, color: c.muted, textAlign: 'center' }}><Text style={{ color: c.ink }}>{(programs.find((p) => p.id === programId)?.gym ?? 'your gym')}</Text>, Vikram</Text>
+          </View>
+          <View style={{ alignSelf: 'stretch', borderRadius: 24, backgroundColor: c.card, padding: 20, alignItems: 'center', gap: 16 }}>
+            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.accentFill, alignItems: 'center', justifyContent: 'center' }}><Users size={24} color={c.accent} /></View>
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              <Text accessibilityRole="header" style={{ fontFamily: font.geist600, fontSize: 18, lineHeight: 25, letterSpacing: -0.3, color: c.ink, textAlign: 'center' }}>No members assigned yet</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14, lineHeight: 21, color: c.muted, textAlign: 'center' }}>Your gym assigns members to you.</Text>
+            </View>
+            <Button label={'Ask ' + (programs.find((p) => p.id === programId)?.gym ?? 'your gym') + ' to assign members'} kind="white" onPress={() => showToast('Request sent to ' + (programs.find((p) => p.id === programId)?.gym ?? 'your gym'))} style={{ alignSelf: 'stretch' }} />
+          </View>
+        </View>
+      </ScreenShell>
+    );
+  }
 
   return (
     <ScreenShell title="Home" sub={sub} scrollRef={scroll} backdrop={<TopLeftGlow />}>
