@@ -482,7 +482,7 @@ export function ViewAllButton({ label, count, onPress, solid }: { label: string;
   );
 }
 
-export function SeeAllCard({ label, count, onPress, width = 150 }: { label: string; count: number; onPress: () => void; width?: number }) {
+export function SeeAllCard({ label, count, onPress, width = 150, showLabel = true }: { label: string; count: number; onPress: () => void; width?: number; showLabel?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label + ', see all ' + count} onPress={onPress} style={{ width, alignSelf: 'stretch', minHeight: 140, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, overflow: 'hidden', backgroundColor: c.surface }}>
       <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.09)', 'rgba(255,255,255,0.03)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -490,7 +490,7 @@ export function SeeAllCard({ label, count, onPress, width = 150 }: { label: stri
         <ArrowRight size={20} color={c.ink} />
       </View>
       <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink, textAlign: 'center' }}>{'See all ' + count}</Text>
-      <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted, textAlign: 'center' }}>{label}</Text>
+      {showLabel ? <Text style={{ fontFamily: font.geist400, fontSize: 12.5, lineHeight: 18, color: c.muted, textAlign: 'center' }}>{label}</Text> : null}
     </Pressable>
   );
 }

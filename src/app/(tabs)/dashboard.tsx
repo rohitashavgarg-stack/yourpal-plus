@@ -192,7 +192,7 @@ export default function Dashboard() {
           <SectionBanner title={assessTitle} sub={assessSub} hue="orange" onPress={() => router.push('/list/reassess' as never)} />
           <Rail snap={280}>
             {dash.reassessments.filter((r) => !inTodo(r)).slice(0, 6).map((r) => <DateCard key={r.id} r={r} />)}
-            {dash.reassessments.filter((r) => !inTodo(r)).length > 6 ? <SeeAllCard label="Assessments" count={dash.reassessments.filter((r) => !inTodo(r)).length} width={150} onPress={() => router.push('/list/reassess' as never)} /> : null}
+            {dash.reassessments.filter((r) => !inTodo(r)).length > 6 ? <SeeAllCard showLabel={false} label="Assessments" count={dash.reassessments.filter((r) => !inTodo(r)).length} width={150} onPress={() => router.push('/list/reassess' as never)} /> : null}
           </Rail>
         </SectionBand>
       )}
