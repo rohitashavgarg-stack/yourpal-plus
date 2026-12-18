@@ -58,7 +58,7 @@ function BellCut({ cut }: { cut: boolean }) {
   );
 }
 
-export function Glow({ k, rightOnly }: { k: GlowKey; rightOnly?: boolean }) {
+export function Glow({ k, rightOnly, leftOnly }: { k: GlowKey; rightOnly?: boolean; leftOnly?: boolean }) {
   const rgb = glow[k];
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 380 }}>
@@ -74,7 +74,7 @@ export function Glow({ k, rightOnly }: { k: GlowKey; rightOnly?: boolean }) {
           </RadialGradient>
         </Defs>
         {rightOnly ? null : <Rect x="0" y="0" width="100%" height="380" fill="url(#g1)" />}
-        <Rect x="0" y="0" width="100%" height="380" fill="url(#g2)" />
+        {leftOnly ? null : <Rect x="0" y="0" width="100%" height="380" fill="url(#g2)" />}
       </Svg>
       <LinearGradient colors={['rgba(14,17,22,0)', c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 180 }} />
     </View>

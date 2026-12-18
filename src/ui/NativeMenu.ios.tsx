@@ -26,7 +26,8 @@ function symbol(label: string): string | undefined {
   if (/unpin/.test(l)) return 'pin.slash';
   if (/pin/.test(l)) return 'pin';
   if (/details|info/.test(l)) return 'info.circle';
-  if (/edit|rename/.test(l)) return 'pencil';
+  if (/rename/.test(l)) return 'character.cursor.ibeam'; // the box with an A and a cursor, as iOS draws Rename
+  if (/edit/.test(l)) return 'pencil';
   if (/replace|swap/.test(l)) return 'arrow.triangle.2.circlepath';
   if (/duplicate|copy/.test(l)) return 'plus.square.on.square';
   if (/move up|up/.test(l)) return 'arrow.up';

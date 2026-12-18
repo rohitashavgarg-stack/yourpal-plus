@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Link2Off, Pencil, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { ArrowRight, Cake, Info, TextCursorInput, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Link2Off, Pencil, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -22,6 +22,7 @@ import { SearchRow } from '@/components/dashboardCards';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { setPlanFab } from '@/components/planFabStore';
+import { RenameSheet } from '@/components/RenameSheet';
 
 // The pink behind the top of the Plans page: it starts at the very top and melts into the background, so the AI call to action sits on the page, not in a card.
 function PinkGlow({ up }: { up: number }) {
@@ -233,21 +234,25 @@ function ActionRow({ Icon, label, tint = c.ink, onPress }: { Icon: React.Compone
 
 // The menu floats right under the three dots, like a context menu: edit, attach, duplicate, then delete set apart in red.
 // Near the bottom of the list it opens upward so it is not cut off.
-function planItems(p: PlanTileT, h: { onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }): MenuItem[] {
+function planItems(p: PlanTileT, h: { onEdit: () => void; onView: () => void; onRename: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }): MenuItem[] {
   return [
     { label: 'Edit plan', Icon: Pencil, onPress: h.onEdit },
+    { label: 'View details', Icon: Info, onPress: h.onView },
+    { label: 'Rename plan', Icon: TextCursorInput, onPress: h.onRename },
     { label: 'Attach to members', Icon: Send, onPress: h.onAttach },
     { label: 'Duplicate plan', Icon: Copy, onPress: h.onDuplicate },
     { label: 'Delete plan', Icon: Trash2, onPress: h.onDelete, danger: true, dividerBefore: true },
   ];
 }
-function PlanMenu({ p, onClose, onEdit, onAttach, onDuplicate, onDelete }: { p: PlanTileT; onClose: () => void; onEdit: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
+function PlanMenu({ p, onClose, onEdit, onView, onRename, onAttach, onDuplicate, onDelete }: { p: PlanTileT; onClose: () => void; onEdit: () => void; onView: () => void; onRename: () => void; onAttach: () => void; onDuplicate: () => void; onDelete: () => void }) {
   return (
     <ContextMenu
       morph={{ top: 12, right: 12, size: 36, radius: 12 }}
       onClose={onClose}
       items={[
         { label: 'Edit plan', Icon: Pencil, onPress: onEdit },
+        { label: 'View details', Icon: Info, onPress: onView },
+        { label: 'Rename plan', Icon: TextCursorInput, onPress: onRename },
         { label: 'Attach to members', Icon: Send, onPress: onAttach },
         { label: 'Duplicate plan', Icon: Copy, onPress: onDuplicate },
         { label: 'Delete plan', Icon: Trash2, onPress: onDelete, danger: true, dividerBefore: true },
@@ -283,7 +288,9 @@ export function PlansScreen({ page }: { page?: boolean }) {
   const ins = useSafeAreaInsets();
   // the plans on screen: a copy of the list, so duplicating and deleting show up straight away
   const [list, setList] = useState<PlanTileT[]>(allPlans);
+  useFocusEffect(React.useCallback(() => { setList([...allPlans]); }, [])); // details saved on their own page show here when we come back
   const [menuFor, setMenuFor] = useState<PlanTileT | null>(null); // whose menu is open under the three dots
+  const [renameFor, setRenameFor] = useState<PlanTileT | null>(null); // whose name is being changed
   const [deleteFor, setDeleteFor] = useState<PlanTileT | null>(null); // whose delete is being confirmed
   const duplicate = (p: PlanTileT) => {
     const id = p.id + '-copy-' + Date.now();
@@ -331,13 +338,15 @@ export function PlansScreen({ page }: { page?: boolean }) {
       key={p.id}
       p={p}
       onMore={() => setMenuFor((m) => (m?.id === p.id ? null : p))}
-      items={planItems(p, { onEdit: () => router.push('/plan/' + p.id + '?edit=1'), onAttach: () => setAttachFor(p), onDuplicate: () => duplicate(p), onDelete: () => setDeleteFor(p) })}
+      items={planItems(p, { onEdit: () => router.push('/plan/' + p.id + '?edit=1'), onView: () => router.push(('/plan-details?id=' + p.id) as never), onRename: () => setRenameFor(p), onAttach: () => setAttachFor(p), onDuplicate: () => duplicate(p), onDelete: () => setDeleteFor(p) })}
       menu={
         menuFor?.id === p.id ? (
           <PlanMenu
             p={p}
             onClose={() => setMenuFor(null)}
             onEdit={() => { setMenuFor(null); router.push('/plan/' + p.id + '?edit=1'); }}
+            onView={() => { setMenuFor(null); router.push(('/plan-details?id=' + p.id) as never); }}
+            onRename={() => { setMenuFor(null); setRenameFor(p); }}
             onAttach={() => { setMenuFor(null); setAttachFor(p); }}
             onDuplicate={() => duplicate(p)}
             onDelete={() => { setMenuFor(null); setDeleteFor(p); }}
@@ -435,6 +444,7 @@ export function PlansScreen({ page }: { page?: boolean }) {
         { key: 'weight', title: 'Weight range', active: fl.w[0] > W_MIN || fl.w[1] < W_MAX ? 1 : 0, node: <RangeSlider label="Weight range" min={W_MIN} max={W_MAX} step={1} unit="kg" value={fl.w} onChange={(v) => setFl((x) => ({ ...x, w: v }))} /> },
         { key: 'sort', title: 'Sort', active: sort !== 'default' ? 1 : 0, node: <ChoiceList value={sort} onPick={setSort} options={PLAN_SORTS} /> },
       ]} />
+    {renameFor ? <RenameSheet name={renameFor.name} visible onClose={() => setRenameFor(null)} onSave={(name) => { const at = allPlans.findIndex((x) => x.id === renameFor.id); if (at >= 0) allPlans[at] = { ...renameFor, name, updated: new Date().toISOString() }; setList([...allPlans]); setRenameFor(null); showToast('Plan renamed'); }} /> : null}
     {deleteFor ? <ConfirmDelete p={deleteFor} onClose={() => setDeleteFor(null)} onDelete={() => remove(deleteFor)} /> : null}
     {attachFor ? <AttachPlanSheet plan={attachFor} visible onClose={() => setAttachFor(null)} onAttached={(ids) => setAttached((x) => ({ ...x, [attachFor.id]: [...(x[attachFor.id] ?? []), ...ids] }))} /> : null}
     </>

@@ -7,7 +7,7 @@ import { X, Info, Apple, ArrowDown, Hourglass, ArrowUp, RefreshCw, Clock, Cookie
 import { c, font } from '@/theme/tokens';
 import { dayExercises, library, plans, Exercise } from '@/mock/data';
 import { defaultMeals, FoodItem, Meal, STRUCTURE } from '@/mock/structure';
-import { EXERCISES } from '@/mock/exercises';
+import { EXERCISES, findExercise } from '@/mock/exercises';
 import { GOAL_ICON } from '@/ui/goalIcons';
 import { ExerciseForm } from '@/components/ExerciseForm';
 import { ContextMenu, MenuItem } from '@/ui/ContextMenu';
@@ -631,10 +631,18 @@ export default function PlanEditor() {
     if (lib) router.push(('/exercise-detail?id=' + lib.id) as never);
     else showToast('No details for this exercise yet');
   };
+  // Edit exercise opens the same page as the Edit button on an exercise's details; an exercise that is not in the library keeps the small sheet
+  const editExercise = (id: string) => {
+    setMenuFor(null);
+    const name = exs.find((e) => e.id === id)?.name;
+    const lib = EXERCISES.find((x) => x.name === name);
+    if (lib && findExercise(lib.id)) router.push(('/exercise-new?id=' + lib.id) as never);
+    else setEditFor(id);
+  };
   const dotsY = useRef<Record<string, number>>({});
   const exMenu = (id: string): MenuItem[] => [
     { label: 'Open details', Icon: Info, onPress: () => openDetails(id) },
-    { label: 'Edit exercise', Icon: Pencil, onPress: () => { setEditFor(id); setMenuFor(null); } },
+    { label: 'Edit exercise', Icon: Pencil, onPress: () => editExercise(id) },
     { label: 'Replace exercise', Icon: Repeat, onPress: () => replaceEx(id) },
     { label: 'Move up', Icon: ArrowUp, off: exIndex(id) <= 0, onPress: () => { moveEx(id, -1); setMenuFor(null); } },
     { label: 'Move down', Icon: ArrowDown, off: exIndex(id) >= exs.length - 1, onPress: () => { moveEx(id, 1); setMenuFor(null); } },
@@ -1338,7 +1346,7 @@ export default function PlanEditor() {
         ) : null}
       </View>
       {dayMenu !== null ? <Pressable accessibilityLabel="Close menu" onPress={() => setDayMenu(null)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 24 }} /> : null}
-      <PageHeader backText={fromView && editing ? 'Cancel' : undefined} backGhost title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={(compact ? 52 + 8 : 40 + 60 + 8) + (diet ? (compact ? 12 : 16) : 0) + (showTabs ? 50 : 0)} onBack={fromView && editing ? () => (changed ? openLeave() : setEditing(false)) : () => goBack(memberMode ? '/member/' + memberParam : '/plans')} right={memberMode && viewing ? <GlassBtn label="Download plan" onPress={downloadPdf}><Download size={20} color={c.ink} /></GlassBtn> : undefined} onMore={viewing ? startEdit : undefined} moreLabel={viewing ? 'Edit' : 'More'} moreIcon={viewing ? <Pencil size={20} color={c.ink} /> : undefined} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
+      <PageHeader backText={fromView && editing ? 'Cancel' : undefined} backGhost title={planName.trim() || (plan ? plan.name : diet ? 'New diet plan' : 'New workout plan')} sub={compact ? U + ' ' + week + ' of ' + weeks : memberMode ? 'For ' + memberById(memberParam as string).name + (saving ? ', saving' : '') : planName.trim() ? planGoal + (diet ? '' : ', ' + planLevel.toLowerCase()) + (saving ? ', saving' : '') : saving ? 'Saving' : 'Saved'} extra={(compact ? 52 + 8 : 40 + 60 + 8) + (diet ? (compact ? 12 : 16) : 0) + (showTabs ? 50 : 0)} onBack={fromView && editing ? () => (changed ? openLeave() : setEditing(false)) : () => goBack(memberMode ? '/member/' + memberParam : '/plans')} right={memberMode && viewing ? <GlassBtn label="Download plan" onPress={downloadPdf}><Download size={20} color={c.ink} /></GlassBtn> : undefined} onMore={viewing ? (memberMode ? startEdit : () => setPageMenu(true)) : undefined} moreLabel={viewing && memberMode ? 'Edit' : 'More'} moreIcon={viewing && memberMode ? <Pencil size={20} color={c.ink} /> : undefined} onTitle={() => { if (memberMode) setPageMenu(true); else { setNameMode('details'); setNameOpen(true); } }} />
       {viewing ? null : <LinearGradient pointerEvents="none" colors={['rgba(14,17,22,0)', c.bg, c.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 }} />}
       {/* One primary action (Done) and one quick add. Supersets are made with the link between two exercises, Copy day is in the plan options, so neither needs a floating button. */}
       <View pointerEvents="box-none" style={{ display: viewing ? 'none' : 'flex', position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -1653,7 +1661,8 @@ export default function PlanEditor() {
           <Pressable accessibilityLabel="Close menu" onPress={() => setPageMenu(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 70 }} />
           <View accessibilityViewIsModal style={{ position: 'absolute', top: ins.top + 8 + 52, right: 16, width: 224, zIndex: 71, padding: 6, borderRadius: 22, backgroundColor: '#242A34', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 } as never}>
             {[
-              { l: 'Edit plan', I: Pencil, run: () => { setPageMenu(false); editSteps(); } },
+              ...(plan && !memberMode ? [{ l: 'View details', I: Info, run: () => { setPageMenu(false); router.push(('/plan-details?id=' + plan.id) as never); } }] : []),
+              { l: 'Edit plan', I: Pencil, run: () => { setPageMenu(false); if (memberMode) editSteps(); else startEdit(); } },
               { l: 'Download', I: Download, run: () => { setPageMenu(false); downloadPdf(); } },
             ].map((o) => (
               <Pressable key={o.l} accessibilityRole="button" accessibilityLabel={o.l} onPress={o.run} style={({ pressed }) => ({ height: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? 'rgba(255,255,255,0.08)' : 'transparent' })}>
