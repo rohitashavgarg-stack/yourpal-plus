@@ -1,5 +1,5 @@
 import React, { useEffect, useId } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
@@ -34,7 +34,13 @@ function SmallStar({ id, left, top, s, delay }: { id: string; left: number; top:
   );
 }
 
-export function Sparkle3D({ size = 56 }: { size?: number }) {
+const ART = {
+  workout: require('../../assets/illustrations/ai-workout.png'),
+  diet: require('../../assets/illustrations/ai-diet.png'),
+};
+
+/** `kind` swaps the star for its illustration: a white dumbbell with the star for a workout plan, a white plate with the star for a diet plan. Without it this is the animated star. */
+export function Sparkle3D({ size = 56, kind }: { size?: number; kind?: 'workout' | 'diet' }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const lit = 'lit' + uid;
   const dark = 'dark' + uid;
@@ -42,12 +48,14 @@ export function Sparkle3D({ size = 56 }: { size?: number }) {
   const shadow = 'shadow' + uid;
   const small = 'small' + uid;
   const k = size / 72;
+  const art = kind ? ART[kind] : null;
   const f = useSharedValue(0);
   useEffect(() => {
     f.value = loop(0, 1, 1800);
   }, [f]);
   const star = useAnimatedStyle(() => ({ transform: [{ translateY: -f.value * 4 * k }, { rotate: (f.value - 0.5) * 10 + 'deg' }, { scale: 1 + f.value * 0.05 }] }));
   const glow = useAnimatedStyle(() => ({ opacity: 1 - f.value * 0.45, transform: [{ scaleX: 1 - f.value * 0.2 }] }));
+  if (art) return <Image source={art} accessibilityIgnoresInvertColors style={{ width: size, height: size }} resizeMode="contain" />;
   return (
     <View style={{ width: size, height: size }}>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, glow]}>

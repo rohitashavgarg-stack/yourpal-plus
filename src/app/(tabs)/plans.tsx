@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Pencil, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
+import { ArrowRight, Cake, CalendarDays, ChevronRight, Copy, Dumbbell, EllipsisVertical, Link2Off, Pencil, Plus, Ruler, Scale, Send, SlidersHorizontal, Sparkles, Target, Trash2, Users, Utensils, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c, font } from '@/theme/tokens';
@@ -59,12 +59,13 @@ const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 type PlanSort = 'default' | 'new' | 'old' | 'name' | 'given';
 const PLAN_SORTS: { k: PlanSort; label: string }[] = [{ k: 'default', label: 'Default order' }, { k: 'new', label: 'Recently updated' }, { k: 'old', label: 'Old to new' }, { k: 'name', label: 'Name, A to Z' }, { k: 'given', label: 'Given to most members' }];
 const givenTo = (p: { status: string }) => parseInt(p.status.replace(/\D/g, ''), 10) || 0;
-type PlanFilters = { goal: string; level: string; gender: 'Any' | 'Male' | 'Female' | 'Other'; age: string; h: [number, number]; w: [number, number] };
-const NO_FILTERS: PlanFilters = { goal: 'Any', level: 'Any', gender: 'Any', age: 'Any', h: [H_MIN, H_MAX], w: [W_MIN, W_MAX] };
+type PlanFilters = { goal: string; level: string; food: string; gender: 'Any' | 'Male' | 'Female' | 'Other'; age: string; h: [number, number]; w: [number, number] };
+const NO_FILTERS: PlanFilters = { goal: 'Any', level: 'Any', food: 'Any', gender: 'Any', age: 'Any', h: [H_MIN, H_MAX], w: [W_MIN, W_MAX] };
 // does a plan suit the filters: its gender, age band and ranges have to fit what is asked for
 function suits(p: PlanTileT, f: PlanFilters) {
   if (f.goal !== 'Any' && p.goal !== f.goal) return false;
   if (f.level !== 'Any' && p.level !== f.level) return false;
+  if (f.food !== 'Any' && !(p.foodPref ?? []).includes(f.food)) return false;
   const w = p.who;
   if (!w) return true;
   if (f.gender !== 'Any' && w.gender !== f.gender) return false;
@@ -315,7 +316,7 @@ export function PlansScreen({ page }: { page?: boolean }) {
   // the + above the nav bar is drawn by the tab layout; this screen only says what it does
   React.useEffect(() => { setPlanFab({ kind: diet ? 'diet' : 'workout', aiLabel: 'Create with AI', handLabel: 'Create by yourself', onAi: goAi, onHand: goHand }); return () => setPlanFab(null); }); // eslint-disable-line react-hooks/exhaustive-deps
   const goHand = () => router.push(('/new-plan?kind=' + (diet ? 'diet' : 'workout')) as never);
-  const nFilters = [fl.goal !== 'Any', fl.level !== 'Any', fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
+  const nFilters = [fl.goal !== 'Any', fl.level !== 'Any', fl.food !== 'Any', fl.gender !== 'Any', fl.age !== 'Any', fl.h[0] > H_MIN || fl.h[1] < H_MAX, fl.w[0] > W_MIN || fl.w[1] < W_MAX].filter(Boolean).length;
   const [attached, setAttached] = useState<Record<string, string[]>>({});
   const [attachFor, setAttachFor] = useState<PlanTileT | null>(null);
   const given = (p: PlanTileT) => p.status.startsWith('Given') || (attached[p.id]?.length ?? 0) > 0;
@@ -365,6 +366,7 @@ export function PlansScreen({ page }: { page?: boolean }) {
         sort !== 'default' ? { k: 'sort', label: PLAN_SORTS.find((x) => x.k === sort)?.label ?? '', off: () => setSort('default') } : null,
         f !== 'all' ? { k: 'show', label: FILTERS.find((x) => x.k === f)?.label ?? '', off: () => setF('all') } : null,
         fl.goal !== 'Any' ? { k: 'goal', label: fl.goal, off: () => setFl((x) => ({ ...x, goal: 'Any' })) } : null,
+        fl.food !== 'Any' ? { k: 'food', label: fl.food, off: () => setFl((x) => ({ ...x, food: 'Any' })) } : null,
         fl.level !== 'Any' ? { k: 'level', label: fl.level, off: () => setFl((x) => ({ ...x, level: 'Any' })) } : null,
         fl.gender !== 'Any' ? { k: 'g', label: fl.gender === 'Male' ? 'Men' : fl.gender === 'Female' ? 'Women' : 'Other', off: () => setFl((x) => ({ ...x, gender: 'Any' })) } : null,
         fl.age !== 'Any' ? { k: 'a', label: fl.age + ' yrs', off: () => setFl((x) => ({ ...x, age: 'Any' })) } : null,
@@ -376,9 +378,18 @@ export function PlansScreen({ page }: { page?: boolean }) {
           <X size={16} color={c.dark} strokeWidth={2.5} />
         </Pressable>
       ))}
-      {FILTERS.filter((x) => x.k !== 'all' && f !== x.k).map((x) => (
-        <Pressable key={x.k} accessibilityRole="button" accessibilityLabel={x.label} onPress={() => setF(x.k)} style={{ height: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', overflow: 'hidden' }}>
+      {[
+        // the first chips fit the kind of plan: a workout is narrowed by level, a diet by what the member eats
+        ...(diet
+          ? ['Veg', 'Non-veg', 'Eggetarian', 'Vegan'].map((v) => ({ k: 'food-' + v, label: v, on: fl.food === v, icon: <FoodMark food={v} />, press: () => setFl((x) => ({ ...x, food: v })) }))
+          : LEVELS.map((v) => ({ k: 'level-' + v, label: v, on: fl.level === v, icon: <LevelBars level={v} color={c.ink} />, press: () => setFl((x) => ({ ...x, level: v })) }))),
+        { k: 'on', label: 'Given to members', on: f === 'on', icon: <Users size={16} color={c.ink} />, press: () => setF('on') },
+        { k: 'off', label: 'Not attached', on: f === 'off', icon: <Link2Off size={16} color={c.ink} />, press: () => setF('off') },
+        { k: 'ai', label: 'Drafted with AI', on: f === 'ai', icon: <Sparkles size={16} color={c.ink} />, press: () => setF('ai') },
+      ].filter((x) => !x.on).map((x) => (
+        <Pressable key={x.k} accessibilityRole="button" accessibilityLabel={x.label} onPress={x.press} style={{ height: 40, borderRadius: 20, paddingLeft: 14, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
           <GlassBackdrop radius={20} tint="rgba(255,255,255,0.1)" />
+          <View style={{ zIndex: 2 }}>{x.icon}</View>
           <Text style={{ zIndex: 2, fontFamily: font.geist500, fontSize: 14, color: c.ink }}>{x.label}</Text>
         </Pressable>
       ))}
@@ -390,11 +401,11 @@ export function PlansScreen({ page }: { page?: boolean }) {
       <View style={{ gap: 12 }}>
         <PinkGlow up={insets.top + 8 + 56 + 12} />
         {searching ? null : <Pressable accessibilityRole="button" accessibilityLabel={aiTitle} onPress={goAi} style={({ pressed }) => ({ paddingVertical: 8, opacity: pressed ? 0.9 : 1 })}>
-          <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0 }}><Sparkle3D size={80} /></View>
+          <View pointerEvents="none" style={{ position: 'absolute', right: -6, top: -14 }}><Sparkle3D size={128} kind={diet ? 'diet' : 'workout'} /></View>
           <View style={{ gap: 14 }}>
-            <View style={{ gap: 4, paddingRight: 70 }}>
+            <View style={{ gap: 4, paddingRight: 100 }}>
               <Text style={{ fontFamily: font.geist400, fontSize: 22, lineHeight: 30, letterSpacing: -0.7, color: c.white }}>{aiTitle}</Text>
-              <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.8)' }}>Pick a goal and get a full plan to edit</Text>
+              <Text style={{ fontFamily: font.geist400, fontSize: 14.5, lineHeight: 21, color: 'rgba(255,255,255,0.8)' }}>{diet ? 'Pick a food type, get a meal plan' : 'Pick a goal, get a full plan'}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: c.white }}>
               <Text style={{ fontFamily: font.geist600, fontSize: 14, lineHeight: 20, color: c.dark }}>Get started</Text>
@@ -417,7 +428,7 @@ export function PlansScreen({ page }: { page?: boolean }) {
       groups={[
         { key: 'show', title: 'Show', active: f !== 'all' ? 1 : 0, node: <ChoiceList value={f} onPick={setF} options={FILTERS.map((x) => ({ k: x.k, label: x.label }))} /> },
         { key: 'goal', title: 'Goal', active: fl.goal !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.goal} onPick={(v) => setFl((x) => ({ ...x, goal: v }))} options={['Any', ...(diet ? GOALS_DIET : GOALS_WORKOUT)].map((g) => ({ k: g, label: g }))} /> },
-        ...(diet ? [] : [{ key: 'level', title: 'Level', active: fl.level !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.level} onPick={(v) => setFl((x) => ({ ...x, level: v }))} options={['Any', ...LEVELS].map((g) => ({ k: g, label: g }))} /> }]),
+        ...(diet ? [{ key: 'food', title: 'Food type', active: fl.food !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.food} onPick={(v) => setFl((x) => ({ ...x, food: v }))} options={['Any', 'Veg', 'Eggetarian', 'Non-veg', 'Vegan'].map((g) => ({ k: g, label: g }))} /> }] : [{ key: 'level', title: 'Level', active: fl.level !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.level} onPick={(v) => setFl((x) => ({ ...x, level: v }))} options={['Any', ...LEVELS].map((g) => ({ k: g, label: g }))} /> }]),
         { key: 'gender', title: 'Gender', active: fl.gender !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.gender} onPick={(v) => setFl((x) => ({ ...x, gender: v }))} options={(['Any', 'Male', 'Female', 'Other'] as const).map((g) => ({ k: g, label: g }))} /> },
         { key: 'age', title: 'Age range', active: fl.age !== 'Any' ? 1 : 0, node: <ChoiceList value={fl.age} onPick={(v) => setFl((x) => ({ ...x, age: v }))} options={['Any', ...AGES].map((a) => ({ k: a, label: a === 'Any' ? 'Any age' : a + ' yrs' }))} /> },
         { key: 'height', title: 'Height range', active: fl.h[0] > H_MIN || fl.h[1] < H_MAX ? 1 : 0, node: <RangeSlider label="Height range" min={H_MIN} max={H_MAX} step={1} unit="cm" value={fl.h} onChange={(v) => setFl((x) => ({ ...x, h: v }))} /> },

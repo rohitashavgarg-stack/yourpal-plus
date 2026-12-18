@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FlatList, Keyboard, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowUp, Bell, BellOff, ChevronLeft, Ellipsis, Mail, MessageSquareOff, Plus, UserRound } from 'lucide-react-native';
+import { ArrowUp, Bell, BellOff, ChevronLeft, Ellipsis, Mail, MessageSquareOff, Plus } from 'lucide-react-native';
 import { c, font, fontSizes, radii } from '@/theme/tokens';
 import { memberById, useStore } from '@/state/store';
 import { thread as seed, Msg } from '@/mock/data';
@@ -86,7 +86,6 @@ export default function Thread() {
   const [muted, setMuted] = useState(false);
   const [disabled, setDisabled] = useState(false); // chat switched off for this member
   const menuItems: MenuItem[] = [
-    { label: 'View profile', Icon: UserRound, onPress: () => { setOptions(false); router.push('/member/' + m.id); } },
     { label: muted ? 'Unmute chat' : 'Mute chat', Icon: muted ? Bell : BellOff, onPress: () => { setOptions(false); setMuted(!muted); showToast(muted ? 'Chat unmuted' : 'Chat muted'); } },
     { label: 'Mark as unread', Icon: Mail, onPress: () => { setOptions(false); showToast('Marked as unread'); } },
     { label: disabled ? 'Enable chat' : 'Disable chat', Icon: MessageSquareOff, dividerBefore: true, danger: !disabled, onPress: () => { setOptions(false); setDisabled(!disabled); showToast(disabled ? 'Chat enabled' : 'Chat disabled for ' + first); } },

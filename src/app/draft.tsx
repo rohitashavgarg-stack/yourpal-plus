@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Apple, Droplets, Heart, Leaf, Salad, Scale, Accessibility, Activity, Bandage, Medal, Shield, CalendarDays, Check, ChevronDown, ChevronUp, Dumbbell, Ban, Gauge, Repeat, UserRound, Flame, HeartPulse, PersonStanding, Sparkles, Stethoscope, Target, TrendingUp, Trophy, Utensils, Zap } from 'lucide-react-native';
@@ -17,7 +17,7 @@ import { CardEdge } from '@/ui/Glass';
 import { Sparkle3D } from '@/ui/Sparkle3D';
 import { AttachPlanSheet } from '@/components/AttachPlanSheet';
 import { StopSlider } from '@/components/StopSlider';
-import { ACTIVITY, ALLERGENS, CONDITIONS, Chips, DietHealth, FoodPreference, Head, Label, NumberUnit, Stepper, TrainingDays, UNIT_DAYS, toggle } from '@/components/PlanFormParts';
+import { ACTIVITY, ALLERGENS, CONDITIONS, Chips, DietHealth, FoodPreference, Head, Label, NumberUnit, Stepper, TrainingDays, UNIT_DAYS, WorkoutTimes, defaultTimes, toggle, type TimeRange } from '@/components/PlanFormParts';
 import { GenderChips } from '@/components/GenderChips';
 import { goBack } from '@/ui/nav';
 
@@ -39,7 +39,7 @@ const CUISINES = ['Indian', 'Italian', 'Asian', 'Middle Eastern', 'Mexican', 'We
 const MACROS: Record<string, { p: number; cb: number; f: number }> = { Balanced: { p: 28, cb: 44, f: 28 }, 'High protein': { p: 35, cb: 35, f: 30 }, 'Low carb': { p: 30, cb: 25, f: 45 } };
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const PATTERN: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+const PATTERN: Record<number, number[]> = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 // the goals a member picks in the member app (workout), and the diet goals of the diet plan
 const WORKOUT_GOALS = [
   { k: 'Weight loss', Icon: Flame },
@@ -77,6 +77,22 @@ const ageRange = (a: number) => (a <= 25 ? '18-25' : a <= 30 ? '25-30' : a <= 45
 const sentence = (list: string[]) => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 // ---------- small controls ----------
+
+/** A bar that fills smoothly to `value` (0 to 1) with the percent beside it. */
+function DraftProgress({ value }: { value: number }) {
+  const w = useSharedValue(0);
+  useEffect(() => { w.value = withTiming(value, { duration: 850, easing: Easing.linear }); }, [value, w]);
+  const fill = useAnimatedStyle(() => ({ width: (w.value * 100 + '%') as `${number}%` }));
+  const pct = Math.round(value * 100);
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Drafting" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ alignSelf: 'stretch', gap: 10, marginTop: 8 }}>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' }}>
+        <Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: c.ai }, fill]} />
+      </View>
+      <Text style={{ fontFamily: font.geist500, fontSize: 14, lineHeight: 20, color: c.muted, textAlign: 'center' }}>{pct + '%'}</Text>
+    </View>
+  );
+}
 
 export default function Draft() {
   const { m: memberParam, kind: kindParam, edit: editParam, plan: planParam } = useLocalSearchParams<{ m?: string; kind?: string; edit?: string; plan?: string }>();
@@ -116,9 +132,12 @@ export default function Draft() {
   const [injuryText, setInjuryText] = useState(''); // an injury written in by hand
   const [conditionText, setConditionText] = useState(''); // a medical condition written in by hand
   const [twice, setTwice] = useState(false);
+  const [times, setTimes] = useState<TimeRange[]>(defaultTimes(false)); // the AI plan has one workout a day, so one time
   // the days between repeats and the plan length in weeks, from what was typed
   const cycle = Math.max(1, Math.min(42, (parseInt(cycleN, 10) || 0) * (cycleUnit === 'Weeks' ? 7 : 1)));
   const weeksN = Math.max(1, Math.round(((parseInt(lenN, 10) || 0) * (UNIT_DAYS[lenUnit] ?? 7)) / 7));
+  const tdMax = Math.min(cycle, 7); // training days run up to a full week; Daily means every day of it
+  const cycles = Math.max(1, Math.min(52, Math.ceil((weeksN * 7) / cycle)));
   const [levelIdx, setLevelIdx] = useState(1);
   const [focus, setFocus] = useState<string[]>([]);
   const [equip, setEquip] = useState('Full gym');
@@ -162,7 +181,7 @@ export default function Draft() {
     setGoalTouched(true);
     if (saved) {
       setGoal(saved.goal); setGender(saved.gender); setAgeR(saved.ageR); setHeightCm(saved.heightCm); setWeightKg(saved.weightKg); setHeightMax(saved.heightMax ?? saved.heightCm); setWeightMax(saved.weightMax ?? saved.weightKg);
-      setActIdx(saved.actIdx); setTrainDays(saved.trainDays); setMins(saved.mins); if (saved.cycle) { setCycleN(String(saved.cycle)); setCycleUnit('Days'); } setTwice(saved.twice); setLenN(String(saved.weeksN)); setLenUnit('Weeks');
+      setActIdx(saved.actIdx); setTrainDays(saved.trainDays); setMins(saved.mins); if (saved.cycle) { setCycleN(String(saved.cycle)); setCycleUnit('Days'); } setTwice(saved.twice); if (Array.isArray(saved.times) && typeof saved.times[0] === 'object') setTimes(saved.times); setLenN(String(saved.weeksN)); setLenUnit('Weeks');
       setLevelIdx(saved.levelIdx); setFocus(saved.focus); setEquip(saved.equip); setLimits(saved.limits); setInjuryText(saved.injuryText ?? ''); setConditionText(saved.conditionText ?? ''); setKcal(saved.kcal);
       setKcalTouched(true); setMacro(saved.macro); setFoodPref(saved.foodPref); setCuisines(saved.cuisines); setMeals(saved.meals);
       if (diet) { setLenN(String(saved.durDays)); setLenUnit('Days'); } setAllergens(saved.allergens); setConditions(saved.conditions); setNotes(saved.notes);
@@ -243,24 +262,18 @@ export default function Draft() {
     };
   }, [trainDays, daysCount, mins, level, actIdx, equip, limits, conditions, goal, notes, first, wk, twice, ageR, foodPref, cuisines, allergens, durDays, focus]);
 
-  // ---- the AI working: visible steps ----
-  const work = useMemo(
-    () => [
-      first ? 'Reading ' + first + '’s goal and profile' : 'Reading your answers',
-      ...(wk ? ['Choosing exercises from your library', 'Setting sets, reps and rest', 'Balancing the week', 'Adding warm-up and cool-down'] : ['Setting calories and macros', 'Picking foods from your food library', 'Leaving out allergies']),
-    ],
-    [first, wk],
-  );
+  // ---- the AI working: no made-up steps are shown, only that it is drafting ----
+  const WORK_TICKS = 5;
   const [n, setN] = useState(0);
   useEffect(() => {
     if (stage !== 'working') return;
-    if (n >= work.length) {
+    if (n >= WORK_TICKS) {
       const t = setTimeout(() => setStage('ready'), 500);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => setN((x) => x + 1), 850);
     return () => clearTimeout(t);
-  }, [stage, n, work.length]);
+  }, [stage, n]);
 
   const cur = steps[i];
   const last = i === steps.length - 1;
@@ -272,7 +285,7 @@ export default function Draft() {
       saveMemberPlan(member.id, diet ? 'diet' : 'workout', {
         origin: 'ai',
         name: plan.name,
-        answers: { goal, gender, ageR, heightCm, heightMax, weightKg, weightMax, actIdx, trainDays, mins, cycle, twice, weeksN, levelIdx, focus, equip, limits, injuryText, conditionText, kcal, macro, foodPref, cuisines, meals, durDays, allergens, conditions, notes },
+        answers: { goal, gender, ageR, heightCm, heightMax, weightKg, weightMax, actIdx, trainDays, mins, cycle, twice, times, weeksN, levelIdx, focus, equip, limits, injuryText, conditionText, kcal, macro, foodPref, cuisines, meals, durDays, allergens, conditions, notes },
       });
       showToast('Plan updated for ' + first);
       leave();
@@ -290,7 +303,7 @@ export default function Draft() {
   // leave the draft page and let it finish on its own: a bar over the app shows how far it has got and says when the plan is ready
   const runInBackground = () => {
     const route = wk ? '/plan/dr1' + (memberId ? '?m=' + memberId : '') : '/plan/bal18?kind=diet' + (memberId ? '&m=' + memberId : '');
-    startDraftJob({ kind: wk ? 'workout' : 'diet', name: plan.name, route, progress: Math.min(0.9, n / (work.length + 1)) });
+    startDraftJob({ kind: wk ? 'workout' : 'diet', name: plan.name, route, progress: Math.min(0.9, n / (WORK_TICKS + 1)) });
     showToast('Drafting in the background');
     leave();
   };
@@ -344,19 +357,17 @@ export default function Draft() {
                   <Label>Age range</Label>
                   <Chips items={AGES.map((a) => a + ' yrs')} on={[ageR + ' yrs']} onPick={(v) => setAgeR(v.replace(' yrs', ''))} />
                 </View>
-                {!wk ? (
-                  <View>
-                    <Label tint={c.aiText} value={heightCm && heightMax ? heightCm + ' to ' + heightMax + ' cm' : undefined}>Height range</Label>
-                    <View style={{ flexDirection: 'row', gap: 12 }}>
-                      <View style={{ flex: 1 }}>
-                        <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Field solid value={heightMax} onChangeText={(v) => setHeightMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
-                      </View>
+                <View>
+                  <Label tint={c.aiText} value={heightCm && heightMax ? heightCm + ' to ' + heightMax + ' cm' : undefined}>Height range</Label>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Field solid value={heightCm} onChangeText={(v) => setHeightCm(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Field solid value={heightMax} onChangeText={(v) => setHeightMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} />
                     </View>
                   </View>
-                ) : null}
+                </View>
                 <View>
                   <Label tint={c.aiText} value={weightKg && weightMax ? weightKg + ' to ' + weightMax + ' kg' : undefined}>Weight range</Label>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -376,8 +387,9 @@ export default function Draft() {
               <>
                 <Head title="Plan the schedule" sub="Everything has a sensible default." />
                 <NumberUnit label="Repetition cycle" hint={'The workout repeats every ' + cycle + (cycle === 1 ? ' day' : ' days') + '.'} value={cycleN} onChange={setCycleN} unit={cycleUnit} onUnit={setCycleUnit} options={['Days', 'Weeks']} placeholder="7" z={40} />
-                <TrainingDays value={PATTERN[daysCount] ? daysCount : 4} options={[2, 3, 4, 5, 6]} onChange={setCount} valueText={daysCount + (daysCount === 1 ? ' day' : ' days') + ' a week'} />
-                <NumberUnit label="Plan duration" hint={'Set in cycles of ' + cycle + (cycle === 1 ? ' day' : ' days') + '.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="8" z={30} />
+                <TrainingDays value={Math.min(daysCount, tdMax)} options={Array.from(new Set([1, 2, 3, 4, 5, 6].filter((x) => x < tdMax).concat([tdMax])))} dailyAt={tdMax} onChange={setCount} valueText={daysCount >= tdMax ? 'Daily' : daysCount + (daysCount === 1 ? ' day' : ' days') + ' of ' + cycle} hint={'Out of the ' + cycle + (cycle === 1 ? ' day' : ' days') + ' of a cycle.'} />
+                <WorkoutTimes twice={false} value={times} onChange={setTimes} />
+                <NumberUnit label="Plan duration" hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Weeks']} placeholder="8" z={30} />
               </>
             ) : null}
 
@@ -448,26 +460,11 @@ export default function Draft() {
       ) : null}
 
       {stage === 'working' ? (
-        <Animated.View entering={FadeIn.duration(200)} style={{ flex: 1, paddingTop: top + 24, paddingHorizontal: 16, alignItems: 'center', gap: 16 }}>
-          <Sparkle3D size={88} />
+        <Animated.View entering={FadeIn.duration(200)} style={{ flex: 1, paddingTop: top, paddingBottom: 80, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+          <Sparkle3D size={120} kind={wk ? 'workout' : 'diet'} />
           <Text accessibilityRole="header" style={{ fontFamily: font.geist400, fontSize: 28, lineHeight: 37, letterSpacing: -1.1, color: c.ink, textAlign: 'center' }}>{first ? 'Drafting ' + first + '’s plan' : 'Drafting your plan'}</Text>
-          <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted }}>This takes a few seconds. You can keep working while it runs.</Text>
-          <View style={{ alignSelf: 'stretch', gap: 6, flexDirection: 'row' }}>
-            {work.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k < n ? c.ai : c.track }} />)}
-          </View>
-          <View style={{ alignSelf: 'stretch', gap: 14, marginTop: 8 }}>
-            {work.map((s, k) => {
-              const state = k < n ? 'done' : k === n ? 'now' : 'wait';
-              return (
-                <View key={s} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: state === 'done' ? 0 : 2, borderColor: state === 'wait' ? c.line : c.ai, backgroundColor: state === 'done' ? c.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    {state === 'done' ? <Check size={14} color={c.dark} strokeWidth={3} /> : state === 'now' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ai }} /> : null}
-                  </View>
-                  <Text style={{ fontFamily: font.geist500, fontSize: 15.5, lineHeight: 22, color: state === 'wait' ? c.muted : c.ink }}>{s}</Text>
-                </View>
-              );
-            })}
-          </View>
+          <Text style={{ fontFamily: font.geist400, fontSize: 15, lineHeight: 23, color: c.muted, textAlign: 'center' }}>This takes a few seconds. You can keep working while it runs.</Text>
+          <DraftProgress value={Math.min(1, n / WORK_TICKS)} />
         </Animated.View>
       ) : null}
 

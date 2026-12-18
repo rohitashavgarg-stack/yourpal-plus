@@ -10,7 +10,7 @@ import { Segmented } from '@/ui/Segmented';
 import { StopSlider } from '@/components/StopSlider';
 import { GenderChips } from '@/components/GenderChips';
 import { GOAL_ICON } from '@/ui/goalIcons';
-import { DietHealth, FoodPreference, Head, Label, NumberUnit, TrainingDays, UNIT_DAYS } from '@/components/PlanFormParts';
+import { CONDITIONS, Chips, DietHealth, WorkoutTimes, defaultTimes, type TimeRange, FoodPreference, Head, Label, NumberUnit, TrainingDays, UNIT_DAYS, toggle } from '@/components/PlanFormParts';
 const AGES = ['18-25', '25-30', '30-45', '45-60', '60+'];
 import { BottomAction, Glow, PageHeader } from '@/ui/Shell';
 import { goBack } from '@/ui/nav';
@@ -41,6 +41,7 @@ export default function NewPlan() {
   const [lenN, setLenN] = useState(diet ? '30' : '8'); // how long the whole plan is, and in what unit
   const [lenUnit, setLenUnit] = useState(diet ? 'Days' : 'Weeks');
   const [twice, setTwice] = useState(false);
+  const [times, setTimes] = useState<TimeRange[]>(defaultTimes(false)); // when each session of the day starts
   const [minsText, setMinsText] = useState('45'); // session length in minutes
   const [prefs, setPrefs] = useState<string[]>([]);
   const [foodPref, setFoodPref] = useState<string[]>(['Veg']);
@@ -55,7 +56,7 @@ export default function NewPlan() {
   const [wMax, setWMax] = useState('');
   // A workout runs in cycles of any number of days; the plan is that many cycles long. A diet keeps its length in weeks.
   const cycleDays = Math.max(1, Math.min(42, (parseInt(cycleN, 10) || 0) * (cycleUnit === 'Weeks' ? 7 : 1)));
-  const totalDays = (parseInt(lenN, 10) || 0) * (UNIT_DAYS[lenUnit] ?? 1);
+  const totalDays = (parseInt(lenN, 10) || 0) * (UNIT_DAYS[diet ? lenUnit : 'Weeks'] ?? 1);
   const cycles = Math.max(1, Math.min(52, Math.ceil(totalDays / cycleDays)));
   const days = Math.max(1, Math.min(cycleDays, parseInt(daysText, 10) || 4));
   const mins = Math.max(5, Math.min(240, parseInt(minsText, 10) || 45));
@@ -72,9 +73,9 @@ export default function NewPlan() {
     const saved = memberPlans[memberPlanKey(who.id, diet ? 'diet' : 'workout')]?.answers;
     if (saved) {
       setName(saved.name); setTouched(true); setGoal(saved.goal); setLevel(saved.level);
-      setDaysText(String(saved.days)); setTwice(saved.twice); setMinsText(String(saved.mins)); setPrefs(saved.prefs); setActIdx(saved.actIdx ?? 1);
+      setDaysText(String(saved.days)); setTwice(saved.twice); setTimes(Array.isArray(saved.times) && typeof saved.times[0] === 'object' ? saved.times : defaultTimes(saved.twice)); setMinsText(String(saved.mins)); setPrefs(saved.prefs); setActIdx(saved.actIdx ?? 1);
       if (saved.cycleN) { setCycleN(saved.cycleN); setCycleUnit(saved.cycleUnit); setLenN(saved.lenN); setLenUnit(saved.lenUnit); } if (saved.lenN && !saved.cycleN) { setLenN(saved.lenN); setLenUnit(saved.lenUnit); } else if (diet && !saved.cycleN && saved.weeksN) { setLenN(String(saved.weeksN * 7)); setLenUnit('Days'); } if (saved.foodPref) setFoodPref(saved.foodPref);
-      if (saved.allergens) { setAllergens(saved.allergens); setConditions(saved.conditions ?? []); setConditionText(saved.conditionText ?? ''); }
+      if (saved.allergens) setAllergens(saved.allergens); setConditions(saved.conditions ?? []); setConditionText(saved.conditionText ?? '');
       if (saved.gender) { setGender(saved.gender); setAgeR(saved.ageR); setHMin(saved.hMin ?? ''); setHMax(saved.hMax ?? ''); setWMin(saved.wMin ?? ''); setWMax(saved.wMax ?? ''); }
       return;
     }
@@ -95,7 +96,7 @@ export default function NewPlan() {
     const n = name.trim() || suggested;
     if (editing && who) {
       // the answers go to this member's copy of the plan; the exercises stay as they are
-      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, actIdx, allergens, conditions, conditionText, days, twice, mins, cycleN, cycleUnit, lenN, lenUnit, prefs, foodPref, gender, ageR, hMin, hMax, wMin, wMax } });
+      saveMemberPlan(who.id, diet ? 'diet' : 'workout', { origin: 'hand', name: n, answers: { name: n, goal, weeksN, level, actIdx, allergens, conditions, conditionText, days, twice, times, mins, cycleN, cycleUnit, lenN, lenUnit, prefs, foodPref, gender, ageR, hMin, hMax, wMin, wMax } });
       showToast('Plan updated for ' + who.name.split(' ')[0]);
       leave();
       return;
@@ -156,15 +157,13 @@ export default function NewPlan() {
                   })}
                 </ScrollView>
               </View>
-              {diet ? (
-                <View>
-                  <Label value={hMin && hMax ? hMin + ' to ' + hMax + ' cm' : undefined}>Height range</Label>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    <View style={{ flex: 1 }}><Field solid value={hMin} onChangeText={(v) => setHMin(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
-                    <View style={{ flex: 1 }}><Field solid value={hMax} onChangeText={(v) => setHMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
-                  </View>
+              <View>
+                <Label value={hMin && hMax ? hMin + ' to ' + hMax + ' cm' : undefined}>Height range</Label>
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  <View style={{ flex: 1 }}><Field solid value={hMin} onChangeText={(v) => setHMin(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="From 160" accessibilityLabel="Height from, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
+                  <View style={{ flex: 1 }}><Field solid value={hMax} onChangeText={(v) => setHMax(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="To 180" accessibilityLabel="Height to, in centimetres" trailing={<Text style={{ fontFamily: font.geist500, fontSize: 15, color: c.muted }}>cm</Text>} /></View>
                 </View>
-              ) : null}
+              </View>
               <View>
                 <Label value={wMin && wMax ? wMin + ' to ' + wMax + ' kg' : undefined}>Weight range</Label>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -195,6 +194,11 @@ export default function NewPlan() {
                   })}
                 </ScrollView>
               </View>
+              <View>
+                <Label>Medical conditions</Label>
+                <Chips wrap items={CONDITIONS} on={conditions} onPick={(v) => setConditions((x) => toggle(x, v))} />
+                <View style={{ marginTop: 12 }}><Field solid value={conditionText} onChangeText={(v) => setConditionText(v.slice(0, 120))} placeholder="Other medical condition" accessibilityLabel="Other medical condition" maxLength={120} /></View>
+              </View>
             </>
           ) : null}
 
@@ -202,12 +206,13 @@ export default function NewPlan() {
             <>
               <Head title="Plan the schedule" sub="Everything has a sensible default." />
               <NumberUnit label="Repetition cycle" hint={'The workout repeats every ' + cycleDays + (cycleDays === 1 ? ' day' : ' days') + '.'} value={cycleN} onChange={setCycleN} unit={cycleUnit} onUnit={setCycleUnit} options={['Days', 'Weeks']} placeholder="7" z={40} />
-              <TrainingDays value={days} options={[2, 3, 4, 5, 6].filter((x) => x <= cycleDays).length ? [2, 3, 4, 5, 6].filter((x) => x <= cycleDays) : [1]} onChange={(x) => setDaysText(String(x))} valueText={days + (days === 1 ? ' day' : ' days') + ' of ' + cycleDays} hint={'Out of the ' + cycleDays + (cycleDays === 1 ? ' day' : ' days') + ' of a cycle.'} />
+              <TrainingDays value={days} options={Array.from(new Set([1, 2, 3, 4, 5, 6].filter((x) => x < cycleDays).concat([cycleDays])))} dailyAt={cycleDays} onChange={(x) => setDaysText(String(x))} valueText={days === cycleDays ? 'Daily' : days + (days === 1 ? ' day' : ' days') + ' of ' + cycleDays} hint={'Out of the ' + cycleDays + (cycleDays === 1 ? ' day' : ' days') + ' of a cycle.'} />
               <View>
                 <Label>Sessions</Label>
-                <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => setTwice(v === 'Twice a day')} />
+                <Segmented items={['Once a day', 'Twice a day']} value={twice ? 'Twice a day' : 'Once a day'} onChange={(v) => { const t = v === 'Twice a day'; setTwice(t); setTimes(defaultTimes(t)); }} />
+                <View style={{ marginTop: 16 }}><WorkoutTimes nested twice={twice} value={times} onChange={setTimes} /></View>
               </View>
-              <NumberUnit label="Plan duration" hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Days', 'Weeks', 'Months', 'Years']} placeholder="8" z={30} />
+              <NumberUnit label="Plan duration" hint={cycles + (cycles === 1 ? ' cycle' : ' cycles') + ' in all. Repeat and progression are set on the next page.'} value={lenN} onChange={setLenN} unit={lenUnit} onUnit={setLenUnit} options={['Weeks']} placeholder="8" z={30} />
             </>
           ) : null}
 

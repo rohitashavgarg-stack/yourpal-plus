@@ -1,10 +1,10 @@
 /* eslint-disable react-hooks/immutability -- reanimated shared values are written from scroll callbacks */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useId } from 'react';
 import { Image, Platform, Pressable, Text, View, type ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Bell, ChevronDown, MoreHorizontal, X } from 'lucide-react-native';
 import { router } from 'expo-router';
@@ -35,6 +35,26 @@ export function TopLeftGlow() {
         <Rect x="0" y="0" width="100%" height="460" fill="url(#homeGlow)" />
       </Svg>
     </View>
+  );
+}
+
+// The bell with a round bite cut out of its top right corner, so the red unread dot sits in a clean gap on any background (glass, pink glow or plain).
+// The paths are lucide's bell; the dot is 12 px with a 2 px gap, 8.5 px from the right edge of the 44 px button, and the icon is 19 px.
+function BellCut({ cut }: { cut: boolean }) {
+  const id = 'bellcut' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={c.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      {cut ? (
+        <Defs>
+          <Mask id={id} x="0" y="0" width="24" height="24" maskUnits="userSpaceOnUse">
+            <Rect x="0" y="0" width="24" height="24" fill="#FFFFFF" />
+            <Circle cx="20.84" cy="1.9" r="10.1" fill="#000000" stroke="none" />
+          </Mask>
+        </Defs>
+      ) : null}
+      <Path mask={cut ? `url(#${id})` : undefined} d="M10.268 21a2 2 0 0 0 3.464 0" />
+      <Path mask={cut ? `url(#${id})` : undefined} d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+    </Svg>
   );
 }
 
@@ -162,9 +182,9 @@ export function AppHeader() {
       <View style={{ flexGrow: 1, minWidth: 28 }} />
       <View style={{ width: 44, height: 44 }}>
         <GlassBtn label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} size={44} onPress={() => router.push('/notifications' as never)}>
-          <Bell size={19} color={c.ink} />
+          <BellCut cut={!!unread} />
         </GlassBtn>
-        {unread ? <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" /> : null}
+        {unread ? <View style={{ position: 'absolute', top: 8, right: 9, width: 12, height: 12, borderRadius: 6, backgroundColor: '#FF3B30' }} pointerEvents="none" /> : null}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} onPress={() => router.push('/profile' as never)}>
         <ProfileAvatar initials="VR" size={44} />
@@ -195,9 +215,9 @@ export function BackHeader({ title, sub }: { title: string; sub?: string }) {
       <View style={{ flex: 1 }} />
       <View style={{ width: 44, height: 44 }}>
         <GlassBtn label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} size={44} onPress={() => router.push('/notifications' as never)}>
-          <Bell size={19} color={c.ink} />
+          <BellCut cut={!!unread} />
         </GlassBtn>
-        {unread ? <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: c.btn }} pointerEvents="none" /> : null}
+        {unread ? <View style={{ position: 'absolute', top: 8, right: 9, width: 12, height: 12, borderRadius: 6, backgroundColor: '#FF3B30' }} pointerEvents="none" /> : null}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={4} onPress={() => router.push('/profile' as never)}>
         <ProfileAvatar initials="VR" size={44} />

@@ -86,8 +86,8 @@ export function NewNavBar({ active }: { active: string }) {
                   <View>
                     <it.Icon size={22} strokeWidth={on ? 2.3 : 1.9} color={col} />
                     {badge > 0 ? (
-                      <View pointerEvents="none" style={{ position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.red, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ fontFamily: font.geist600, fontSize: 10.5, lineHeight: 13, color: c.dark }}>{badge > 9 ? '9+' : badge}</Text>
+                      <View pointerEvents="none" style={{ position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#FF3B30', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontFamily: font.geist600, fontSize: 10.5, lineHeight: 13, color: '#FFFFFF' }}>{badge > 9 ? '9+' : badge}</Text>
                       </View>
                     ) : null}
                   </View>
