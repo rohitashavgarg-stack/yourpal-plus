@@ -486,7 +486,7 @@ export function SeeAllCard({ label, count, onPress, width = 150 }: { label: stri
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label + ', see all ' + count} onPress={onPress} style={{ width, alignSelf: 'stretch', minHeight: 140, borderRadius: 24, borderWidth: 1, borderStyle: 'dashed', borderColor: c.chipLine, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, overflow: 'hidden', backgroundColor: c.surface }}>
       <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.09)', 'rgba(255,255,255,0.03)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
         <ArrowRight size={20} color={c.ink} />
       </View>
       <Text style={{ fontFamily: font.geist600, fontSize: 15, lineHeight: 21, color: c.ink, textAlign: 'center' }}>{'See all ' + count}</Text>
